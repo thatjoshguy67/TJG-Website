@@ -86,6 +86,7 @@ export function BlogContentCard({ post, categories = [], preload = false }: { po
           <div className="blog-card-background" aria-hidden="true">
             <Image
               src={featuredImageUrl}
+              unoptimized={featuredImageUrl.startsWith("https://cdn.sanity.io/")}
               alt=""
               fill
               sizes="(max-width: 699px) calc(100vw - 56px), (max-width: 1200px) calc((100vw - 220px) / 2), 520px"

@@ -172,6 +172,7 @@ async function BlogPostBody({ slug }: { slug: string }) {
           <>
             <Image
               src={featuredImageUrl}
+              unoptimized={featuredImageUrl.startsWith("https://cdn.sanity.io/")}
               alt={content.featuredImageAlt || ""}
               fill
               priority
