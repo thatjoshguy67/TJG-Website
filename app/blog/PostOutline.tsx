@@ -143,7 +143,7 @@ export default function PostOutline() {
     const childrenId = `${id}-${node.id}`;
     return <li key={node.id} data-outline-branch={node.children.length ? true : undefined} data-active-path={activePath.has(node.id) || undefined}>
       <div className="post-outline-row" data-current={node.id === active || undefined}><a href={`#${encodeURIComponent(node.id)}`} title={node.title} aria-current={node.id === active ? 'location' : undefined}
-        onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); goTo(node); } }}><span className="post-outline-title">{node.title}</span>{!node.children.length && node.depth === 0 ? <ArrowRight className="post-outline-jump" size={18} color="currentColor" aria-hidden="true" /> : null}</a>
+        onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); goTo(node); } }}><span className="post-outline-title">{node.title}</span></a>
         {node.children.length ? <button type="button" className="post-outline-expand" aria-label={`${expanded ? 'Collapse' : 'Expand'} ${node.title}`} aria-expanded={expanded} aria-controls={childrenId}
           onClick={() => setExpansion(current => ({ active, overrides: { ...(current.active === active ? current.overrides : {}), [node.id]: !expanded } }))}><ArrowRight size={16} color="currentColor" aria-hidden="true" /></button> : null}
       </div>

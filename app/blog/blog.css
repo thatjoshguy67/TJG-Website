@@ -1758,7 +1758,6 @@ body.post-reading-compact .body-text.portable-text { row-gap: 12px; }
     transform: none;
   }
   .post-outline-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex: 1; min-width: 0; overflow: hidden; }
-  .post-outline-jump { flex-shrink: 0; opacity: .85; }
   .post-outline-panel li[data-outline-branch] > .post-outline-row > a { color: var(--primary); }
   .post-outline-panel > ol > li > .post-outline-row > a { color: var(--primary); font-weight: 500; }
   .post-outline-panel a[aria-current=location] { color: var(--primary); font-weight: 500; }
