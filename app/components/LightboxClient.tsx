@@ -17,7 +17,7 @@ export default function LightboxClient() {
     const scope = document.getElementById('main-content');
     if (!scope) return;
     const images = () => Array.from(scope.querySelectorAll<HTMLImageElement>('.body-text img'))
-      .filter(img => !img.closest('.ko-compare, button, a'));
+      .filter(img => !img.closest('.ko-compare, .rich-blog-compare, button, a'));
     const previous = new Map<HTMLImageElement, { role: string | null; tab: string | null; label: string | null; alt: string | null }>();
     const prepare = () => {
       for (const img of images()) {

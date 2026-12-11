@@ -1,4 +1,5 @@
 import { defineType, defineField } from 'sanity';
+import { richBlogBlocks } from '../../lib/richBlog/schema';
 
 export default defineType({
   name: 'post',
@@ -101,6 +102,7 @@ export default defineType({
       title: 'Body (Portable Text)',
       type: 'array',
       of: [
+        ...richBlogBlocks,
         defineField({
           name: 'callout', title: 'Callout', type: 'object',
           initialValue: { tone: 'info', title: '' },

@@ -1,5 +1,6 @@
 import { cmsEmbedHtml } from './cmsEmbed';
 import { normalizeHtmlHeadings } from './headings';
+import { normalizeBlogTables } from './normalizeBlogTables';
 import { sanitizeBlogHtml } from './sanitizeBlogHtml';
 import { sanitizeBlogButtonHref } from './sanitizeBlogButtonHref';
 import { replaceTransitModelPlaceholder } from './transitModelSketchfabEmbed';
@@ -102,5 +103,5 @@ export function processContentWithEmbeds(content: string, imageOptions?: { prior
     }
   );
 
-  return normalizeHtmlHeadings(sanitizeBlogHtml(processedContent, imageOptions));
+  return normalizeHtmlHeadings(normalizeBlogTables(sanitizeBlogHtml(processedContent, imageOptions)));
 }

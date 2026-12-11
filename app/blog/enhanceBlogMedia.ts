@@ -22,7 +22,7 @@ function headingId(heading: HTMLElement, index: number): string {
 function containOffscreenMedia(element: HTMLElement) {
   // Slides need their image's intrinsic width to size the horizontal track.
   // Size containment substitutes a placeholder and creates blank slide space.
-  if (element.closest('.native-slideshow')) return;
+  if (element.closest('.native-slideshow, .rich-blog')) return;
 
   const container = element.closest<HTMLElement>(
     'figure, .wp-block-embed, .wp-block-video, .wp-block-gallery'
@@ -74,7 +74,7 @@ export function enhanceBlogMedia(scope: HTMLElement): BlogMediaFeatures {
       if (!element.hasAttribute('loading')) element.loading = 'lazy';
       element.decoding = 'async';
       if (!element.hasAttribute('fetchpriority')) element.fetchPriority = 'auto';
-      if (!element.closest('.native-slideshow, .ko-compare, .wp-block-jetpack-image-compare')) fitMedia(element);
+      if (!element.closest('.native-slideshow, .ko-compare, .wp-block-jetpack-image-compare, .rich-blog')) fitMedia(element);
       containOffscreenMedia(element);
     } else if (element instanceof HTMLIFrameElement) {
       element.loading = 'lazy';

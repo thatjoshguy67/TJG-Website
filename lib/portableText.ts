@@ -1,3 +1,5 @@
+import { isRichBlogBlock, type ImageComparisonBlock, type ChartBlock, type InteractiveHtmlBlock, type CodeBlock, type AccordionBlock, type DataTableBlock } from './richBlog/types';
+
 export type PortableTextMarkDef = {
   _key: string;
   _type: string;
@@ -32,7 +34,7 @@ export type PortableTextBlock = {
   title?: string;
   text?: string;
   icon?: { name?: string; svg?: string };
-};
+} & Partial<Omit<ImageComparisonBlock, '_type'> & Omit<ChartBlock, '_type'> & Omit<InteractiveHtmlBlock, '_type'> & Omit<CodeBlock, '_type'> & Omit<AccordionBlock, '_type'> & Omit<DataTableBlock, '_type'>>;
 
 export function portableTextToPlainText(blocks?: PortableTextBlock[] | null): string {
   if (!Array.isArray(blocks)) return '';
@@ -43,6 +45,14 @@ export function portableTextToPlainText(blocks?: PortableTextBlock[] | null): st
         return block.children.map((child) => child.text || '').join('');
       }
       if (block._type === 'callout') return [block.title, block.text].filter(Boolean).join('\n');
+      if (isRichBlogBlock(block)) return [block.title, block.caption,
+        block._type === 'interactiveHtml' ? block.fallbackText : '',
+        block._type === 'imageComparison' ? [block.beforeLabel, block.afterLabel, block.before?.alt, block.after?.alt].filter(Boolean).join(' ') : '',
+        block._type === 'chart' ? [block.xLabel, block.yLabel, block.source].filter(Boolean).join(' ') : '',
+        block._type === 'codeBlock' ? [block.filename, block.language, block.code].filter(Boolean).join('\n') : '',
+        block._type === 'accordion' ? block.items?.map(item => `${item.title}\n${item.text}`).join('\n') : '',
+        block._type === 'dataTable' ? block.data : '',
+      ].filter(Boolean).join('\n');
       return block.caption || block.label || block.embedKey || block.url || '';
     })
     .filter(Boolean)

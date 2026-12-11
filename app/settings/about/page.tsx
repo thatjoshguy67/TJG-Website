@@ -121,6 +121,7 @@ function AboutContent() {
         </div>
 
         <ItemSection title="Credits">
+            <NavigationRow href="https://ui.shadcn.com" label={<>shadcn/ui</>} description={<>Blog components, charts, and content editor controls · MIT licensed</>} />
             <NavigationRow href="https://x.com/BennettBuhner" label={<>Bennett Buhner</>} description={<>Made the animations and desktop layout
                   </>} leading={<div
                 className="list-item-icon"

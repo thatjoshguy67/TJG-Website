@@ -1,0 +1,58 @@
+import { parseChartData, chartDataError } from '../lib/richBlog/chartData';
+import { buildInteractiveDocument, INTERACTIVE_CSP } from '../lib/richBlog/interactiveDocument';
+import { richImageSource } from '../lib/richBlog/images';
+import { validateRichBlogBlock } from '../lib/richBlog/validation';
+import { portableTextToPlainText } from '../lib/portableText';
+import { highlightedLineNumbers } from '../lib/richBlog/code';
+
+describe('rich blog content contracts', () => {
+  it('parses quoted CSV without changing missing observations to zero', () => {
+    expect(parseChartData('\uFEFFMonth,"Views, total",Replies\r\n"Jan ""launch""",120,\r\nFeb,-20,3.5')).toEqual({
+      series: ['Views, total', 'Replies'], rows: [
+        { label: 'Jan "launch"', values: [120, null] }, { label: 'Feb', values: [-20, 3.5] },
+      ],
+    });
+  });
+  it.each(['Month,A\nJan,nope', 'Month,A,A\nJan,1,2', 'Month,A\nJan,1,2', 'Month,A\nJan,Infinity', 'Month,A\nJan,1e99', 'Month,A\n"Jan,2', 'Month,A\nJan,', 'Month,A\n,2'])('rejects ambiguous chart data: %s', value => {
+    expect(() => parseChartData(value)).toThrow();
+  });
+  it('requires numeric scatter positions and bounds the dataset', () => {
+    expect(chartDataError('Month,Value\nJan,2', 'scatter')).toMatch(/numeric/);
+    expect(chartDataError('X,Y\n1,2\n2,3', 'scatter')).toBeNull();
+    expect(chartDataError(`X,Y\n${Array.from({ length: 501 }, (_, index) => `${index},1`).join('\n')}`)).toMatch(/500/);
+  });
+  it('keeps author code inside the isolated document and constrains resource access', () => {
+    const html = buildInteractiveDocument({ _type: 'interactiveHtml', html: '<p>Demo</p>', css: 'p{color:var(--primary)}', javascript: 'const text="</script><script>test</script>";' }, true);
+    expect(html.indexOf('Content-Security-Policy')).toBeLessThan(html.indexOf('<p>Demo</p>'));
+    expect(html).toContain('data-theme="dark"');
+    expect(html).toContain('<\\/script>');
+    expect(INTERACTIVE_CSP).toContain("connect-src 'none'");
+    expect(INTERACTIVE_CSP).toContain("frame-src 'none'");
+  });
+  it('validates code and accessible fallbacks at the write boundary', () => {
+    expect(validateRichBlogBlock({ _type: 'futureBlock' })).toBeNull();
+    expect(validateRichBlogBlock({ _type: 'interactiveHtml' })).toMatch(/title/);
+    expect(validateRichBlogBlock({ _type: 'interactiveHtml', title: 'Demo', html: '<p>Hi</p>', fallbackText: 'Explanation', height: 480 } as Parameters<typeof validateRichBlogBlock>[0])).toBeNull();
+  });
+  it('resolves image dimensions and crop while rejecting malformed references', () => {
+    const config = { projectId: 'test123', dataset: 'production' };
+    const image = richImageSource({ asset: { _ref: 'image-abc123-1000x800-png' }, crop: { left: .1, right: .1, top: 0, bottom: 0 } }, config);
+    expect(image).toMatchObject({ width: 800, height: 800 });
+    expect(image?.url).toContain('rect=100%2C0%2C800%2C800');
+    expect(richImageSource({ asset: { _ref: 'javascript:alert(1)' } }, config)).toBeNull();
+  });
+  it('indexes explanations instead of executable code', () => {
+    const text = portableTextToPlainText([
+      { _type: 'chart', title: 'Views', caption: 'Growth over time', xLabel: 'Month', source: 'Analytics' },
+      { _type: 'interactiveHtml', title: 'Cache demo', fallbackText: 'Requests go through a cache', javascript: 'secretImplementation()' },
+    ]);
+    expect(text).toContain('Growth over time'); expect(text).toContain('Requests go through a cache'); expect(text).not.toContain('secretImplementation');
+  });
+  it('validates code size, languages and highlighted line ranges', () => {
+    expect([...highlightedLineNumbers('1,3-5', 5)]).toEqual([1, 3, 4, 5]);
+    expect(() => highlightedLineNumbers('1-99999', 5)).toThrow();
+    expect(() => highlightedLineNumbers('0', 5)).toThrow();
+    expect(validateRichBlogBlock({ _type: 'codeBlock', code: 'const value = 1;', language: 'typescript', highlightLines: '1' } as Parameters<typeof validateRichBlogBlock>[0])).toBeNull();
+    expect(validateRichBlogBlock({ _type: 'codeBlock', code: 'const value = 1;', highlightLines: '2' } as Parameters<typeof validateRichBlogBlock>[0])).toMatch(/between 1 and 1/);
+  });
+});

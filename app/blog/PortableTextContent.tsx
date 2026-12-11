@@ -10,6 +10,10 @@ import type { PortableTextBlock, PortableTextMarkDef, PortableTextSpan } from '.
 import BlogButton from './BlogButton';
 import BlogContent from './BlogContent';
 import MathContent from './MathContent';
+import SiteRichBlogBlock from './SiteRichBlogBlock';
+import { isRichBlogBlock } from '../../lib/richBlog/types';
+import { sanityConfig } from '../../lib/sanity.config';
+import '../../lib/richBlog/rich-blog.css';
 
 interface PortableTextContentProps {
   blocks: PortableTextBlock[];
@@ -82,6 +86,8 @@ function PortableImage({ block, leading }: { block: PortableTextBlock; leading: 
 
 function renderBlock(block: PortableTextBlock, index: number, leading: boolean, heading?: { id: string; level: number }) {
   const key = block._key || index;
+
+  if (isRichBlogBlock(block)) return <SiteRichBlogBlock key={key} block={block} images={sanityConfig} />;
 
   if (block._type === 'callout') {
     return <div key={key} dangerouslySetInnerHTML={{ __html: calloutHtml(block) }} />;

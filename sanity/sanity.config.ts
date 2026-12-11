@@ -6,6 +6,7 @@ import { structureTool } from 'sanity/structure';
 import post from './schemas/post';
 import category from './schemas/category';
 import tag from './schemas/tag';
+import '../lib/richBlog/rich-blog.css';
 export default defineConfig({
   name: 'tjg-blog', title: 'That Josh Guy Blog',
   projectId: process.env.SANITY_STUDIO_PROJECT_ID || process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || '',

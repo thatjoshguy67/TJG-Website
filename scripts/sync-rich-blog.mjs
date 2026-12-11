@@ -1,0 +1,28 @@
+// These apps deploy independently: vendor the small contract/renderers rather
+// than importing sibling checkouts at build time. CI can use --check for drift.
+import { readFile, writeFile, mkdir, readdir } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const runtime = ['types.ts', 'chartData.ts', 'code.ts', 'highlightCode.ts', 'CodeBlock.tsx', 'validation.ts', 'interactiveDocument.ts', 'images.ts', 'Chart.tsx', 'RichBlogBlock.tsx', 'rich-blog.css', 'google-sans-code.ttf', 'google-sans-code-OFL.txt'];
+runtime.push('one-ui-sans.woff2', 'csv.ts', 'tableData.ts', 'DataTable.tsx', 'Accordion.tsx');
+runtime.push(...(await readdir(path.join(root, 'lib/richBlog/shadcn'))).map(file => `shadcn/${file}`));
+const targets = [
+  { directory: path.resolve(root, '../TJG-Admin/src/lib/richBlog'), files: runtime },
+  { directory: path.resolve(root, '../tjg-sanity-studio/shared/richBlog'), files: [...runtime, 'schema.ts', 'StudioPreview.tsx'] },
+];
+let drift = false;
+for (const target of targets) {
+  for (const file of target.files) {
+    const source = await readFile(path.join(root, 'lib/richBlog', file));
+    const destination = path.join(target.directory, file);
+    if (process.argv.includes('--write')) {
+      await mkdir(path.dirname(destination), { recursive: true }); await writeFile(destination, source);
+    } else {
+      const existing = await readFile(destination).catch(() => null);
+      if (!existing?.equals(source)) { console.error(`Rich-blog contract differs: ${destination}`); drift = true; }
+    }
+  }
+}
+if (drift) process.exitCode = 1;
+else console.log(process.argv.includes('--write') ? 'Rich-blog files synced to admin and Studio.' : 'All three rich-blog implementations match.');

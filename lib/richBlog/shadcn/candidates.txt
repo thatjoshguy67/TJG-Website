@@ -1,0 +1,1 @@
+rb:sm:max-w-4xl rb:max-h-[90dvh] rb:overflow-y-auto
