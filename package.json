@@ -84,5 +84,11 @@
   },
   "engines": {
     "node": ">=24 <27"
+  },
+  "allowScripts": {
+    "@parcel/watcher": false,
+    "esbuild": true,
+    "fsevents": true,
+    "unrs-resolver": false
   }
 }
