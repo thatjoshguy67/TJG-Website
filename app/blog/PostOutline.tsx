@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Link, Selected } from '@thatjoshguy/oneui-icons';
+import { ArrowRight, Link, Selected } from '@thatjoshguy/oneui-icons';
 import { copyHeadingLink } from '../../lib/articleActions';
 import { headingSlug } from '../../lib/headings';
 import { postHeadingOffset, scrollToPostHeading } from '../../lib/postNavigation';
@@ -16,6 +16,18 @@ const subscribeDesktop = (change: () => void) => {
 const desktopSnapshot = () => matchMedia(DESKTOP).matches;
 const serverSnapshot = () => false;
 type Heading = { id: string; title: string; depth: number; element: HTMLElement };
+type OutlineNode = Heading & { children: OutlineNode[] };
+
+function outlineTree(headings: Heading[]) {
+  const roots: OutlineNode[] = [], parents: OutlineNode[] = [];
+  for (const heading of headings) {
+    const node = { ...heading, children: [] };
+    while (parents.length && parents.at(-1)!.depth >= heading.depth) parents.pop();
+    (parents.at(-1)?.children || roots).push(node);
+    parents.push(node);
+  }
+  return roots;
+}
 
 /** The page's authored headings only; rich-block labels never become sections. */
 function collectHeadings(root: HTMLElement): Heading[] {
@@ -41,7 +53,14 @@ export default function PostOutline() {
   const cancelJump = useRef<(() => void) | undefined>(undefined);
   const noticeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [copied, setCopied] = useState(''), [notice, setNotice] = useState('');
+  const [expansion, setExpansion] = useState<{ active: string; overrides: Record<string, boolean> }>({ active: '', overrides: {} });
   const id = useId();
+  const activePath = new Set<string>();
+  let depth = Infinity;
+  for (let index = headings.findIndex(heading => heading.id === active); index >= 0; index--) {
+    const heading = headings[index];
+    if (heading.depth < depth) { activePath.add(heading.id); depth = heading.depth; }
+  }
 
   useEffect(() => {
     const media = matchMedia(DESKTOP);
@@ -90,7 +109,7 @@ export default function PostOutline() {
   useEffect(() => {
     if (!open) return;
     const selected = panel.current?.querySelector<HTMLElement>('[aria-current=location]');
-    if (selected && panel.current) panel.current.scrollTop = selected.offsetTop - panel.current.clientHeight / 2 + selected.offsetHeight / 2;
+    if (selected?.getClientRects().length && panel.current) panel.current.scrollTop += selected.getBoundingClientRect().top - panel.current.getBoundingClientRect().top - panel.current.clientHeight / 2 + selected.offsetHeight / 2;
     const outside = (event: PointerEvent) => { if (!shell.current?.contains(event.target as Node)) { setOpen(false); pinned.current = false; } };
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
@@ -118,6 +137,19 @@ export default function PostOutline() {
     noticeTimer.current = setTimeout(() => { setCopied(''); setNotice(''); }, 2400);
   }
 
+  function renderNode(node: OutlineNode): ReactNode {
+    const expanded = expansion.active === active && node.id in expansion.overrides ? expansion.overrides[node.id] : activePath.has(node.id);
+    const childrenId = `${id}-${node.id}`;
+    return <li key={node.id} data-outline-branch={node.children.length ? true : undefined} data-active-path={activePath.has(node.id) || undefined}>
+      <div className="post-outline-row"><a href={`#${encodeURIComponent(node.id)}`} aria-current={node.id === active ? 'location' : undefined}
+        onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); goTo(node); } }}><span className="post-outline-title">{node.title}</span>{!node.children.length && node.depth === 0 ? <ArrowRight className="post-outline-jump" size={18} color="currentColor" aria-hidden="true" /> : null}</a>
+        {node.children.length ? <button type="button" className="post-outline-expand" aria-label={`${expanded ? 'Collapse' : 'Expand'} ${node.title}`} aria-expanded={expanded} aria-controls={childrenId}
+          onClick={() => setExpansion(current => ({ active, overrides: { ...(current.active === active ? current.overrides : {}), [node.id]: !expanded } }))}><ArrowRight size={18} color="currentColor" aria-hidden="true" /></button> : null}
+      </div>
+      {node.children.length ? <ol id={childrenId} hidden={!expanded}>{node.children.map(renderNode)}</ol> : null}
+    </li>;
+  }
+
   return <><span hidden ref={anchor} />{headings.map(heading => createPortal(<button type="button" data-heading-link className="post-heading-link" aria-label={`Copy link to ${heading.title}`} title={copied === heading.id ? 'Link copied' : 'Copy link to heading'} onClick={() => void copy(heading)}>
     {copied === heading.id ? <Selected size={18} color="currentColor" aria-hidden="true" /> : <Link size={18} color="currentColor" aria-hidden="true" />}
   </button>, heading.element, heading.id))}{headings.length ? createPortal(<span role="status" className="post-heading-link-status">{notice}</span>, document.body) : null}{desktop && headings.length >= 2 ? createPortal(
@@ -131,17 +163,19 @@ export default function PostOutline() {
         onClick={() => { pinned.current = !pinned.current; if (pinned.current) setOpen(true); else close(); }}
         onKeyDown={event => { if (event.key === 'ArrowDown') {
           event.preventDefault(); setOpen(true);
-          const focus = () => (panel.current?.querySelector<HTMLAnchorElement>('a[aria-current=location]') || panel.current?.querySelector<HTMLAnchorElement>('a'))?.focus();
+          const focus = () => {
+            const links = [...panel.current?.querySelectorAll<HTMLAnchorElement>('a') || []].filter(link => link.getClientRects().length);
+            (links.find(link => link.getAttribute('aria-current') === 'location') || links[0])?.focus();
+          };
           if (panel.current && !panel.current.hidden) focus(); else requestAnimationFrame(focus);
         } }}>
         <div ref={markers} className="post-outline-markers" aria-hidden="true">{headings.map(heading => <span key={heading.id} data-current={heading.id === active || undefined} style={{ '--outline-depth': heading.depth } as CSSProperties} />)}</div>
       </button>
       <nav ref={panel} id={id} aria-label="Table of contents" className="post-outline-panel" hidden={!open} inert={!open} onKeyDown={event => {
         if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-        event.preventDefault(); const links = [...event.currentTarget.querySelectorAll<HTMLAnchorElement>('a')], index = links.indexOf(document.activeElement as HTMLAnchorElement);
+        event.preventDefault(); const links = [...event.currentTarget.querySelectorAll<HTMLElement>('a, button')].filter(element => element.getClientRects().length), index = links.indexOf(document.activeElement as HTMLElement);
         const next = event.key === 'Home' ? 0 : event.key === 'End' ? links.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
         links[next]?.focus();
-      }}><ol>{headings.map(heading => <li key={heading.id} style={{ '--outline-depth': heading.depth } as CSSProperties}><a href={`#${encodeURIComponent(heading.id)}`} aria-current={heading.id === active ? 'location' : undefined}
-        onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); goTo(heading); } }}>{heading.title}</a></li>)}</ol></nav>
+      }}><ol>{outlineTree(headings).map(renderNode)}</ol></nav>
     </div>, document.body) : null}</>;
 }
