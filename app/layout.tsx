@@ -3,6 +3,7 @@ import { BlogFlagProvider } from './components/BlogFlagProvider';
 import { getBlogEnabled } from '../lib/getBlogFlag';
 import { getCornerSmoothingEnabled } from '../lib/getCornerSmoothingFlag';
 import { getFmpSeparatedViewEnabled } from '../lib/getFmpSeparatedViewFlag';
+import { getSeslRedesignEnabled } from '../lib/getSeslRedesignFlag';
 import './globals.css';
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
@@ -55,8 +56,8 @@ export async function generateMetadata(): Promise<Metadata> {
     },
     twitter: {
       card: 'summary_large_image',
-      site: '@thatjoshguy69',
-      creator: '@thatjoshguy69',
+      site: '@thatjoshguy',
+      creator: '@thatjoshguy',
       title,
       description,
       images: ['/images/preview.png']
@@ -72,12 +73,13 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [blogEnabledValue, cornerSmoothingEnabledValue, fmpSeparatedViewEnabledValue, site] = await Promise.all([
+  const [blogEnabledValue, cornerSmoothingEnabledValue, fmpSeparatedViewEnabledValue, site, seslRedesignValue] = await Promise.all([
     getBlogEnabled(), getCornerSmoothingEnabled(), getFmpSeparatedViewEnabled(), getSiteContext(),
+    getSeslRedesignEnabled(),
   ]);
   
   return (
-    <html lang="en" className={googleSansCode.variable} data-site-edition={site.edition} data-site-environment={site.environment} data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang="en" className={googleSansCode.variable} data-site-edition={site.edition} data-site-environment={site.environment} data-scroll-behavior="smooth" data-sesl-redesign={seslRedesignValue ? "true" : undefined} suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <meta name="theme-color" content="#000" />
@@ -191,7 +193,7 @@ export default async function RootLayout({
             `,
           }}
         />
-        <ThemeProvider cornerSmoothingAvailable={cornerSmoothingEnabledValue} fmpSeparatedViewAvailable={fmpSeparatedViewEnabledValue}>
+        <ThemeProvider cornerSmoothingAvailable={cornerSmoothingEnabledValue} fmpSeparatedViewAvailable={fmpSeparatedViewEnabledValue} seslRedesign={seslRedesignValue}>
           <BlogFlagProvider blogEnabled={blogEnabledValue}>
             <a className="skip-link" href="#main-content" data-no-smooth-corners="">Skip to main content</a>
             <ProgressiveBlur />

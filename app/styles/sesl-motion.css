@@ -1,0 +1,44 @@
+/* SESL fragment transitions (sesl_fragment_open_* / sesl_fragment_close_*).
+ * Open: the new screen slides in from the trailing edge while the old one drifts
+ * a third of the way out and fades. Close reverses it, with the closing screen on top. */
+::view-transition { pointer-events: none; }
+::view-transition-group(.sesl-open-enter),
+::view-transition-group(.sesl-close-exit) { z-index: 2; }
+
+::view-transition-new(.sesl-open-enter) {
+  animation: sesl-slide-from-end var(--sesl-duration-fragment-open) var(--sesl-ease-open) both;
+}
+::view-transition-old(.sesl-open-exit) {
+  animation: sesl-slide-to-start-third var(--sesl-duration-fragment-open) var(--sesl-ease-open) both,
+    ui-fade-out var(--sesl-duration-short) linear both;
+}
+::view-transition-new(.sesl-close-enter) {
+  animation: sesl-slide-from-start-third var(--sesl-duration-fragment-close) var(--sesl-ease-standard) both,
+    ui-fade-in var(--sesl-duration-short) linear both;
+}
+::view-transition-old(.sesl-close-exit) {
+  animation: sesl-slide-to-end var(--sesl-duration-fragment-close) var(--sesl-ease-standard) both;
+}
+
+/* Right-to-left layouts mirror the slide direction. */
+html[dir="rtl"]::view-transition-new(.sesl-open-enter) { animation-name: sesl-slide-from-start-full; }
+html[dir="rtl"]::view-transition-old(.sesl-open-exit) { animation-name: sesl-slide-to-end-third, ui-fade-out; }
+html[dir="rtl"]::view-transition-new(.sesl-close-enter) { animation-name: sesl-slide-from-end-third, ui-fade-in; }
+html[dir="rtl"]::view-transition-old(.sesl-close-exit) { animation-name: sesl-slide-to-start-full; }
+@keyframes sesl-slide-from-start-full { from { translate: -100% 0; } to { translate: 0 0; } }
+@keyframes sesl-slide-to-start-full { from { translate: 0 0; } to { translate: -100% 0; } }
+@keyframes sesl-slide-to-end-third { from { translate: 0 0; } to { translate: 33.3% 0; } }
+@keyframes sesl-slide-from-end-third { from { translate: 33.3% 0; } to { translate: 0 0; } }
+
+/* The legacy page entrance would otherwise play inside the sliding snapshot. */
+html:active-view-transition-type(sesl-open, sesl-close) .main-content { animation-duration: 0s !important; }
+
+@keyframes sesl-slide-from-end { from { translate: 100% 0; } to { translate: 0 0; } }
+@keyframes sesl-slide-to-end { from { translate: 0 0; } to { translate: 100% 0; } }
+@keyframes sesl-slide-to-start-third { from { translate: 0 0; } to { translate: -33.3% 0; } }
+@keyframes sesl-slide-from-start-third { from { translate: -33.3% 0; } to { translate: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-new(*), ::view-transition-old(*) { animation-name: ui-fade-in !important; animation-duration: var(--sesl-duration-short) !important; }
+  ::view-transition-old(*) { animation-name: ui-fade-out !important; }
+}

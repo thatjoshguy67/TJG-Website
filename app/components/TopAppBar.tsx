@@ -2,6 +2,9 @@
 
 import { Back, Settings } from "@thatjoshguy/oneui-icons";
 import Link from "next/link";
+import { CLOSE_TRANSITION, OPEN_TRANSITION } from './ui/transitionTypes';
+import { useSesl } from './ThemeProvider';
+import { useSeslAppBar, type AppBarPhase } from './useSeslAppBar';
 import {
   useEffect,
   useLayoutEffect,
@@ -36,9 +39,12 @@ interface TopAppBarProps {
   mobileSettingsHref?: string;
 }
 
-function ScrollingBarTitle({ title, hidden, opacity, hideOnMobile }: {
+function ScrollingBarTitle({ title, hidden, opacity, hideOnMobile, decorative = false }: {
   title: string; hidden: boolean; opacity: number; hideOnMobile: boolean;
+  /** The expanded h1 already names the page; the compact copy is visual only. */
+  decorative?: boolean;
 }) {
+  const sesl = useSesl();
   const viewport = useRef<HTMLDivElement>(null);
   const text = useRef<HTMLSpanElement>(null);
   const [overflow, setOverflow] = useState(0);
@@ -56,9 +62,9 @@ function ScrollingBarTitle({ title, hidden, opacity, hideOnMobile }: {
   }, [title]);
   return <div ref={viewport}
     className={`top-app-bar-title${hideOnMobile ? ' top-app-bar-title--mobile-hidden' : ''}`}
-    aria-hidden={hidden} data-overflow={overflow > 1}
+    aria-hidden={hidden || decorative} data-overflow={overflow > 1}
     style={{ opacity, '--title-travel': `${-overflow}px`, '--title-duration': `${Math.max(8, overflow / 22 + 4)}s` } as CSSProperties}>
-    <span ref={text} className="top-app-bar-title-text" key={title}
+    <span ref={text} className={`top-app-bar-title-text${sesl ? ' sesl-type-toolbar-title' : ''}`} key={title}
       style={{ animationPlayState: hidden ? 'paused' : 'running' }}>{title}</span>
   </div>;
 }
@@ -72,8 +78,12 @@ export default function TopAppBar({
   hideBarTitleOnMobile = false,
   mobileSettingsHref,
 }: TopAppBarProps) {
+  const sesl = useSesl();
   const anchorRef = useRef<HTMLSpanElement>(null);
   const heroTitleRef = useRef<HTMLHeadingElement>(null);
+  const heroRef = useRef<HTMLDivElement>(null);
+  const seslStandard = sesl && Boolean(title) && !collapseTarget && !defaultCollapsed;
+  const seslHeader = useSeslAppBar(seslStandard, heroRef);
   const touchStartY = useRef(0);
   const pullProgressRef = useRef(0);
   const isPullingRef = useRef(false);
@@ -188,7 +198,7 @@ export default function TopAppBar({
   }, [collapseTarget, defaultCollapsed, pullExpanded]);
 
   useEffect(() => {
-    if (!defaultCollapsed || collapseTarget) return;
+    if (!defaultCollapsed || collapseTarget || sesl) return;
 
     function onTouchStart(event: TouchEvent) {
       if (window.scrollY > 0) return;
@@ -233,14 +243,18 @@ export default function TopAppBar({
       window.removeEventListener("touchend", onTouchEnd);
       window.removeEventListener("touchcancel", onTouchEnd);
     };
-  }, [collapseTarget, defaultCollapsed]);
+  }, [collapseTarget, defaultCollapsed, sesl]);
 
   const usesHeadingPosition = !defaultCollapsed && !collapseTarget;
-  const heroOpacity = usesHeadingPosition ? 1 - headingReveal : Math.max(0, 1 - progress / 0.7);
-  const titleOpacity = usesHeadingPosition ? headingReveal : Math.min(1, Math.max(0, (progress - 0.4) / 0.4));
+  const heroOpacity = seslHeader ? seslHeader.extendedAlpha : usesHeadingPosition ? 1 - headingReveal : Math.max(0, 1 - progress / 0.7);
+  const titleOpacity = seslHeader ? seslHeader.compactAlpha : usesHeadingPosition ? headingReveal : Math.min(1, Math.max(0, (progress - 0.4) / 0.4));
+  // Article heroes, title-less and collapsed presentations keep floating controls throughout.
+  const phase: AppBarPhase | undefined = seslHeader?.phase ?? (sesl ? 'collapsed' : undefined);
   const titleHidden = titleOpacity < 0.1;
   const expandProgress = 1 - progress;
-  const heroStyle: CSSProperties | undefined = defaultCollapsed
+  const heroStyle: CSSProperties | undefined = seslHeader
+    ? { minHeight: seslHeader.height, height: seslHeader.height, overflow: seslHeader.height ? undefined : 'hidden' }
+    : defaultCollapsed
     ? {
         minHeight: `calc(${COLLAPSED_HERO_HEIGHT * progress}px + max(${EXPANDED_HERO_VIEWPORT_HEIGHT * expandProgress}vh, calc(var(--top-app-bar-expanded-min-height) * ${expandProgress})))`,
         paddingTop: COLLAPSED_HERO_PADDING_TOP + (EXPANDED_HERO_PADDING_TOP - COLLAPSED_HERO_PADDING_TOP) * expandProgress,
@@ -269,8 +283,9 @@ export default function TopAppBar({
       />
 
       {title && !collapseTarget && (
-        <div className="top-app-bar-hero" style={heroStyle}>
-          <h1 ref={heroTitleRef} className="top-app-bar-hero-title" style={{ opacity: heroOpacity }}>
+        <div ref={heroRef} className="top-app-bar-hero" style={heroStyle}>
+          <h1 ref={heroTitleRef} className={`top-app-bar-hero-title${sesl ? ' sesl-type-expanded-title' : ''}`}
+            style={{ opacity: heroOpacity, transform: seslHeader ? `translateY(${seslHeader.offset / 3}px)` : undefined }}>
             {title}
           </h1>
         </div>
@@ -281,6 +296,7 @@ export default function TopAppBar({
           className="top-app-bar"
           role="navigation"
           aria-label="Page controls"
+          data-appbar-phase={phase}
           style={{
             "--top-app-bar-left": `${barLayout.left}px`,
             "--top-app-bar-right": `${barLayout.right}px`,
@@ -290,14 +306,14 @@ export default function TopAppBar({
         >
           <div className="top-app-bar-container">
             {backHref && (
-              <Link href={backHref} className="top-app-bar-icon" aria-label="Back" title="Back">
+              <Link href={backHref} transitionTypes={sesl ? CLOSE_TRANSITION : undefined} className="top-app-bar-icon" aria-label="Back" title="Back">
                 <Back color="var(--primary)" />
               </Link>
             )}
 
             {title && (
               <ScrollingBarTitle title={title} hidden={titleHidden} opacity={titleOpacity}
-                hideOnMobile={hideBarTitleOnMobile} />
+                hideOnMobile={hideBarTitleOnMobile} decorative={sesl && !collapseTarget} />
             )}
 
             {(actions || mobileSettingsHref) && (
@@ -306,6 +322,7 @@ export default function TopAppBar({
                 {mobileSettingsHref && (
                   <Link
                     href={mobileSettingsHref}
+                    transitionTypes={sesl ? OPEN_TRANSITION : undefined}
                     className="top-app-bar-icon top-app-bar-settings"
                     aria-label="Settings"
                     title="Open settings"

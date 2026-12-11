@@ -19,6 +19,7 @@ import PostActions from "../PostActions";
 import { getDisplayWordCount, processContentWithEmbeds } from "../../../lib/blogContentProcessing";
 import { portableTextToPlainText, stripHtmlAndDecode } from "../../../lib/portableText";
 import { getSiteContext } from "../../../lib/siteEdition";
+import PageTransition from '../../components/ui/PageTransition';
 
 // Access is hostname-dependent, so direct post requests must never reuse static
 // output generated for a different site edition.
@@ -117,6 +118,7 @@ export default async function BlogPost(props: PageProps) {
   if (!content) notFound();
 
   return (
+    <PageTransition>
     <div className="page">
       <div className="page-body">
         <div className="main-content">
@@ -132,6 +134,7 @@ export default async function BlogPost(props: PageProps) {
       {/* LightboxClient is a client component — renders immediately */}
       <LightboxClient />
     </div>
+    </PageTransition>
   );
 }
 

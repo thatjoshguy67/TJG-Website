@@ -2,13 +2,17 @@
 
 .floating-search-anchor {
   position: fixed;
-  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  bottom: max(calc(24px + env(safe-area-inset-bottom, 0px)), calc(var(--floating-search-keyboard, 0px) + 12px));
   left: 0;
   right: 0;
   z-index: 999;
   pointer-events: none;
   display: flex;
   justify-content: center;
+  /* Override the .main-content > * fadeInUp entrance: a filled opacity animation
+     on an ancestor becomes the backdrop root and stops the plate's blur. */
+  animation: none !important;
+  opacity: 1 !important;
 }
 
 .floating-search-positioner {
@@ -34,7 +38,7 @@
 
 @media (max-width: 699px) {
   .floating-search-anchor {
-    bottom: calc(100px + env(safe-area-inset-bottom, 0px));
+    bottom: max(calc(100px + env(safe-area-inset-bottom, 0px)), calc(var(--floating-search-keyboard, 0px) + 12px));
     left: 0;
     right: 0;
     transform: none;

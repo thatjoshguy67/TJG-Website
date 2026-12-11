@@ -1,0 +1,233 @@
+{
+  "time": "2026-09-05T14:37:07.888Z",
+  "pages": [
+    {
+      "route": "/",
+      "status": 200,
+      "title": "That Josh Guy",
+      "layouts": [
+        {
+          "width": 320,
+          "documentWidth": 320,
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "documentWidth": 390,
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "documentWidth": 768,
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "documentWidth": 1440,
+          "overflow": false
+        }
+      ],
+      "a11y": [],
+      "errors": []
+    },
+    {
+      "route": "/blog",
+      "status": 200,
+      "title": "Blog | That Josh Guy",
+      "layouts": [
+        {
+          "width": 320,
+          "documentWidth": 320,
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "documentWidth": 390,
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "documentWidth": 768,
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "documentWidth": 1440,
+          "overflow": false
+        }
+      ],
+      "a11y": [],
+      "errors": []
+    },
+    {
+      "route": "/blog/unit-3-careers",
+      "status": 200,
+      "title": "Unit 3 Careers | That Josh Guy",
+      "layouts": [
+        {
+          "width": 320,
+          "documentWidth": 320,
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "documentWidth": 390,
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "documentWidth": 768,
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "documentWidth": 1440,
+          "overflow": false
+        }
+      ],
+      "a11y": [],
+      "errors": []
+    },
+    {
+      "route": "/settings",
+      "status": 200,
+      "title": "Settings | That Josh Guy",
+      "layouts": [
+        {
+          "width": 320,
+          "documentWidth": 320,
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "documentWidth": 390,
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "documentWidth": 768,
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "documentWidth": 1440,
+          "overflow": false
+        }
+      ],
+      "a11y": [],
+      "errors": []
+    },
+    {
+      "route": "/shop",
+      "status": 200,
+      "title": "Shop | That Josh Guy",
+      "layouts": [
+        {
+          "width": 320,
+          "documentWidth": 320,
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "documentWidth": 390,
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "documentWidth": 768,
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "documentWidth": 1440,
+          "overflow": false
+        }
+      ],
+      "a11y": [],
+      "errors": []
+    },
+    {
+      "route": "/contact",
+      "status": 200,
+      "title": "Contact | That Josh Guy",
+      "layouts": [
+        {
+          "width": 320,
+          "documentWidth": 320,
+          "overflow": false
+        },
+        {
+          "width": 390,
+          "documentWidth": 390,
+          "overflow": false
+        },
+        {
+          "width": 768,
+          "documentWidth": 768,
+          "overflow": false
+        },
+        {
+          "width": 1440,
+          "documentWidth": 1440,
+          "overflow": false
+        }
+      ],
+      "a11y": [],
+      "errors": []
+    }
+  ],
+  "interactions": [
+    {
+      "name": "Mobile navigation: Home to Blog",
+      "passed": true,
+      "elapsedMs": 876
+    },
+    {
+      "name": "Live blog search",
+      "passed": true,
+      "elapsedMs": 1109,
+      "status": 200,
+      "cards": 2
+    },
+    {
+      "name": "Clear blog search",
+      "passed": true,
+      "elapsedMs": 97
+    },
+    {
+      "name": "Theme switch to Dark",
+      "passed": true,
+      "elapsedMs": 778
+    },
+    {
+      "name": "Reading layout menu: choose Compact",
+      "passed": true,
+      "elapsedMs": 213
+    },
+    {
+      "name": "Preferences persist after reload",
+      "passed": true,
+      "elapsedMs": 411
+    },
+    {
+      "name": "Post image lightbox and keyboard dismissal",
+      "passed": true,
+      "elapsedMs": 437,
+      "fitsViewport": true
+    }
+  ],
+  "finalPageInteractionEvents": [
+    {
+      "name": "keydown",
+      "duration": 256,
+      "inputDelay": 7.300000000745058,
+      "id": 1068
+    },
+    {
+      "name": "keyup",
+      "duration": 224,
+      "inputDelay": 7.599999999627471,
+      "id": 1068
+    }
+  ]
+}

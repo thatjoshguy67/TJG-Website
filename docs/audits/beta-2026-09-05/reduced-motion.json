@@ -1,0 +1,302 @@
+{
+  "startedAt": "2026-09-05T14:41:29.754Z",
+  "browser": "151.0.7922.138",
+  "method": {
+    "mobile": {
+      "viewport": "390x844",
+      "deviceScaleFactor": 3,
+      "latencyMs": 150,
+      "downloadMbps": 1.6,
+      "uploadMbps": 0.75,
+      "cpuSlowdown": 4
+    },
+    "cache": "new isolated context and disabled browser cache per run; CDN/server caches uncontrolled",
+    "sampleWindow": "8 seconds after DOMContentLoaded on mobile; 4 seconds on desktop",
+    "note": "Two reduced-motion homepage samples; compare with performance.json. Lab samples, not field Core Web Vitals.",
+    "reducedMotion": "reduce"
+  },
+  "samples": [
+    {
+      "mode": "mobile4g",
+      "route": "/",
+      "run": 1,
+      "status": 200,
+      "headers": {
+        "cache": "MISS",
+        "region": "lhr1::iad1::hm28b-1788619290891-fff64b76a0f2",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+      },
+      "title": "That Josh Guy",
+      "ttfb": 121.20000000111759,
+      "fcp": 1100,
+      "dcl": 776.4000000003725,
+      "load": 3074.2000000011176,
+      "htmlTransfer": 18352,
+      "htmlDecoded": 141096,
+      "overflow": false,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "lcp": {
+        "time": 1100,
+        "size": 4704,
+        "url": "",
+        "element": "<span class=\"hero-alias\">That Josh Guy</span>"
+      },
+      "cls": 0.005791419412273896,
+      "shifts": [
+        {
+          "time": 1860.7000000011176,
+          "value": 0.0016360769895969577,
+          "sources": [
+            "<h1 class=\"hero-name\"><div class=\"hero-name-entrance\" style=\"display:inline-block;cursor:default;touch-action:pan-y\"><span style=\"display:inline-block;font-family:One UI Sans;font-",
+            "<div class=\"hero-description\"><span>aka</span><span class=\"hero-brand-mark\" aria-hidden=\"true\"><img alt=\"\" loading=\"lazy\" width=\"37\" height=\"25\" decoding=\"async\" data-nimg=\"1\" clas",
+            "<div class=\"mobile-nav-tab-content\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12.005 20.9508C14.839 20.9508 17.3653 1",
+            null
+          ]
+        },
+        {
+          "time": 2855,
+          "value": 0.004155342422676939,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 840.3000000007451,
+          "duration": 195
+        },
+        {
+          "start": 2457.300000000745,
+          "duration": 145
+        },
+        {
+          "start": 2666.300000000745,
+          "duration": 120
+        }
+      ],
+      "events": [],
+      "transferBytes": 401996,
+      "requests": 43,
+      "largestResources": [
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1j1wf3nktr74v.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 73352
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/fonts/oneuisans-subset.woff2",
+          "type": "Font",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 67921
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/image?url=%2Fimages%2Fhome%2Fabout%2Flondon.jpg&w=1080&q=75",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 62521
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0n0fwvxjnvj-g.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 45235
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/",
+          "type": "Document",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 19062
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/2wkqbxi0bkrjs.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 16238
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0_6rijo_gd5l5.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 15716
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1as_727n9snr6.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 14008
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/32_9u2lef27ri.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 9687
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/02d05chxxhelk.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 8939
+        }
+      ],
+      "badResponses": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "mode": "mobile4g",
+      "route": "/",
+      "run": 2,
+      "status": 200,
+      "headers": {
+        "cache": "MISS",
+        "region": "lhr1::iad1::wwmwv-1788619301227-a36b07f1b926",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+      },
+      "title": "That Josh Guy",
+      "ttfb": 100.30000000074506,
+      "fcp": 920,
+      "dcl": 685.3000000007451,
+      "load": 2954.7000000011176,
+      "htmlTransfer": 18390,
+      "htmlDecoded": 141096,
+      "overflow": false,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "lcp": {
+        "time": 920,
+        "size": 4704,
+        "url": "",
+        "element": "<span class=\"hero-alias\">That Josh Guy</span>"
+      },
+      "cls": 0.005791419412273896,
+      "shifts": [
+        {
+          "time": 1807.9000000003725,
+          "value": 0.0016360769895969577,
+          "sources": [
+            "<h1 class=\"hero-name\"><div class=\"hero-name-entrance\" style=\"display:inline-block;cursor:default;touch-action:pan-y\"><span style=\"display:inline-block;font-family:One UI Sans;font-",
+            "<div class=\"hero-description\"><span>aka</span><span class=\"hero-brand-mark\" aria-hidden=\"true\"><img alt=\"\" loading=\"lazy\" width=\"37\" height=\"25\" decoding=\"async\" data-nimg=\"1\" clas",
+            "<div class=\"mobile-nav-tab-content\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12.005 20.9508C14.839 20.9508 17.3653 1",
+            null
+          ]
+        },
+        {
+          "time": 2737.0999999996275,
+          "value": 0.004155342422676939,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 747.0999999996275,
+          "duration": 146
+        },
+        {
+          "start": 2383.5,
+          "duration": 118
+        },
+        {
+          "start": 2564.7000000011176,
+          "duration": 117
+        }
+      ],
+      "events": [],
+      "transferBytes": 402099,
+      "requests": 43,
+      "largestResources": [
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1j1wf3nktr74v.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 73324
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/fonts/oneuisans-subset.woff2",
+          "type": "Font",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 67928
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/image?url=%2Fimages%2Fhome%2Fabout%2Flondon.jpg&w=1080&q=75",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 62597
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0n0fwvxjnvj-g.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 44701
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/",
+          "type": "Document",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 19110
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/2wkqbxi0bkrjs.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 16768
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0_6rijo_gd5l5.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 15142
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1as_727n9snr6.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 14001
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/32_9u2lef27ri.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 9655
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/02d05chxxhelk.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 8939
+        }
+      ],
+      "badResponses": [],
+      "errors": [],
+      "failed": []
+    }
+  ]
+}

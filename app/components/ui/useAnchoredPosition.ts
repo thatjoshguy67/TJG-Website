@@ -1,0 +1,59 @@
+'use client';
+
+import { useLayoutEffect, useState, type RefObject } from 'react';
+
+export type AnchoredPlacement = 'bottom-end' | 'bottom-start' | 'top' | 'right';
+export type AnchoredPosition = { left: number; top: number; width: number; height: number; arrow: number; above: boolean };
+
+/** sesl_menu_popup_left/right_margin keeps popups 10px from the viewport edge. */
+const EDGE = 10;
+
+export function useAnchoredPosition(open: boolean, anchor: RefObject<HTMLElement | null>, panel: RefObject<HTMLElement | null>, placement: AnchoredPlacement = 'bottom-end') {
+  const [position, setPosition] = useState<AnchoredPosition | null>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const update = () => {
+      const target = anchor.current;
+      const surface = panel.current;
+      if (!target || !surface) return;
+      const rect = (target.firstElementChild && target.classList.contains('shortcut-popover-anchor') ? target.firstElementChild : target).getBoundingClientRect();
+      const width = surface.offsetWidth;
+      const height = surface.offsetHeight;
+      const viewport = window.visualViewport;
+      const vx = viewport?.offsetLeft ?? 0;
+      const vy = viewport?.offsetTop ?? 0;
+      const vw = viewport?.width ?? innerWidth;
+      const vh = viewport?.height ?? innerHeight;
+      const dropdown = placement === 'bottom-end' || placement === 'bottom-start';
+      let left = placement === 'right' ? rect.right + 12
+        : placement === 'top' ? rect.left + (rect.width - width) / 2
+        : placement === 'bottom-start' ? rect.left
+        : rect.right - width;
+      let top = placement === 'right' ? rect.top + (rect.height - height) / 2 : placement === 'top' ? rect.top - height - 12 : rect.bottom + 4;
+      let above = placement === 'top';
+      if (dropdown && top + height > vy + vh - EDGE && rect.top - height - 4 >= vy + EDGE) { top = rect.top - height - 4; above = true; }
+      left = Math.max(vx + EDGE, Math.min(left, vx + vw - width - EDGE));
+      top = Math.max(vy + EDGE, Math.min(top, vy + vh - height - EDGE));
+      const edge = placement === 'right' ? height : width;
+      const arrow = Math.max(27, Math.min(edge - 27, placement === 'right' ? rect.top + rect.height / 2 - top : rect.left + rect.width / 2 - left));
+      setPosition(current => current && current.left === left && current.top === top && current.width === width && current.height === height && current.arrow === arrow && current.above === above
+        ? current : { left, top, width, height, arrow, above });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    if (anchor.current) observer.observe(anchor.current);
+    if (panel.current) observer.observe(panel.current);
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    window.visualViewport?.addEventListener('resize', update);
+    window.visualViewport?.addEventListener('scroll', update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+      window.visualViewport?.removeEventListener('resize', update);
+      window.visualViewport?.removeEventListener('scroll', update);
+    };
+  }, [open, anchor, panel, placement]);
+  return position;
+}

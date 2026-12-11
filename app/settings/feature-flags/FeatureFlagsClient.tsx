@@ -6,6 +6,8 @@ import { useState, useSyncExternalStore, useCallback, useRef, Suspense } from "r
 import { LoadingDots } from "../../components/LoadingAnim";
 import TopAppBar from "../../components/TopAppBar";
 import Switch from "../../components/Switch";
+import { ActionRow, Caption, ChoiceRow, InformationRow, ItemSection } from "../../components/ui/Rows";
+import PageTransition from "../../components/ui/PageTransition";
 import type { FlagDef, FlagCatalog } from '../../../lib/flagCatalog';
 
 const FLAG_COOKIE_PREFIX = 'ff-';
@@ -25,6 +27,7 @@ const CONTENT_PREVIEW: FlagDef = {
 };
 
 type OverrideState = 'cloud' | 'on' | 'off';
+const CLOUD_VALUE = '\u0000cloud';
 
 function getCookieValue(key: string, cookieString: string): string | null {
   const cookieName = FLAG_COOKIE_PREFIX + key;
@@ -158,7 +161,6 @@ function StringOverrideControl({
   label,
   value,
   defaultValue,
-  options,
   valueType,
   onChange,
   onClear,
@@ -168,7 +170,6 @@ function StringOverrideControl({
   label: string;
   value: string | null;
   defaultValue: string;
-  options?: Array<{ value: string; label: string }>;
   valueType: 'string' | 'number';
   onChange: (value: string) => void;
   onClear: () => void;
@@ -223,31 +224,7 @@ function StringOverrideControl({
         </svg>
       </button>
 
-      {options ? (
-        <select
-          id={`flag-string-${flagKey}`}
-          className="feature-flag-control"
-          aria-labelledby={labelledBy}
-          value={value ?? defaultValue}
-          onChange={(e) => onChange(e.target.value)}
-          style={{
-            fontFamily: "'One UI Sans', sans-serif",
-            fontSize: '0.85rem',
-            padding: '6px 10px',
-            borderRadius: 'var(--br-sm)',
-            border: '1px solid rgba(120,120,128,0.2)',
-            background: isOverriding ? 'var(--container-background)' : 'transparent',
-            color: 'var(--primary)',
-            opacity: 1,
-            width: '100%',
-            minWidth: 0,
-          }}
-        >
-          {options.map(option => (
-            <option key={option.value} value={option.value}>{option.label}</option>
-          ))}
-        </select>
-      ) : (
+      {(
         <input
           ref={inputRef}
           id={`flag-string-${flagKey}`}
@@ -334,97 +311,62 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
 
   return (
     <>
-      <div className="main-content" style={{ animation: 'fadeInUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) forwards', opacity: 0 }}>
+      <div className="main-content" style={{ animation: 'fadeInUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards' }}>
         <TopAppBar
           title="Feature Flags"
           backHref={from}
         />
-        <div style={{ padding: 'var(--padding-xll)' }}>
-          <div className="information-wrapper">
-            <div className="information">
-              Override this site’s Vercel feature flags locally. Changes take effect on the next page load. Overrides are stored as cookies and do not affect other users.
-            </div>
-          </div>
-        </div>
-
-        <div style={{ padding: '0 var(--padding-xll)' }} role="status">
-          <p className="information">{catalog.source === 'vercel'
-            ? 'Values loaded from Vercel for this environment.'
-            : catalog.source === 'unavailable'
-              ? 'Vercel is temporarily unavailable. Showing application defaults.'
-              : 'Vercel is not configured. Showing application defaults.'}</p>
-        </div>
-        <div className="list-group">
+        <Caption>Override this site’s Vercel feature flags locally. Changes take effect on the next page load. Overrides are stored as cookies and do not affect other users.</Caption>
+        <ItemSection title="Flags" caption={<span role="status">{catalog.source === 'vercel'
+          ? 'Values loaded from Vercel for this environment.'
+          : catalog.source === 'unavailable'
+            ? 'Vercel is temporarily unavailable. Showing application defaults.'
+            : 'Vercel is not configured. Showing application defaults.'}</span>}>
           {flags.map(flag => {
             const labelId = `flag-label-${flag.key}`;
+            const baseline = `${flag.key === CONTENT_PREVIEW.key ? 'Site default' : flag.source === 'vercel' ? 'Cloud value' : 'Application default'}: ${String(flag.defaultValue)}`;
             if (flag.type !== 'boolean') {
               const value = stringOverrides[flag.key] ?? null;
+              if (flag.options) {
+                return <ChoiceRow key={flag.key} label={flag.name} description={<>{flag.description}<br />{baseline}</>}
+                  options={[{ value: CLOUD_VALUE, label: 'Default' }, ...flag.options]} value={value ?? CLOUD_VALUE}
+                  onChange={next => next === CLOUD_VALUE ? handleStringClear(flag.key) : handleStringChange(flag.key, next)} />;
+              }
               return (
-                <div key={flag.key} className="list" style={{ cursor: 'default', flexDirection: 'column', alignItems: 'stretch', gap: '10px' }}>
-                  <div className="list-item-content">
-                    <div className="body-text" id={labelId}>{flag.name}</div>
-                    <div className="information-wrapper">
-                      <div className="information">{flag.description}</div>
-                      <div className="information">{flag.key === CONTENT_PREVIEW.key ? 'Site default' : flag.source === 'vercel' ? 'Cloud value' : 'Application default'}: {String(flag.defaultValue)}</div>
-                    </div>
-                  </div>
-                  <StringOverrideControl
+                <InformationRow key={flag.key} label={<span id={labelId}>{flag.name}</span>} description={<>{flag.description}<br />{baseline}</>}
+                  trailing={<StringOverrideControl
                       key={`${flag.key}:${JSON.stringify(value)}`}
                       flagKey={flag.key}
                       labelledBy={labelId}
                       label={flag.name}
                       value={value}
                       defaultValue={flag.defaultValue}
-                      options={flag.options}
                       valueType={flag.type}
                       onChange={(v) => handleStringChange(flag.key, v)}
                       onClear={() => handleStringClear(flag.key)}
-                  />
-                </div>
+                  />} />
               );
             }
 
             const state = booleanOverrides[flag.key] ?? 'cloud';
             return (
-              <div key={flag.key} className="list" style={{ cursor: 'default' }}>
-                <div className="list-item-content" style={{ flex: 1 }}>
-                  <div className="body-text" id={labelId}>{flag.name}</div>
-                  <div className="information-wrapper">
-                    <div className="information">{flag.description}</div>
-                      <div className="information">{flag.key === CONTENT_PREVIEW.key ? 'Site default' : flag.source === 'vercel' ? 'Cloud value' : 'Application default'}: {String(flag.defaultValue)}</div>
-                  </div>
-                </div>
-                <OverrideControl
+              <InformationRow key={flag.key} label={<span id={labelId}>{flag.name}</span>} description={<>{flag.description}<br />{baseline}</>}
+                trailing={<OverrideControl
                     flagKey={flag.key}
                     labelledBy={labelId}
                     label={flag.name}
                     state={state}
                     baseline={flag.defaultValue}
                     onSelect={(next) => handleBooleanSelect(flag.key, next)}
-                />
-              </div>
+                />} />
             );
           })}
-        </div>
+        </ItemSection>
 
         {hasAnyOverride && (
-          <>
-            <div className="section-header" />
-            <div className="list-group">
-              <button
-                className="list"
-                onClick={handleResetAll}
-                style={{ cursor: 'pointer' }}
-              >
-                <div className="list-item-content">
-                  <div className="body-text" style={{ color: '#FF3B30' }}>Reset all overrides</div>
-                  <div className="information-wrapper">
-                    <div className="information">Restore all flags to their cloud values</div>
-                  </div>
-                </div>
-              </button>
-            </div>
-          </>
+          <ItemSection>
+            <ActionRow onClick={handleResetAll} data-tone="destructive" label="Reset all overrides" description="Restore all flags to their cloud values" />
+          </ItemSection>
         )}
 
         <div className="section-header" />
@@ -435,16 +377,18 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
 
 export default function FeatureFlagsClient({ catalog }: { catalog: FlagCatalog }) {
   return (
-    <div className="page settings-page">
-      <div className="page-body">
-        <Suspense fallback={
-          <div className="page-loading-spinner">
-            <LoadingDots />
-          </div>
-        }>
-          <FeatureFlagsContent catalog={catalog} />
-        </Suspense>
+    <PageTransition>
+      <div className="page settings-page">
+        <div className="page-body">
+          <Suspense fallback={
+            <div className="page-loading-spinner">
+              <LoadingDots />
+            </div>
+          }>
+            <FeatureFlagsContent catalog={catalog} />
+          </Suspense>
+        </div>
       </div>
-    </div>
+    </PageTransition>
   );
 }

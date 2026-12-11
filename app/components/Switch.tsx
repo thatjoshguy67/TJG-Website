@@ -1,146 +1,83 @@
 'use client';
 
-import { useRef, useCallback } from 'react';
+import { useRef, type CSSProperties, type PointerEvent } from 'react';
+import SwitchIndicator from './ui/SwitchIndicator';
+import { useSesl } from './ThemeProvider';
 
-const KNOB_TRAVEL = 14;
-const TOGGLE_THRESHOLD = 7;
-const DRAG_DEADZONE = 2;
+/** Thumb travel inside the 32dp SESL track (32 - 20), and in the legacy slider. */
+const SESL_TRAVEL = 12;
+const LEGACY_TRAVEL = 14;
+/** A swipe shorter than this decides by direction rather than distance. */
+const FLICK_MS = 250;
 
 interface SwitchProps {
   id: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
   className?: string;
   ariaLabel?: string;
   ariaLabelledBy?: string;
-  /** Render as <label htmlFor={id}> instead of <div>. Use when there is no parent <label>. */
+  ariaDescribedBy?: string;
   asLabel?: boolean;
 }
 
-export default function Switch({
-  id,
-  checked,
-  onChange,
-  disabled,
-  style,
-  className,
-  ariaLabel,
-  ariaLabelledBy,
-  asLabel,
-}: SwitchProps) {
-  const containerRef = useRef<HTMLElement>(null);
-  const startXRef = useRef(0);
-  const knobStartPosRef = useRef(0);
-  const isDraggingRef = useRef(false);
-  const isActiveRef = useRef(false);
-  const rafIdRef = useRef(0);
-  const latestXRef = useRef(0);
-  const didSwipeRef = useRef(false);
-  const checkedRef = useRef(checked);
-  checkedRef.current = checked;
-
-  const updateKnobPosition = useCallback(() => {
-    rafIdRef.current = 0;
-    const diffX = latestXRef.current - startXRef.current;
-    const knobX = Math.max(0, Math.min(KNOB_TRAVEL, knobStartPosRef.current + diffX));
-    containerRef.current?.style.setProperty('--knob-x', knobX + 'px');
-  }, []);
-
-  const handlePointerDown = useCallback((e: React.PointerEvent) => {
-    if (disabled) return;
-    e.preventDefault();
-    containerRef.current?.setPointerCapture(e.pointerId);
-
-    startXRef.current = e.clientX;
-    knobStartPosRef.current = checkedRef.current ? KNOB_TRAVEL : 0;
-    isActiveRef.current = true;
-    isDraggingRef.current = false;
-    didSwipeRef.current = false;
-    latestXRef.current = e.clientX;
-
-    containerRef.current?.classList.add('is-active');
-  }, [disabled]);
-
-  const handlePointerMove = useCallback((e: React.PointerEvent) => {
-    if (!isActiveRef.current) return;
-
-    latestXRef.current = e.clientX;
-    const diffX = e.clientX - startXRef.current;
-
-    if (!isDraggingRef.current && Math.abs(diffX) > DRAG_DEADZONE) {
-      isDraggingRef.current = true;
-      didSwipeRef.current = true;
-      containerRef.current?.classList.add('is-dragging');
+export default function Switch({ id, checked, onChange, disabled, style, className = '', ariaLabel, ariaLabelledBy, ariaDescribedBy, asLabel }: SwitchProps) {
+  const sesl = useSesl();
+  const TRAVEL = sesl ? SESL_TRAVEL : LEGACY_TRAVEL;
+  const container = useRef<HTMLDivElement & HTMLLabelElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const gesture = useRef<{ x: number; y: number; start: number; startedAt: number; dragging: boolean; rtl: boolean } | null>(null);
+  const suppressClick = useRef(false);
+  const reset = () => {
+    gesture.current = null;
+    container.current?.classList.remove('is-active', 'is-dragging');
+    container.current?.style.removeProperty('--knob-x');
+  };
+  const cancel = () => { if (gesture.current) { suppressClick.current = true; reset(); } };
+  const down = (event: PointerEvent) => {
+    if (disabled || !event.isPrimary || event.button !== 0) return;
+    suppressClick.current = false;
+    input.current?.focus({ preventScroll: true });
+    const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
+    gesture.current = { x: event.clientX, y: event.clientY, start: checked ? TRAVEL : 0, startedAt: event.timeStamp, dragging: false, rtl };
+    container.current?.classList.add('is-active');
+    container.current?.setPointerCapture(event.pointerId);
+  };
+  const move = (event: PointerEvent) => {
+    const current = gesture.current;
+    if (!current) return;
+    const dx = event.clientX - current.x;
+    if (!current.dragging && Math.abs(event.clientY - current.y) > Math.max(4, Math.abs(dx))) { cancel(); return; }
+    if (Math.abs(dx) > 4) current.dragging = true;
+    if (!current.dragging) return;
+    const position = Math.max(0, Math.min(TRAVEL, current.start + dx * (current.rtl ? -1 : 1)));
+    container.current?.classList.add('is-dragging');
+    container.current?.style.setProperty('--knob-x', `${position * (current.rtl ? -1 : 1)}px`);
+  };
+  const up = (event: PointerEvent) => {
+    const current = gesture.current;
+    if (!current) return;
+    if (current.dragging && !disabled) {
+      const dx = (event.clientX - current.x) * (current.rtl ? -1 : 1);
+      const position = Math.max(0, Math.min(TRAVEL, current.start + dx));
+      const next = event.timeStamp - current.startedAt < FLICK_MS && Math.abs(dx) > 8 ? dx > 0 : position >= TRAVEL / 2;
+      suppressClick.current = true;
+      if (next !== checked) onChange(next);
     }
-
-    if (isDraggingRef.current && !rafIdRef.current) {
-      rafIdRef.current = requestAnimationFrame(updateKnobPosition);
-    }
-  }, [updateKnobPosition]);
-
-  const handlePointerUp = useCallback(() => {
-    if (!isActiveRef.current) return;
-    isActiveRef.current = false;
-
-    if (rafIdRef.current) {
-      cancelAnimationFrame(rafIdRef.current);
-      rafIdRef.current = 0;
-    }
-
-    containerRef.current?.classList.remove('is-active', 'is-dragging');
-    containerRef.current?.style.removeProperty('--knob-x');
-
-    if (isDraggingRef.current) {
-      const finalKnobX = Math.max(
-        0,
-        Math.min(KNOB_TRAVEL, knobStartPosRef.current + (latestXRef.current - startXRef.current))
-      );
-
-      if (!checkedRef.current && finalKnobX >= TOGGLE_THRESHOLD) {
-        onChange(true);
-      } else if (checkedRef.current && finalKnobX <= TOGGLE_THRESHOLD) {
-        onChange(false);
-      }
-    }
-
-    isDraggingRef.current = false;
-  }, [onChange]);
-
-  const handleClick = useCallback((e: React.MouseEvent) => {
-    if (didSwipeRef.current) {
-      e.preventDefault();
-      e.stopPropagation();
-      didSwipeRef.current = false;
-    }
-  }, []);
-
+    reset();
+  };
   const Tag = asLabel ? 'label' : 'div';
-  const tagProps = asLabel ? { htmlFor: id } : {};
-
-  return (
-    <Tag
-      {...tagProps}
-      ref={containerRef as React.Ref<HTMLElement & HTMLDivElement & HTMLLabelElement>}
-      className={`switch${className ? ' ' + className : ''}`}
-      style={style}
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerUp}
-      onClick={handleClick}
-    >
-      <input
-        type="checkbox"
-        id={id}
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-        disabled={disabled}
-        aria-label={ariaLabel}
-        aria-labelledby={ariaLabelledBy}
-      />
-      <span className="slider" />
-    </Tag>
-  );
+  return <Tag ref={container} {...(asLabel ? { htmlFor: id } : {})} className={`switch${sesl ? ' ui-switch' : ''} ${className}`} style={style}
+    onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onLostPointerCapture={cancel}
+    onClick={event => {
+      if (event.target === input.current) return;
+      if (suppressClick.current) { event.preventDefault(); event.stopPropagation(); return; }
+      if (!container.current?.closest('label')) input.current?.click();
+    }}>
+    <input ref={input} type="checkbox" role="switch" id={id} checked={checked} onChange={event => onChange(event.target.checked)} disabled={disabled}
+      aria-label={ariaLabel} aria-labelledby={ariaLabelledBy} aria-describedby={ariaDescribedBy} />
+    {sesl ? <SwitchIndicator checked={checked} /> : <span className="slider" />}
+  </Tag>;
 }

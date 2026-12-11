@@ -14,10 +14,6 @@
   overflow: hidden;
 }
 
-.post-hero-card--loading {
-  display: block;
-}
-
 @keyframes postHeroRefreshSpin {
   from {
     transform: rotate(0deg);

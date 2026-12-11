@@ -1,20 +1,21 @@
 "use client";
+import { CategoryHeader, ItemGroup, ItemSection, NavigationRow, SwitchRow, ChoiceRow } from '../components/ui/Rows';
+import PageTransition from '../components/ui/PageTransition';
+
 import { localPreferences } from '../../lib/browserStorage';
 import { getSettingsReturnPath, rememberSettingsReturnPath } from '../../lib/settingsNavigation';
 
-import { useTheme, ACCENT_COLORS, ACCENT_LIGHT_BACKGROUNDS, ACCENT_LIGHT_CONTAINER_BACKGROUNDS, ACCENT_DARK_BACKGROUNDS, ACCENT_DARK_CONTAINER_BACKGROUNDS, AccentColor } from '../components/ThemeProvider';
-import { useEffect, useState, Suspense, type KeyboardEvent } from 'react';
+import { useTheme, ACCENT_COLORS, AccentColor } from '../components/ThemeProvider';
+import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import { Home, Education, Labs, SecurityOutline, Selected } from '@thatjoshguy/oneui-icons';
 import { LoadingDots } from '../components/LoadingAnim';
 import TopAppBar from '../components/TopAppBar';
-import ReadingLayoutMenu from './ReadingLayoutMenu';
-import Switch from '../components/Switch';
+import ThemeChoices from '../components/ThemeChoices';
+import { ReadingPreferenceRows } from '../blog/ReadingPreferenceControls';
 import { useReadingPreferences } from '../blog/useReadingPreferences';
+import { READING_LAYOUT_CHOICES } from '../blog/readingPreferenceDefinitions';
 
-const THEME_OPTIONS = ['auto', 'light', 'dark'] as const;
-type ThemeOption = (typeof THEME_OPTIONS)[number];
 
 type DeveloperSiteLink = {
   label: string;
@@ -36,14 +37,13 @@ const DEVELOPER_SITE_GROUPS: Record<'sites' | 'admin', DeveloperSiteLink[]> = {
 function SiteLinkGroup({ links, currentHostname }: { links: DeveloperSiteLink[]; currentHostname: string }) {
   return (
     <>
-      <div className="section-header" />
-      <div className="list-group">
+      <CategoryHeader />
+      <ItemGroup>
         {links.map(({ label, href, icon: Icon, badge: Badge }) => {
           const hostname = new URL(href).hostname;
           const isCurrentSite = currentHostname === hostname;
           return (
-            <a key={href} href={href} className="list" aria-current={isCurrentSite ? 'true' : undefined}>
-              <div className="list-item-icon" style={{ flexShrink: 0 }} aria-hidden="true">
+            <NavigationRow key={href} href={href} aria-current={isCurrentSite ? 'true' : undefined} label={<>{label}</>} description={<>{hostname}</>} leading={<div className="list-item-icon" style={{ flexShrink: 0 }} aria-hidden="true">
                 <Icon size={24} color="currentColor" />
                 {Badge && (
                   <Badge size={14} color="currentColor" style={{
@@ -52,88 +52,14 @@ function SiteLinkGroup({ links, currentHostname }: { links: DeveloperSiteLink[];
                     padding: 2, boxSizing: 'content-box',
                   }} />
                 )}
-              </div>
-              <div className="list-item-content">
-                <div className="body-text">{label}</div>
-                <div className="information-wrapper">
-                  <div className="information">{hostname}</div>
-                </div>
-              </div>
-              {isCurrentSite && (
-                <Selected size={24} color="var(--accent)" style={{ flexShrink: 0 }} aria-hidden="true" />
-              )}
-            </a>
+              </div>} trailing={isCurrentSite ? <Selected size={24} color="var(--sesl-sys-primary-high)" aria-label="Current site" /> : undefined} />
           );
         })}
-      </div>
+      </ItemGroup>
     </>
   );
 }
 
-
-function ThemePreviewLight({ accent }: { accent: AccentColor }) {
-  const bg = ACCENT_LIGHT_BACKGROUNDS[accent];
-  const panel = ACCENT_LIGHT_CONTAINER_BACKGROUNDS[accent];
-  const dot = ACCENT_COLORS[accent];
-  return (
-    <svg viewBox="0 0 160 112" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="160" height="112" rx="16" fill={bg}/>
-      <rect x="14" y="14" width="132" height="84" rx="12" fill={panel}/>
-      <circle cx="34" cy="42" r="7" fill={dot}/>
-      <rect x="50" y="37" width="78" height="10" rx="5" fill="#CCCCD0"/>
-      <circle cx="34" cy="66" r="7" fill={dot}/>
-      <rect x="50" y="61" width="58" height="10" rx="5" fill="#CCCCD0"/>
-    </svg>
-  );
-}
-
-function ThemePreviewDark({ accent }: { accent: AccentColor }) {
-  const bg = ACCENT_DARK_BACKGROUNDS[accent];
-  const panel = ACCENT_DARK_CONTAINER_BACKGROUNDS[accent];
-  const dot = ACCENT_COLORS[accent];
-  return (
-    <svg viewBox="0 0 160 112" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <rect width="160" height="112" rx="16" fill={bg}/>
-      <rect x="14" y="14" width="132" height="84" rx="12" fill={panel}/>
-      <circle cx="34" cy="42" r="7" fill={dot}/>
-      <rect x="50" y="37" width="78" height="10" rx="5" fill="#3A3A3E"/>
-      <circle cx="34" cy="66" r="7" fill={dot}/>
-      <rect x="50" y="61" width="58" height="10" rx="5" fill="#3A3A3E"/>
-    </svg>
-  );
-}
-
-function ThemePreviewAuto({ accent }: { accent: AccentColor }) {
-  const lightBg = ACCENT_LIGHT_BACKGROUNDS[accent];
-  const lightContainer = ACCENT_LIGHT_CONTAINER_BACKGROUNDS[accent];
-  const darkBg = ACCENT_DARK_BACKGROUNDS[accent];
-  const darkContainer = ACCENT_DARK_CONTAINER_BACKGROUNDS[accent];
-  const dot = ACCENT_COLORS[accent];
-  return (
-    <svg viewBox="0 0 160 112" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <clipPath id="autoLeft"><polygon points="0,0 100,0 60,112 0,112"/></clipPath>
-        <clipPath id="autoRight"><polygon points="100,0 160,0 160,112 60,112"/></clipPath>
-      </defs>
-      <g clipPath="url(#autoLeft)">
-        <rect width="160" height="112" rx="16" fill={lightBg}/>
-        <rect x="14" y="14" width="132" height="84" rx="12" fill={lightContainer}/>
-        <circle cx="34" cy="42" r="7" fill={dot}/>
-        <rect x="50" y="37" width="78" height="10" rx="5" fill="#CCCCD0"/>
-        <circle cx="34" cy="66" r="7" fill={dot}/>
-        <rect x="50" y="61" width="58" height="10" rx="5" fill="#CCCCD0"/>
-      </g>
-      <g clipPath="url(#autoRight)">
-        <rect width="160" height="112" rx="16" fill={darkBg}/>
-        <rect x="14" y="14" width="132" height="84" rx="12" fill={darkContainer}/>
-        <circle cx="34" cy="42" r="7" fill={dot}/>
-        <rect x="50" y="37" width="78" height="10" rx="5" fill="#3A3A3E"/>
-        <circle cx="34" cy="66" r="7" fill={dot}/>
-        <rect x="50" y="61" width="58" height="10" rx="5" fill="#3A3A3E"/>
-      </g>
-    </svg>
-  );
-}
 
 function SettingsContent() {
   const { theme, setTheme, accentColor, setAccentColor, blurEnabled, setBlurEnabled, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable } = useTheme();
@@ -149,34 +75,6 @@ function SettingsContent() {
     rememberSettingsReturnPath(returnPath);
     setBackHref(returnPath);
   }, [from]);
-  const handleThemeKeyDown = (
-    event: KeyboardEvent<HTMLDivElement>,
-    currentTheme: ThemeOption,
-  ) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      setTheme(currentTheme);
-      return;
-    }
-
-    const direction = event.key === 'ArrowRight' || event.key === 'ArrowDown'
-      ? 1
-      : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
-        ? -1
-        : 0;
-    if (!direction) return;
-
-    event.preventDefault();
-    const currentIndex = THEME_OPTIONS.indexOf(currentTheme);
-    const nextTheme = THEME_OPTIONS[
-      (currentIndex + direction + THEME_OPTIONS.length) % THEME_OPTIONS.length
-    ];
-    setTheme(nextTheme);
-    window.requestAnimationFrame(() => {
-      document.querySelector<HTMLElement>(`[data-theme-option="${nextTheme}"]`)?.focus();
-    });
-  };
-
   useEffect(() => {
     setMounted(true);
     setCurrentHostname(window.location.hostname);
@@ -199,100 +97,29 @@ function SettingsContent() {
 
   const blogSettings = (
     <>
-      <div className="section-header"><h2 className="title">Blog</h2></div>
-      <div className="list-group">
-        <div className="list">
-          <div className="list-item-content">
-            <div className="body-text">Reading layout</div>
-            <div className="information-wrapper"><div className="information">Text size, paragraph spacing, and image size</div></div>
-          </div>
-          <ReadingLayoutMenu compact={preferences.compact} onChange={compact => setPreferences(p => ({ ...p, compact }))} />
-        </div>
-        <label className="list desktop-focus-option" htmlFor="blog-focus-mode">
-          <div className="list-item-content">
-            <div className="body-text">Focus mode</div>
-            <div className="information-wrapper"><div className="information">Fade navigation until hovered or focused, and hide the search bar while reading</div></div>
-          </div>
-          <Switch id="blog-focus-mode" checked={preferences.focus} onChange={value => setPreferences(p => ({ ...p, focus: value }))} />
-        </label>
-        <label className="list" htmlFor="blog-show-search">
-          <div className="list-item-content">
-            <div className="body-text">Show search bar</div>
-            <div className="information-wrapper"><div className="information">Show search on supported posts; hidden while focus mode is on</div></div>
-          </div>
-          <Switch id="blog-show-search" checked={preferences.search} onChange={value => setPreferences(p => ({ ...p, search: value }))} />
-        </label>
-      </div>
+      <ItemSection title="Blog">
+        <ChoiceRow label="Reading layout" description="Text size, paragraph spacing, and image size" options={READING_LAYOUT_CHOICES}
+          value={preferences.compact} onChange={compact => setPreferences(p => ({ ...p, compact }))} />
+        <ReadingPreferenceRows preferences={preferences} setPreferences={setPreferences} />
+      </ItemSection>
     </>
   );
 
   return (
     <>
-      <div className="main-content" style={{ animation: 'fadeInUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) forwards', opacity: 0 }}>
+      <div className="main-content" style={{ animation: 'fadeInUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards' }}>
         <TopAppBar
           title="Settings"
           backHref={backHref}
         />
         <div className="settings-layout">
           <div className="settings-column">
-            <div className="section-header">
-              <h2 className="title">Theme</h2>
-            </div>
+            <CategoryHeader>Theme</CategoryHeader>
             <div className="panel" style={{ padding: 'var(--padding-xll)' }}>
-              {mounted && (
-                <div className="theme-cards" role="radiogroup" aria-label="Theme">
-                  <div
-                    className={`theme-card${theme === 'auto' ? ' selected' : ''}`}
-                    data-theme-option="auto"
-                    onClick={() => setTheme('auto')}
-                    role="radio"
-                    aria-checked={theme === 'auto'}
-                    tabIndex={theme === 'auto' ? 0 : -1}
-                    onKeyDown={(event) => handleThemeKeyDown(event, 'auto')}
-                  >
-                    <div className="theme-card-preview">
-                      <ThemePreviewAuto accent={accentColor} />
-                    </div>
-                    <span className="theme-card-label">Auto</span>
-                    <div className="theme-card-radio" />
-                  </div>
-                  <div
-                    className={`theme-card${theme === 'light' ? ' selected' : ''}`}
-                    data-theme-option="light"
-                    onClick={() => setTheme('light')}
-                    role="radio"
-                    aria-checked={theme === 'light'}
-                    tabIndex={theme === 'light' ? 0 : -1}
-                    onKeyDown={(event) => handleThemeKeyDown(event, 'light')}
-                  >
-                    <div className="theme-card-preview">
-                      <ThemePreviewLight accent={accentColor} />
-                    </div>
-                    <span className="theme-card-label">Light</span>
-                    <div className="theme-card-radio" />
-                  </div>
-                  <div
-                    className={`theme-card${theme === 'dark' ? ' selected' : ''}`}
-                    data-theme-option="dark"
-                    onClick={() => setTheme('dark')}
-                    role="radio"
-                    aria-checked={theme === 'dark'}
-                    tabIndex={theme === 'dark' ? 0 : -1}
-                    onKeyDown={(event) => handleThemeKeyDown(event, 'dark')}
-                  >
-                    <div className="theme-card-preview">
-                      <ThemePreviewDark accent={accentColor} />
-                    </div>
-                    <span className="theme-card-label">Dark</span>
-                    <div className="theme-card-radio" />
-                  </div>
-                </div>
-              )}
+              {mounted && <ThemeChoices value={theme} onChange={setTheme} accent={accentColor} />}
             </div>
 
-            <div className="section-header">
-              <h2 className="title">Accent color</h2>
-            </div>
+            <CategoryHeader>Accent color</CategoryHeader>
             <div
               className="panel accent-color-scroll"
               style={{
@@ -406,42 +233,16 @@ function SettingsContent() {
                 )}
               </div>
             </div>
-            <div className="list-group">
-              <label htmlFor="progressive-blur-toggle" className="list" style={{ cursor: 'pointer' }}>
-                <div className="list-item-content">
-                  <div className="body-text">Blur effects</div>
-                  <div className="information-wrapper">
-                    <div className="information">Enable or disable the blur effects on scroll</div>
-                  </div>
-                </div>
-                <Switch id="progressive-blur-toggle" checked={blurEnabled} onChange={setBlurEnabled} />
-              </label>
+            <ItemGroup>
+              <SwitchRow id="progressive-blur-toggle" checked={blurEnabled} onChange={setBlurEnabled} label={<>Blur effects</>} description={<>Enable or disable the blur effects on scroll</>} />
 
               {cornerSmoothingAvailable && (
-                <label
-                  htmlFor="corner-smoothing-toggle"
-                  className="list"
-                  style={{
-                    cursor: cornerSmoothingSupported ? 'pointer' : 'default',
-                    opacity: cornerSmoothingSupported ? 1 : 0.45,
-                    pointerEvents: cornerSmoothingSupported ? 'auto' : 'none',
-                  }}
-                >
-                  <div className="list-item-content">
-                    <div className="body-text">Corner smoothing</div>
-                    <div className="information-wrapper">
-                      <div className="information">
-                        {cornerSmoothingSupported
+                <SwitchRow id="corner-smoothing-toggle" checked={cornerSmoothing} onChange={setCornerSmoothing} disabled={!cornerSmoothingSupported} label={<>Corner smoothing</>} description={<>{cornerSmoothingSupported
                           ? 'Smooth the corners of cards, buttons, and other rounded elements'
-                          : 'Not supported on this browser'}
-                      </div>
-                    </div>
-                  </div>
-                  <Switch id="corner-smoothing-toggle" checked={cornerSmoothing} onChange={setCornerSmoothing} disabled={!cornerSmoothingSupported} />
-                </label>
+                          : 'Not supported on this browser'}</>} />
               )}
 
-            </div>
+            </ItemGroup>
 
             {devOptionsEnabled && blogSettings}
 
@@ -450,57 +251,18 @@ function SettingsContent() {
             {!devOptionsEnabled && blogSettings}
             {devOptionsEnabled && (
               <>
-                <div className="section-header">
-                  <h2 className="title">Developer options</h2>
-                </div>
-                <div className="list-group">
-                  <label htmlFor="developer-options-toggle" className="list" style={{ cursor: 'pointer' }}>
-                    <div className="list-item-content">
-                      <div className="body-text">Use developer options</div>
-                    </div>
-                    <Switch id="developer-options-toggle" checked={devOptionsEnabled} onChange={handleDevOptionsChange} />
-                  </label>
-                  <Link href="/settings/feature-flags" className="list">
-                    <div className="list-item-content">
-                      <div className="body-text">Feature Flags</div>
-                      <div className="information-wrapper">
-                        <div className="information">Override server side feature flags</div>
-                      </div>
-                    </div>
-                    <div className="list-item-separator" />
-                    <svg width="8" height="14" viewBox="0 0 8 14" fill="none">
-                      <path d="M1 1L7 7L1 13" stroke="var(--secondary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </Link>
-                  <Link href="/playground" className="list">
-                    <div className="list-item-content">
-                      <div className="body-text">Component Playground</div>
-                      <div className="information-wrapper">
-                        <div className="information">Browse and test UI components</div>
-                      </div>
-                    </div>
-                    <div className="list-item-separator" />
-                    <svg width="8" height="14" viewBox="0 0 8 14" fill="none">
-                      <path d="M1 1L7 7L1 13" stroke="var(--secondary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </Link>
-                </div>
+                <ItemSection title="Developer options">
+                  <SwitchRow id="developer-options-toggle" checked={devOptionsEnabled} onChange={handleDevOptionsChange} label={<>Use developer options</>} />
+                  <NavigationRow href="/settings/feature-flags" label={<>Feature Flags</>} description={<>Override server side feature flags</>} />
+                  <NavigationRow href="/playground" label={<>Component Playground</>} description={<>Browse and test UI components</>} />
+                </ItemSection>
               </>
             )}
             {devOptionsEnabled && <SiteLinkGroup links={DEVELOPER_SITE_GROUPS.sites} currentHostname={currentHostname} />}
             {devOptionsEnabled && <SiteLinkGroup links={DEVELOPER_SITE_GROUPS.admin} currentHostname={currentHostname} />}
-            <div className="section-header" />
-            <div className="list-group">
-              <Link href="/settings/about" className="list">
-                <div className="list-item-content">
-                  <div className="body-text">About this site</div>
-                </div>
-                <div className="list-item-separator" />
-                <svg width="8" height="14" viewBox="0 0 8 14" fill="none">
-                  <path d="M1 1L7 7L1 13" stroke="var(--secondary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </Link>
-            </div>
+            <ItemSection>
+              <NavigationRow href="/settings/about" label={<>About this site</>} />
+            </ItemSection>
           </div>
         </div>
         </div>
@@ -510,16 +272,18 @@ function SettingsContent() {
 
 export default function Settings() {
   return (
-    <div className="page settings-page">
-      <div className="page-body">
-        <Suspense fallback={
-          <div className="page-loading-spinner">
-            <LoadingDots />
-          </div>
-        }>
-          <SettingsContent />
-        </Suspense>
+    <PageTransition>
+      <div className="page settings-page">
+        <div className="page-body">
+          <Suspense fallback={
+            <div className="page-loading-spinner">
+              <LoadingDots />
+            </div>
+          }>
+            <SettingsContent />
+          </Suspense>
+        </div>
       </div>
-    </div>
+    </PageTransition>
   );
 }

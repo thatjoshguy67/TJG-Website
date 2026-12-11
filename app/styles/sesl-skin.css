@@ -1,0 +1,636 @@
+/* SESL9 skin for the site's established classes. Everything is scoped to
+ * html[data-sesl-redesign], which the sesl-redesign-enabled flag sets, so the
+ * existing styling is untouched while the flag is off. Several legacy rules use
+ * !important; the extra attribute selector lets these win without rewriting them. */
+
+/* ------------------------------------------------------------------ */
+/*  SESL never scales or lifts content on hover                       */
+/* ------------------------------------------------------------------ */
+:root[data-sesl-redesign] :is(
+  .blog-button, .button, .list, .media-card, .top-app-bar-icon, .top-app-bar-action-group, .stack-icon,
+  .mobile-nav-tab, .role-card, .publication-item, .story-card, .design-project-card, .project-app-card-action,
+  .shop-gumroad-button, .shop-product-card, .footer-social-link, .post-search-jump, .playground-chip,
+  .playground-radio-row, .blog-card-container
+):is(:hover, :focus-visible) { transform: none !important; }
+/* Cancels the global a:hover scale without beating class rules that position links. */
+:where(:root[data-sesl-redesign]) a:hover { transform: none; }
+:root[data-sesl-redesign] :is(
+  .theme-card:hover .theme-card-preview, .story-card:hover .story-card-image, .design-project-card:hover .design-project-image,
+  .shop-product-card:hover .shop-product-card-background img, .accent-color-selection label .accent-color-swatch,
+  .featured-stories-scroll-inner > div:has(> .story-card:hover), .design-projects-scroll-inner > div:has(> .design-project-card:hover)
+) { transform: none !important; }
+:root[data-sesl-redesign] :is(.blog-button, .list, .media-card, .story-card, .design-project-card, .shop-product-card, .blog-card-container, .role-card, .publication-item, .top-app-bar-icon, .top-app-bar-action-group):hover {
+  box-shadow: none;
+}
+:root[data-sesl-redesign] .desktop-nav :is(.icon-container, .nav-footer) > :is(div, a):hover,
+:root[data-sesl-redesign] .desktop-nav .sidebar-toggle:hover { transform: translateY(0) scale(1) !important; }
+
+/* ------------------------------------------------------------------ */
+/*  Lists → SESL preference rows                                      */
+/* ------------------------------------------------------------------ */
+:root[data-sesl-redesign] .list-group { border-radius: var(--sesl-radius-xl); background-color: var(--sesl-content-surface); }
+:root[data-sesl-redesign] .list {
+  position: relative; min-height: 52px; gap: var(--sesl-space-sm-80);
+  padding: var(--sesl-space-sm-60) var(--sesl-list-padding-end) var(--sesl-space-sm-60) var(--sesl-list-padding-start); border-radius: var(--sesl-radius-xl);
+  background-color: var(--sesl-content-surface); color: var(--sesl-text1);
+  transform: none !important; transition: background-color var(--ui-duration-feedback) linear !important;
+  -webkit-tap-highlight-color: transparent;
+}
+:root[data-sesl-redesign] .list-group > .list { border-radius: 0; margin: 0; }
+:root[data-sesl-redesign] .list-group > .list + .list::before {
+  content: ''; position: absolute; top: 0; inset-inline: var(--sesl-list-divider-inset); height: 1px;
+  background: var(--sesl-sys-outline-low); pointer-events: none; transition: opacity 100ms linear;
+}
+:root[data-sesl-redesign] .list-group > .list:is(:active, .is-pressed) + .list::before,
+:root[data-sesl-redesign] .list-group > .list:is(:active, .is-pressed)::before { opacity: 0; }
+:root[data-sesl-redesign] .list-item-separator { display: none; }
+:root[data-sesl-redesign] .list .body-text { font: var(--sesl-type-list-label); color: var(--sesl-text1); }
+:root[data-sesl-redesign] .list .information { font: var(--sesl-type-list-secondary); color: var(--sesl-sys-on-surface-container-lowest); }
+@media (hover: hover) {
+  :root[data-sesl-redesign] :is(a.list, button.list, label.list):hover,
+  :root[data-sesl-redesign] .list:hover {
+    background-color: color-mix(in srgb, var(--sesl-content-surface), var(--sesl-text1) 4%) !important; outline: 0 !important;
+  }
+}
+:root[data-sesl-redesign] :is(a.list, button.list, label.list):is(:active, .is-pressed) {
+  background-color: color-mix(in srgb, var(--sesl-content-surface), var(--sesl-list-ripple)) !important;
+}
+:root[data-sesl-redesign] :is(a.list, button.list, label.list) > * { transition: transform var(--sesl-duration-recoil-release) var(--sesl-ease-standard); }
+:root[data-sesl-redesign] :is(a.list, button.list, label.list):is(:active, .is-pressed) > * {
+  transform: scale(var(--sesl-recoil-list)); transition-duration: var(--sesl-duration-recoil-press); transition-timing-function: linear;
+}
+:root[data-sesl-redesign] :is(a.list, button.list):focus-visible { outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color) !important; outline-offset: -2px; }
+
+/* Blog index cards reuse .list/.list-group for their grid; they are cards, not rows. */
+:root[data-sesl-redesign] .list-group:has(> .blog-index-card) { background-color: transparent; border-radius: 0; }
+:root[data-sesl-redesign] a.list.blog-index-card {
+  min-height: 0; padding: 0; gap: 0; border-radius: var(--sesl-radius-xl); background-color: transparent;
+  transition: transform var(--sesl-duration-recoil-release) var(--sesl-ease-standard) !important;
+}
+:root[data-sesl-redesign] a.list.blog-index-card:is(:hover, :active, .is-pressed) { background-color: transparent !important; }
+:root[data-sesl-redesign] a.list.blog-index-card:is(:active, .is-pressed) > * { transform: none; }
+:root[data-sesl-redesign] a.list.blog-index-card:is(:active, .is-pressed) {
+  transform: scale(var(--sesl-recoil-card)) !important; transition-duration: var(--sesl-duration-recoil-press) !important; transition-timing-function: linear !important;
+}
+:root[data-sesl-redesign] a.list.blog-index-card .blog-card-container { border-radius: inherit; }
+
+/* ------------------------------------------------------------------ */
+/*  Section headers, panels and content cards                         */
+/* ------------------------------------------------------------------ */
+:root[data-sesl-redesign] :is(.settings-page, .contact-page) .section-header > .title {
+  font: var(--sesl-type-subheader); color: var(--sesl-sys-on-surface-container-lowest);
+}
+:root[data-sesl-redesign] .section-header > .title { font-family: var(--sesl-font-family); }
+:root[data-sesl-redesign] .panel { border-radius: var(--sesl-radius-xl); background-color: var(--sesl-content-surface); }
+:root[data-sesl-redesign] :is(.story-card, .design-project-card, .shop-product-card, .blog-card-container, .role-card, .publication-item, .media-card) {
+  border-radius: var(--sesl-radius-xl);
+  transition: transform var(--sesl-duration-recoil-release) var(--sesl-ease-standard), background-color var(--ui-duration-feedback) linear !important;
+}
+/* sesl_recoil_card_selector */
+:root[data-sesl-redesign] :is(.story-card, .design-project-card, .shop-product-card, .blog-card-container, .role-card, .publication-item, .media-card):is(:active, .is-pressed) {
+  transform: scale(var(--sesl-recoil-card)) !important; transition-duration: var(--sesl-duration-recoil-press) !important; transition-timing-function: linear !important;
+}
+:root[data-sesl-redesign] :is(.story-card, .design-project-card, .shop-product-card, .blog-card-container, .media-card):focus-visible {
+  outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Buttons and chips                                                 */
+/* ------------------------------------------------------------------ */
+/* Legacy .blog-button follows the SESL button contract: 36dp min, 16/8dp, 18dp,
+ * state overlay instead of a brightness hover. */
+:root[data-sesl-redesign] .blog-button {
+  --ui-state-alpha: 0%;
+  min-height: 36px; padding: var(--sesl-space-xs-40) var(--sesl-space-sm-80); border: 0; border-radius: var(--sesl-radius-md);
+  background: var(--sesl-sys-primary-high); color: var(--on-accent); font: var(--sesl-type-button); filter: none;
+  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--sesl-state-pressed-on-color) var(--ui-state-alpha), transparent) !important;
+  transition: box-shadow 350ms var(--sesl-ease-recoil-fade), transform var(--sesl-duration-recoil-release) var(--sesl-ease-standard) !important;
+}
+:root[data-sesl-redesign] .blog-button--secondary { background: var(--sesl-sys-surface-container); color: var(--sesl-text1); }
+:root[data-sesl-redesign] .blog-button--secondary { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--sesl-state-pressed-on-surface) var(--ui-state-alpha), transparent) !important; }
+@media (hover: hover) { :root[data-sesl-redesign] .blog-button:hover:not(:disabled) { --ui-state-alpha: 60%; filter: none; transition-duration: 100ms, var(--sesl-duration-recoil-release) !important; } }
+:root[data-sesl-redesign] .blog-button:focus-visible { --ui-state-alpha: 80%; outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: calc(-1 * var(--sesl-focus-stroke-width)); }
+:root[data-sesl-redesign] .blog-button:is(:active, .is-pressed):not(:disabled) {
+  --ui-state-alpha: 100%; transform: scale(var(--sesl-recoil-button)) !important;
+  transition-duration: 100ms, var(--sesl-duration-recoil-press) !important; transition-timing-function: linear !important;
+}
+:root[data-sesl-redesign] .blog-button:disabled { opacity: var(--sesl-disabled-alpha); }
+
+:root[data-sesl-redesign] :is(.playground-chip, .blog-card-pill, .post-hero-chip, .design-project-tag, .shop-product-pill) {
+  border-radius: var(--sesl-radius-full); font-family: var(--sesl-font-family);
+}
+:root[data-sesl-redesign] .beta-chip { border-radius: var(--sesl-radius-full); font: var(--sesl-type-badge); }
+
+/* ------------------------------------------------------------------ */
+/*  Floating controls: blur preset, elevation and the 9.5 rim         */
+/* ------------------------------------------------------------------ */
+:root[data-sesl-redesign] {
+  --sesl-toolbar-floating-fill: var(--sesl-sys-surface-brightest); /* sesl_floating_toolbar_background_selector */
+}
+:root[data-sesl-redesign] :is(.top-app-bar-icon, .top-app-bar-action-group, .floating-search-bar, .mobile-nav-tabs) { position: relative; border: 0 !important; }
+:root[data-sesl-redesign] :is(.top-app-bar-icon, .top-app-bar-action-group, .floating-search-bar, .mobile-nav-tabs)::after {
+  content: ''; position: absolute; inset: 0; z-index: 2; box-sizing: border-box; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(to bottom, var(--sesl-rim-color), transparent 75%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  transition: opacity 80ms linear;
+}
+/* Search and navigation float permanently. */
+:root[data-sesl-redesign] :is(.floating-search-bar, .mobile-nav-tabs) {
+  background: color-mix(in srgb, var(--sesl-sys-surface-bright) var(--sesl-non-blur-alpha), transparent) !important;
+  box-shadow: var(--sesl-elevation-md) !important;
+}
+/* Toolbar controls are bare glyphs while the header is expanded; their 48dp
+ * projection backgrounds appear once it has collapsed (80ms linear alpha). */
+:root[data-sesl-redesign] .top-app-bar :is(.top-app-bar-icon, .top-app-bar-action-group) {
+  background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  transition: background-color 80ms linear, box-shadow 80ms linear, transform var(--sesl-duration-recoil-release) var(--sesl-ease-standard) !important;
+}
+:root[data-sesl-redesign] .top-app-bar:not([data-appbar-phase="collapsed"], [data-appbar-phase="floating"]) :is(.top-app-bar-container > .top-app-bar-icon, .top-app-bar-actions > .top-app-bar-icon, .top-app-bar-action-group)::after { opacity: 0; }
+:root[data-sesl-redesign] .top-app-bar:is([data-appbar-phase="collapsed"], [data-appbar-phase="floating"]) :is(.top-app-bar-container > .top-app-bar-icon, .top-app-bar-actions > .top-app-bar-icon, .top-app-bar-action-group) {
+  background: color-mix(in srgb, var(--sesl-toolbar-floating-fill) var(--sesl-non-blur-alpha), transparent) !important;
+  box-shadow: var(--sesl-elevation-md) !important;
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :root[data-sesl-redesign]:not([data-progressive-blur="false"]) .mobile-nav-tabs {
+    background: var(--sesl-blur-component-tint) !important;
+    -webkit-backdrop-filter: var(--sesl-blur-navigation) !important; backdrop-filter: var(--sesl-blur-navigation) !important;
+  }
+  :root[data-sesl-redesign]:not([data-progressive-blur="false"]) .top-app-bar:is([data-appbar-phase="collapsed"], [data-appbar-phase="floating"]) :is(.top-app-bar-container > .top-app-bar-icon, .top-app-bar-actions > .top-app-bar-icon, .top-app-bar-action-group) {
+    background: var(--sesl-blur-component-tint) !important;
+    -webkit-backdrop-filter: var(--sesl-blur-toolbar) !important; backdrop-filter: var(--sesl-blur-toolbar) !important;
+  }
+}
+/* Icons inside a capsule share the capsule's surface rather than stacking their own. */
+:root[data-sesl-redesign] .top-app-bar .top-app-bar-action-group .top-app-bar-icon {
+  background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: none !important; border: 0 !important;
+}
+:root[data-sesl-redesign] .top-app-bar-action-group { display: flex; align-items: center; gap: 0; border-radius: var(--sesl-radius-full); overflow: visible; }
+:root[data-sesl-redesign] .top-app-bar-action-group .top-app-bar-icon::after { content: none; }
+:root[data-sesl-redesign] .top-app-bar-icon:is(:active, .is-pressed):not(:disabled) {
+  transform: scale(var(--sesl-recoil-button)) !important; transition-duration: 80ms, 80ms, var(--sesl-duration-recoil-press) !important;
+}
+:root[data-sesl-redesign] .top-app-bar-icon:focus-visible { outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: 2px; }
+:root[data-sesl-redesign] .top-app-bar-icon svg { width: 24px; height: 24px; } /* sesl_action_button_icon_size */
+
+/* ------------------------------------------------------------------ */
+/*  Search (sesl_search_plate_*, bottom SearchView, FAB)              */
+/* ------------------------------------------------------------------ */
+:root[data-sesl-redesign] {
+  --sesl-search-plate-height: 52px;
+  --sesl-search-fab-size: 56px;
+  --sesl-search-icon-size: 24px;
+  --sesl-search-surface: var(--sesl-sys-surface-brightest);
+  --sesl-search-cursor-color: var(--sesl-sys-primary);
+}
+:root[data-sesl-redesign] :is(.floating-search-bar, .post-search-bar) {
+  height: var(--sesl-search-plate-height); min-height: var(--sesl-search-plate-height); gap: 0;
+  padding: 0 var(--sesl-space-sm-50) 0 var(--sesl-space-sm-80); border-radius: var(--sesl-radius-xl) !important;
+  background: color-mix(in srgb, var(--sesl-search-surface) var(--sesl-non-blur-alpha), transparent) !important;
+}
+:root[data-sesl-redesign] .post-search-bar { position: relative; border: 0 !important; box-shadow: var(--sesl-elevation-md) !important; }
+:root[data-sesl-redesign] .post-search-bar::after {
+  content: ''; position: absolute; inset: 0; z-index: 2; box-sizing: border-box; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(to bottom, var(--sesl-rim-color), transparent 75%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :root[data-sesl-redesign]:not([data-progressive-blur="false"]) :is(.floating-search-bar, .post-search-bar) {
+    --post-search-backdrop: var(--sesl-blur-search);
+    background: var(--sesl-blur-component-tint) !important;
+    -webkit-backdrop-filter: var(--sesl-blur-search) !important; backdrop-filter: var(--sesl-blur-search) !important;
+  }
+  :root[data-sesl-redesign]:not([data-progressive-blur="false"]) .post-search-results {
+    background: var(--sesl-blur-popup-tint) !important;
+    -webkit-backdrop-filter: var(--sesl-blur-popup) !important; backdrop-filter: var(--sesl-blur-popup) !important;
+  }
+}
+/* Leading magnifier 24dp + 2dp gap; hidden while editing, when start padding becomes 20dp. */
+:root[data-sesl-redesign] :is(.floating-search-icon, .post-search-icon) {
+  width: var(--sesl-search-icon-size); height: var(--sesl-search-icon-size); margin-inline-end: 2px; color: var(--sesl-sys-on-surface-container-lowest);
+}
+/* The post plate is the blog plate without the filter: same widths, focus growth and no entrance. */
+:root[data-sesl-redesign] .post-search-bar { animation: none; }
+@media (min-width: 700px) {
+  :root[data-sesl-redesign] .post-search-positioner { max-width: 480px; transition: max-width 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+  :root[data-sesl-redesign] .post-search-positioner:focus-within { max-width: 760px; }
+  :root[data-sesl-redesign] :is(.floating-search-bar, .post-search-bar):is(:focus-within, :has(input:not(:placeholder-shown))) { padding-inline-start: var(--sesl-space-md-100); }
+  :root[data-sesl-redesign] :is(.floating-search-bar, .post-search-bar):is(:focus-within, :has(input:not(:placeholder-shown))) :is(.floating-search-icon, .post-search-icon) { display: none; }
+}
+:root[data-sesl-redesign] :is(.floating-search-input, .post-search-input) {
+  padding: 0 0 0 4px; font: var(--sesl-type-search); color: var(--sesl-text1); caret-color: var(--sesl-search-cursor-color);
+}
+:root[data-sesl-redesign] :is(.floating-search-input, .post-search-input)::placeholder { color: var(--sesl-text5); opacity: 1; }
+/* Bottom clear: 24dp tone-on-tone disk, high-emphasis cross, 6dp side padding. */
+:root[data-sesl-redesign] :is(.floating-search-clear, .post-search-clear) {
+  width: 24px; height: 24px; margin-inline: 6px; opacity: 1;
+  background: var(--sesl-sys-tone-on-tone); color: var(--sesl-sys-on-surface-container-high);
+}
+:root[data-sesl-redesign] :is(.floating-search-clear, .post-search-clear):hover { background: var(--sesl-sys-tone-on-tone-high); }
+:root[data-sesl-redesign] :is(.floating-search-clear, .post-search-clear, .floating-search-filter-btn, .post-search-open):focus-visible {
+  outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: 2px;
+}
+:root[data-sesl-redesign] .post-search-match-badge { font: var(--sesl-type-badge); border-radius: var(--sesl-radius-full); }
+/* Collapsed post search is the 56dp search FAB. */
+@media (max-width: 699px) {
+  :root[data-sesl-redesign] .post-search-field:not(:focus-within):not([data-mobile-open="true"]) .post-search-bar {
+    width: var(--sesl-search-fab-size); height: var(--sesl-search-fab-size); min-height: var(--sesl-search-fab-size);
+    padding-inline: calc((var(--sesl-search-fab-size) - var(--sesl-search-icon-size)) / 2); border-radius: var(--sesl-radius-full) !important;
+  }
+  :root[data-sesl-redesign] .post-search-field:not(:focus-within):not([data-mobile-open="true"]) .post-search-icon { color: var(--sesl-sys-on-surface-container-high); }
+  /* A keyboard hint has no place on the phone plates, and its ⌘K/Esc swap flickers as focus changes. */
+  :root[data-sesl-redesign] :is(.floating-search-bar, .post-search-bar) .search-shortcut-anchor { display: none; }
+}
+/* Results popup: shared floating surface with suggestion-row geometry. */
+:root[data-sesl-redesign] .post-search-results {
+  padding: var(--sesl-space-xs-30) 0; border-radius: var(--sesl-radius-xl);
+  background: color-mix(in srgb, var(--sesl-sys-surface-bright) var(--sesl-non-blur-alpha), transparent); box-shadow: var(--sesl-elevation-md); color: var(--sesl-text1);
+}
+:root[data-sesl-redesign] .post-search-results-title { padding: 14px var(--sesl-space-md-200) 6px; font: var(--sesl-type-subheader); color: var(--sesl-sys-on-surface-container-lowest); }
+:root[data-sesl-redesign] .post-search-results button {
+  width: calc(100% - 12px); min-height: 58px; margin: 0 6px; padding: var(--sesl-space-xs-40) calc(var(--sesl-space-md-200) - 6px);
+  border-radius: var(--sesl-radius-lg); color: var(--sesl-text1);
+}
+:root[data-sesl-redesign] .post-search-results button:is(:hover, [aria-selected="true"]) { background: var(--sesl-sys-tone-on-tone); }
+:root[data-sesl-redesign] .post-search-results button:focus-visible { outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: -2px; }
+:root[data-sesl-redesign] .post-search-results strong { margin-bottom: 1px; font: var(--sesl-type-search-result-title); }
+:root[data-sesl-redesign] .post-search-results button span { font: var(--sesl-type-search-result-summary); color: var(--sesl-text3); }
+
+/* Mobile bar = SESL floating main tabs (TabLayout main mode): 56dp capsule,
+ * 4dp inset, selection pill switches with the tab (no moving indicator). */
+:root[data-sesl-redesign] {
+  --sesl-main-tab-height: 56px;
+  --sesl-main-tab-inset: 4px;
+  --sesl-main-tab-max-width: 430px;
+  --sesl-main-tab-fill: var(--sesl-sys-surface-brightest);
+  --sesl-main-tab-selected: var(--sesl-state-selected-on-surface);
+  --sesl-ease-recoil-fade: cubic-bezier(.17, .17, .67, 1);
+}
+@media screen and (max-width: 699px) {
+  :root[data-sesl-redesign] .mobile-nav-tabs {
+    --mobile-nav-rail-padding: var(--sesl-main-tab-inset);
+    min-height: var(--sesl-main-tab-height); border-radius: var(--sesl-radius-full); max-width: var(--sesl-main-tab-max-width);
+    background: color-mix(in srgb, var(--sesl-main-tab-fill) var(--sesl-non-blur-alpha), transparent) !important;
+  }
+  :root[data-sesl-redesign] .mobile-nav-indicator { display: none; }
+  :root[data-sesl-redesign] .mobile-nav-tab {
+    position: relative; isolation: isolate; border-radius: var(--sesl-radius-full);
+    color: var(--sesl-text5-light); transform: none !important; -webkit-tap-highlight-color: transparent; /* #848487, matching the inactive icons */
+  }
+  :root[data-sesl-redesign] .mobile-nav-tab--active { background: var(--sesl-main-tab-selected); color: var(--sesl-sys-on-surface-container-highest); }
+  :root[data-sesl-redesign] :is(a.mobile-nav-tab, a.mobile-nav-tab:hover, a.mobile-nav-tab:focus-visible):not(.mobile-nav-tab--active) { color: var(--sesl-text5-light); }
+  :root[data-sesl-redesign] .mobile-nav-tab :is(svg, svg path) { color: inherit; }
+  /* SeslRecoilDrawable: press overlay fades in over 100ms linear, out over 350ms. */
+  :root[data-sesl-redesign] .mobile-nav-tab::before {
+    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
+    background: var(--sesl-state-pressed-on-surface); opacity: 0; transition: opacity 350ms var(--sesl-ease-recoil-fade);
+  }
+  :root[data-sesl-redesign] .mobile-nav-tab:is(:active, .is-pressed)::before { opacity: 1; transition: opacity 100ms linear; }
+  :root[data-sesl-redesign] .mobile-nav-tab:focus-visible { outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: calc(-1 * var(--sesl-focus-stroke-width)); }
+  :root[data-sesl-redesign] .mobile-nav-tab-content { gap: 1px; }
+  :root[data-sesl-redesign] .mobile-nav-tab svg { width: 24px; height: 24px; }
+  :root[data-sesl-redesign] .mobile-nav-label { font: 400 var(--sesl-font-size-5xs)/1.2 var(--sesl-font-family); color: inherit; }
+  :root[data-sesl-redesign] .mobile-nav-tab--active .mobile-nav-label { font-weight: 600; }
+}
+
+/* Desktop rail rows (drawer list rows): 8dp corners, instant activation. */
+:root[data-sesl-redesign] .desktop-nav-indicator,
+:root[data-sesl-redesign] .desktop-nav-indicator-pill { transition: none !important; animation: none !important; }
+:root[data-sesl-redesign] .desktop-nav-indicator-pill,
+:root[data-sesl-redesign] .desktop-nav .nav-footer .nav-icon-container-selected {
+  border: 0; border-radius: var(--sesl-radius-xs); background: var(--sesl-state-selected-on-surface);
+}
+:root[data-sesl-redesign] .desktop-nav :is(a.nav-icon-container, a.nav-icon-container-selected):focus-visible {
+  outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: calc(-1 * var(--sesl-focus-stroke-width));
+}
+
+/* ------------------------------------------------------------------ */
+/*  Theme cards and accent swatches (SESL selection controls)         */
+/* ------------------------------------------------------------------ */
+:root[data-sesl-redesign] .theme-card-label { font: var(--sesl-type-list-summary); color: var(--sesl-text1); }
+:root[data-sesl-redesign] .accent-color-selection span { font: var(--sesl-type-caption); color: var(--sesl-text3); }
+
+/* ------------------------------------------------------------------ */
+/*  Legacy toast and dialogue sheets (used outside the shared primitives) */
+/* ------------------------------------------------------------------ */
+:root[data-sesl-redesign] .toast {
+  padding: 9px var(--sesl-space-md-100); border-radius: var(--sesl-radius-lg); background: rgb(90 90 93 / 90%);
+  color: var(--sesl-text1-dark); font: var(--sesl-type-toast); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+:root[data-sesl-redesign] .dialogue-overlay { background: var(--sesl-state-scrim-default); }
+:root[data-sesl-redesign] .dialogue-sheet {
+  max-width: 420px; padding: 0; border-radius: var(--sesl-radius-xl); color: var(--sesl-text1);
+  background: color-mix(in srgb, var(--sesl-sys-surface-bright) var(--sesl-non-blur-alpha-lg), transparent); box-shadow: var(--sesl-elevation-lg);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :root[data-sesl-redesign]:not([data-progressive-blur="false"]) .dialogue-sheet {
+    background: var(--sesl-blur-dialog-tint); -webkit-backdrop-filter: var(--sesl-blur-dialog); backdrop-filter: var(--sesl-blur-dialog);
+  }
+}
+:root[data-sesl-redesign] .dialogue-title { padding: var(--sesl-space-md-200) var(--sesl-space-md-200) var(--sesl-space-sm-60); margin: 0; font: var(--sesl-type-dialog-title); color: var(--sesl-text1); }
+:root[data-sesl-redesign] .dialogue-body { padding: 0 var(--sesl-space-md-200) var(--sesl-space-sm-80); margin: 0; font: var(--sesl-type-dialog-body); color: var(--sesl-text2); }
+:root[data-sesl-redesign] .dialogue-buttons { height: auto; padding: var(--sesl-space-xs-40) var(--sesl-space-md-200) var(--sesl-space-md-100); gap: 0; }
+:root[data-sesl-redesign] .dialogue-btn { flex: 1 1 0; min-width: 0; min-height: 36px; border-radius: var(--sesl-radius-sm); font: var(--sesl-type-dialog-button); color: var(--sesl-sys-primary-high); }
+:root[data-sesl-redesign] .dialogue-btn-separator { width: 1px; height: 16px; background: var(--sesl-sys-outline-high); opacity: .23; }
+
+/* ------------------------------------------------------------------ */
+/*  Hover popup (sesl_hover_popup_*): popup blur, 16sp text, 150ms fade */
+/* ------------------------------------------------------------------ */
+/* The fade runs on the leaves, never the popover itself: an opacity animation on an ancestor
+ * becomes the fill's backdrop root and the blur disappears. */
+:root[data-sesl-redesign] .shortcut-popover { border-radius: var(--sesl-radius-lg); font-family: var(--sesl-font-family); color: var(--sesl-text1); animation: none; }
+:root[data-sesl-redesign] .shortcut-popover :is(.shortcut-popover-fill, .shortcut-popover-outline, .shortcut-popover-title, .shortcut-popover-content) { animation: ui-fade-in var(--sesl-duration-short) linear backwards; }
+:root[data-sesl-redesign] .shortcut-popover--closing :is(.shortcut-popover-fill, .shortcut-popover-outline, .shortcut-popover-title, .shortcut-popover-content) { animation: ui-fade-out var(--sesl-duration-short) linear forwards; }
+:root[data-sesl-redesign] .shortcut-popover-fill { background: color-mix(in srgb, var(--sesl-sys-surface-bright) var(--sesl-non-blur-alpha), transparent); }
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :root[data-sesl-redesign]:not([data-progressive-blur="false"]) .shortcut-popover-fill {
+    background: var(--sesl-blur-popup-tint); -webkit-backdrop-filter: var(--sesl-blur-popup); backdrop-filter: var(--sesl-blur-popup);
+  }
+}
+:root[data-sesl-redesign] .shortcut-popover-outline path { stroke: var(--sesl-rim-color); }
+/* No filter on the surface wrapper: it would become the fill's backdrop root and stop the blur. */
+:root[data-sesl-redesign] .shortcut-popover-title { border-bottom: 0; padding: var(--sesl-space-sm-80) var(--sesl-space-md-100) 2px; font: var(--sesl-type-menu-header); }
+:root[data-sesl-redesign] .shortcut-popover-content { padding: 2px var(--sesl-space-md-100) var(--sesl-space-sm-80); font: var(--sesl-type-list-summary); color: var(--sesl-text3); }
+
+/* ------------------------------------------------------------------ */
+/*  Focus                                                             */
+/* ------------------------------------------------------------------ */
+:root[data-sesl-redesign] :is(a, button, input, select, textarea, [tabindex]):focus-visible { outline-color: var(--sesl-focus-stroke-color); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-sesl-redesign] :is(.list, .blog-button, .top-app-bar-icon, .story-card, .design-project-card, .shop-product-card, .blog-card-container, .role-card, .publication-item, .media-card),
+  :root[data-sesl-redesign] :is(a.list, button.list, label.list) > * { transition: none !important; transform: none !important; }
+}
+
+/* Reduce transparency: readable opaque fills, no backdrop sampling. */
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-sesl-redesign] :is(.ui-surface-floating, .floating-search-bar, .post-search-bar, .post-search-results, .mobile-nav-tabs, .dialogue-sheet, .shortcut-popover-fill),
+  :root[data-sesl-redesign] .top-app-bar:is([data-appbar-phase="collapsed"], [data-appbar-phase="floating"]) :is(.top-app-bar-container > .top-app-bar-icon, .top-app-bar-actions > .top-app-bar-icon, .top-app-bar-action-group) {
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+    background: var(--sesl-sys-surface-brightest) !important;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Bottom content edge: SESL fades content with an alpha gradient     */
+/*  (SeslFadingEdgeLegacyHelper bottom: [0,.32,1] -> [255,224,0], 40dp) */
+/*  rather than stacking blurs, so floating plates above it sample     */
+/*  undistorted content.                                               */
+/* ------------------------------------------------------------------ */
+:root[data-sesl-redesign] .progressive-blur-overlay--bottom { height: 40px; }
+:root[data-sesl-redesign] .progressive-blur-overlay--bottom .progressive-blur-layer { display: none; }
+:root[data-sesl-redesign] .progressive-blur-overlay--bottom .progressive-blur-gradient {
+  background: linear-gradient(to top, var(--background), color-mix(in srgb, var(--background) 87.843%, transparent) 32%, transparent) !important;
+}
+
+/* Smooth corners are a no-op on full capsules; dropping the clip path keeps the
+ * backdrop filter from being re-composited each time the clip updates. */
+:root[data-sesl-redesign] :is(.floating-search-bar, .post-search-bar, .mobile-nav-tabs, .top-app-bar-icon, .top-app-bar-action-group) { clip-path: none !important; }
+
+/* Top content edge: alpha fade instead of stacked blurs. Under floating
+ * controls SESL uses the extra-top profile ([0,.16,.65,1] -> [255,224,163,0],
+ * 116dp); the plain top edge is [0,.28,1] -> [255,224,0] at 48dp. */
+:root[data-sesl-redesign] .progressive-blur-overlay--top .progressive-blur-layer { display: none; }
+:root[data-sesl-redesign] .progressive-blur-overlay--top { height: 116px; }
+:root[data-sesl-redesign] .progressive-blur-overlay--top .progressive-blur-gradient {
+  background: linear-gradient(to bottom, var(--background), color-mix(in srgb, var(--background) 87.843%, transparent) 16%,
+    color-mix(in srgb, var(--background) 63.922%, transparent) 65%, transparent) !important;
+}
+@media (min-width: 700px) {
+  :root[data-sesl-redesign] body:not(:has(.top-app-bar-anchor[data-desktop-buttons])):not(:has(.top-app-bar-anchor[data-desktop-heading])) .progressive-blur-overlay--top { height: 48px; }
+  :root[data-sesl-redesign] body:not(:has(.top-app-bar-anchor[data-desktop-buttons])):not(:has(.top-app-bar-anchor[data-desktop-heading])) .progressive-blur-overlay--top .progressive-blur-gradient {
+    background: linear-gradient(to bottom, var(--background), color-mix(in srgb, var(--background) 87.843%, transparent) 28%, transparent) !important;
+  }
+}
+
+/* Go-to-top sits 24dp above whatever floats at the bottom. */
+:root[data-sesl-redesign] body:has(.floating-search-anchor) { --ui-go-to-top-bottom: calc(24px + 52px + 12px); }
+@media screen and (max-width: 699px) {
+  :root[data-sesl-redesign] body:has(.mobile-nav-bar) { --ui-go-to-top-bottom: calc(16px + 56px + 12px); }
+  :root[data-sesl-redesign] body:has(.floating-search-anchor) { --ui-go-to-top-bottom: calc(16px + 56px + 12px + 52px + 12px); }
+  /* Stack floating controls 12dp apart: tab bar, then search plate, then go-to-top. */
+  :root[data-sesl-redesign] .floating-search-anchor:not(.floating-search-anchor--inline) {
+    bottom: max(calc(16px + 56px + 12px + env(safe-area-inset-bottom, 0px)), calc(var(--floating-search-keyboard, 0px) + 12px));
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Responsive pane drawer (rail <-> drawer, ResponsivePaneElevation) */
+/*  Rail: 72dp, transparent. Drawer: 300dp, 10dp inset, 22dp corners, */
+/*  LG blur / 98% fill, rim and 8dp shadow fading in as it opens.      */
+/* ------------------------------------------------------------------ */
+:root[data-sesl-redesign] {
+  --sesl-drawer-width: 300px;
+  --sesl-drawer-inset: 10px;
+  --sesl-ease-elevation: cubic-bezier(.03, .86, 0, 1);
+  /* Critically damped spring (stiffness 361), sampled over 350ms. */
+  --sesl-spring-drawer: linear(0, .143 10%, .383 20%, .592 30%, .743 40%, .844 50%, .907 60%, .946 70%, .969 80%, .982 90%, 1);
+}
+@media screen and (min-width: 700px) {
+  :root[data-sesl-redesign] body:not(.sidebar-custom-width) { --sidebar-width: var(--sesl-drawer-width); }
+  :root[data-sesl-redesign] .tab-container.desktop-nav {
+    top: var(--sesl-drawer-inset); bottom: var(--sesl-drawer-inset); left: var(--sesl-drawer-inset);
+    border-radius: var(--sesl-radius-lg);
+    background: color-mix(in srgb, var(--sesl-sys-surface-bright) var(--sesl-non-blur-alpha-lg), transparent);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    transition: width 350ms var(--sesl-spring-drawer), background-color 350ms var(--sesl-ease-standard);
+  }
+  :root[data-sesl-redesign]:not([data-progressive-blur="false"]) body:not(.nav-collapsed) .tab-container.desktop-nav {
+    background: var(--sesl-blur-dialog-tint);
+    -webkit-backdrop-filter: var(--sesl-blur-dialog); backdrop-filter: var(--sesl-blur-dialog);
+  }
+  :root[data-sesl-redesign] .tab-container.desktop-nav::after {
+    content: ''; position: absolute; inset: 0; z-index: 2; box-sizing: border-box; padding: 1px; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(to bottom, var(--sesl-rim-color), transparent 75%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 1; transition: opacity 350ms var(--sesl-ease-standard);
+  }
+  :root[data-sesl-redesign] body.nav-collapsed .tab-container.desktop-nav { background: transparent; }
+  :root[data-sesl-redesign] body.nav-collapsed .tab-container.desktop-nav::after { opacity: 0; }
+  :root[data-sesl-redesign] .desktop-nav-shadow {
+    top: var(--sesl-drawer-inset); bottom: var(--sesl-drawer-inset); left: var(--sesl-drawer-inset);
+    border-radius: var(--sesl-radius-lg); box-shadow: var(--sesl-elevation-lg);
+    transition: opacity 350ms var(--sesl-ease-elevation), width 350ms var(--sesl-spring-drawer);
+  }
+}
+
+/* Mobile main tabs: full-width capsule up to 430dp with equal tabs. */
+@media screen and (max-width: 699px) {
+  :root[data-sesl-redesign] .mobile-nav-tabs { width: 100%; grid-auto-columns: 1fr; }
+}
+
+/* Hover = the press overlay at 60% (SeslRecoilDrawable), 100ms in / 350ms out. */
+@media (hover: hover) and (max-width: 699px) {
+  :root[data-sesl-redesign] .mobile-nav-tab:hover::before { opacity: .6; transition: opacity 100ms linear; }
+}
+@media (hover: hover) {
+  :root[data-sesl-redesign] .desktop-nav :is(a.nav-icon-container, .sidebar-toggle) {
+    border-radius: var(--sesl-radius-xs); background-color: transparent;
+    transition: background-color 350ms var(--sesl-ease-recoil-fade) !important;
+  }
+  :root[data-sesl-redesign] .desktop-nav :is(a.nav-icon-container, .sidebar-toggle):hover {
+    background-color: color-mix(in srgb, var(--sesl-state-pressed-on-surface) 60%, transparent) !important; transition-duration: 100ms !important;
+  }
+}
+:root[data-sesl-redesign] .desktop-nav :is(a.nav-icon-container, a.nav-icon-container-selected, .sidebar-toggle):is(:active, .is-pressed) {
+  background-color: var(--sesl-state-pressed-on-surface) !important; transition: background-color 100ms linear !important;
+}
+
+/* Floating phase: the compact title hides (100ms) and returns (150ms) on its own timer. */
+:root[data-sesl-redesign] .top-app-bar[data-appbar-phase="collapsed"] .top-app-bar-title { transition: opacity 150ms linear; }
+:root[data-sesl-redesign] .top-app-bar[data-appbar-phase="floating"] .top-app-bar-title { opacity: 0 !important; transition: opacity 100ms linear; }
+
+/* Search FAB <-> plate: width spring (stiffness 439, damping .84) and margin
+ * spring (361, 1) sampled as linear(); content fades out in 100ms and in over
+ * 150ms after 150ms, on the standard curve (SearchView FAB expansion). */
+:root[data-sesl-redesign] {
+  --sesl-spring-search-width: linear(0, .085, .262, .453, .622, .756, .853, .919, .961, .986, 1, 1.006, 1.008, 1.007, 1.006, 1.005, 1.003, 1.002, 1.001, 1.001, 1);
+  --sesl-spring-search-margin: linear(0, .056, .177, .316, .449, .566, .665, .744, .807, .855, .893, .921, .942, .958, .969, .978, .984, .988, .992, .994, 1);
+}
+@media (max-width: 699px) {
+  :root[data-sesl-redesign] .post-search-bar {
+    transition: width 450ms var(--sesl-spring-search-width), padding 400ms var(--sesl-spring-search-margin), gap 400ms var(--sesl-spring-search-margin), height 400ms var(--sesl-spring-search-margin), border-radius 400ms var(--sesl-spring-search-margin) !important;
+  }
+  :root[data-sesl-redesign] .post-search-bar > :not(.post-search-icon) { transition: opacity 100ms var(--sesl-ease-standard); }
+  :root[data-sesl-redesign] .post-search-field[data-mobile-open="true"] .post-search-bar > :not(.post-search-icon) { transition: opacity 150ms var(--sesl-ease-standard) 150ms; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-sesl-redesign] .post-search-bar, :root[data-sesl-redesign] .post-search-bar > * { transition: none !important; }
+}
+
+/* Find controls (search_stt_layout): count, 1x20dp divider, 24dp chevrons. */
+:root[data-sesl-redesign] .post-search-find { display: inline-flex; flex-shrink: 0; align-items: center; gap: 2px; }
+:root[data-sesl-redesign] .post-search-find-count { padding-inline-end: 10px; font: var(--sesl-type-list-secondary); color: var(--sesl-text3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+:root[data-sesl-redesign] .post-search-find-divider { width: 1px; height: 20px; margin-inline-end: 8px; background: var(--sesl-sys-outline); }
+:root[data-sesl-redesign] .post-search-find-step {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%;
+  background: transparent; color: var(--sesl-sys-on-surface-container-high); cursor: pointer;
+  transition: background-color 350ms var(--sesl-ease-recoil-fade);
+}
+@media (hover: hover) { :root[data-sesl-redesign] .post-search-find-step:hover:not(:disabled) { background: color-mix(in srgb, var(--sesl-state-pressed-on-surface) 60%, transparent); transition-duration: 100ms; } }
+:root[data-sesl-redesign] .post-search-find-step:active:not(:disabled) { background: var(--sesl-state-pressed-on-surface); transition: background-color 100ms linear; }
+:root[data-sesl-redesign] .post-search-find-step:disabled { opacity: var(--sesl-disabled-alpha); cursor: default; }
+:root[data-sesl-redesign] .post-search-find-step:focus-visible { outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: -3px; }
+
+/* ------------------------------------------------------------------ */
+/*  Mobile search FAB (SESL 9.5 SearchView FAB) beside the tab bar     */
+/* ------------------------------------------------------------------ */
+.mobile-search-fab { display: none; }
+@media screen and (max-width: 699px) {
+  :root[data-sesl-redesign] {
+    --sesl-fab-size: 56px; /* sesl_search_view_fab_size */
+    --sesl-fab-gap: 12px;
+    --sesl-fab-lane: calc(var(--sesl-fab-size) + var(--sesl-fab-gap));
+  }
+  /* The bar and FAB share one centred row; the tab capsule gives up the FAB lane. */
+  :root[data-sesl-redesign] .mobile-nav-bar {
+    box-sizing: border-box; max-width: var(--sesl-main-tab-max-width); padding-inline-end: 0;
+    transition: max-width 450ms var(--sesl-spring-search-margin), padding 450ms var(--sesl-spring-search-margin), transform 520ms cubic-bezier(.22, 1.35, .36, 1), opacity 120ms ease-out, visibility 0ms linear;
+  }
+  :root[data-sesl-redesign] .mobile-nav-bar[data-search-fab] { max-width: calc(var(--sesl-main-tab-max-width) + var(--sesl-fab-lane)); padding-inline-end: var(--sesl-fab-lane); }
+  :root[data-sesl-redesign] .mobile-search-fab {
+    position: absolute; inset-block-start: 0; inset-inline-end: 0;
+    display: grid; place-items: center; width: var(--sesl-fab-size); height: var(--sesl-fab-size); padding: 0; border: 0; border-radius: var(--sesl-radius-full);
+    color: var(--sesl-sys-on-surface-container-high); cursor: pointer; -webkit-tap-highlight-color: transparent;
+    background: color-mix(in srgb, var(--sesl-search-surface) var(--sesl-non-blur-alpha), transparent); box-shadow: var(--sesl-elevation-md);
+    transition: scale 350ms var(--sesl-ease-standard), visibility 0ms linear;
+  }
+  /* Shown and hidden share this animation so swapping between them never restarts it: the FAB only
+   * animates in when it arrives from "away", and hands off to the plate in a single frame. */
+  :root[data-sesl-redesign] .mobile-search-fab[data-arrive] { animation: sesl-fab-arrive 350ms var(--sesl-ease-standard) both; }
+  /* Routes without tabs keep the nav just to hold the FAB, on the same row. */
+  :root[data-sesl-redesign] .mobile-nav-bar[data-fab-only] { height: var(--sesl-fab-size); pointer-events: none; }
+  :root[data-sesl-redesign] .mobile-nav-bar[data-fab-only] .mobile-search-fab { pointer-events: auto; }
+  :root[data-sesl-redesign] body.post-reading-hide-search .mobile-nav-bar[data-fab-only] { display: none; }
+  /* The post plate grows out of the nav FAB instead of drawing its own. */
+  :root[data-sesl-redesign] .post-search-anchor[data-fab-handoff] .post-search-open { display: none; }
+  :root[data-sesl-redesign] .post-search-anchor[data-fab-handoff="closed"] .post-search-bar { opacity: 0; pointer-events: none; }
+  :root[data-sesl-redesign] .mobile-search-fab::after {
+    content: ''; position: absolute; inset: 0; box-sizing: border-box; padding: 1px; border-radius: inherit; pointer-events: none;
+    background: linear-gradient(to bottom, var(--sesl-rim-color), transparent 75%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  }
+  @supports (backdrop-filter: blur(1px)) {
+    :root[data-sesl-redesign]:not([data-progressive-blur="false"]) .mobile-search-fab { background: var(--sesl-blur-component-tint); -webkit-backdrop-filter: var(--sesl-blur-search); backdrop-filter: var(--sesl-blur-search); }
+  }
+  :root[data-sesl-redesign] .mobile-search-fab:is(:active, .is-pressed) { scale: var(--sesl-recoil-button); transition-duration: 100ms; transition-timing-function: linear; }
+  :root[data-sesl-redesign] .mobile-search-fab:focus-visible { outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: 2px; }
+  /* Open: the plate, drawn identically at FAB size, takes over in the same frame. */
+  :root[data-sesl-redesign] .mobile-search-fab[data-state="hidden"] { opacity: 0; pointer-events: none; }
+  /* Another page: the FAB scales away while the tab bar springs back to full width. */
+  :root[data-sesl-redesign] .mobile-search-fab[data-state="away"] { opacity: 0; scale: .6; pointer-events: none; visibility: hidden; animation: none; transition: opacity 200ms linear, scale 350ms var(--sesl-ease-standard), visibility 0ms linear 350ms; }
+
+  /* The plate sits 12dp above the tab row and spans the whole row. */
+  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state] { width: calc(100% - 32px); max-width: calc(var(--sesl-main-tab-max-width) + var(--sesl-fab-lane)) !important; }
+  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state] .floating-search-positioner { display: flex; justify-content: flex-end; }
+  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state] .floating-search-bar { border-radius: var(--sesl-radius-full); }
+  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state="closed"] .floating-search-bar { opacity: 0; pointer-events: none; }
+  /* Lift and width run as separate steps: the FAB clears the tab row before it widens, and narrows
+   * before it drops back in, so the plate never spreads across the tabs. */
+  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state="open"] .floating-search-bar { animation: sesl-fab-lift 180ms var(--sesl-ease-open) both, sesl-fab-grow 450ms var(--sesl-spring-search-width) 130ms both; }
+  /* The magnifier is the FAB's glyph, so it stays put through the handoff and only shifts colour. */
+  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state="open"] .floating-search-bar > :not(.floating-search-icon) { animation: ui-fade-in 150ms var(--sesl-ease-standard) 150ms both; }
+  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state="open"] .floating-search-icon { animation: sesl-fab-glyph 150ms var(--sesl-ease-standard) reverse both; }
+  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state="closing"] .floating-search-icon { animation: sesl-fab-glyph 150ms var(--sesl-ease-standard) 200ms both; }
+  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state="closing"] .floating-search-bar { pointer-events: none; animation: sesl-fab-shrink 350ms var(--sesl-spring-search-margin) both, sesl-fab-drop 180ms var(--sesl-ease-standard) 320ms both; }
+  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state="closing"] .floating-search-bar > :not(.floating-search-icon) { animation: ui-fade-out 100ms var(--sesl-ease-standard) both; }
+}
+@keyframes sesl-fab-arrive { from { opacity: 0; scale: .6; } }
+/* During fragment slides the tab bar and FAB get their own layers so they stay above the sliding
+ * pages (z-index 2). Only then: a snapshot loses the blur, and other transitions (tab switches)
+ * are better served by the live, blurred elements in the root. */
+@media screen and (max-width: 699px) {
+  html[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) .mobile-nav-tabs { view-transition-name: sesl-nav-tabs; }
+  html[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) .mobile-search-fab { view-transition-name: sesl-search-fab; }
+}
+::view-transition-group(sesl-search-fab), ::view-transition-group(sesl-nav-tabs) { z-index: 3; animation-duration: 0s; }
+::view-transition-old(sesl-search-fab), ::view-transition-new(sesl-search-fab),
+::view-transition-old(sesl-nav-tabs), ::view-transition-new(sesl-nav-tabs) { border-radius: var(--sesl-radius-full); }
+::view-transition-old(sesl-search-fab):only-child, ::view-transition-old(sesl-nav-tabs):only-child { animation: ui-fade-out 150ms linear both; }
+::view-transition-new(sesl-search-fab):only-child, ::view-transition-new(sesl-nav-tabs):only-child { animation: ui-fade-in 150ms linear both; }
+/* backdrop-filter does not render on transition pseudo-elements, so the snapshots carry the
+ * non-blur fill instead of turning see-through over the sliding pages. */
+::view-transition-old(sesl-search-fab), ::view-transition-new(sesl-search-fab) {
+  background: color-mix(in srgb, var(--sesl-search-surface) var(--sesl-non-blur-alpha), transparent);
+}
+::view-transition-old(sesl-nav-tabs), ::view-transition-new(sesl-nav-tabs) {
+  background: color-mix(in srgb, var(--sesl-sys-surface-bright) var(--sesl-non-blur-alpha), transparent);
+}
+@keyframes sesl-fab-glyph { to { color: var(--sesl-sys-on-surface-container-high); } }
+@keyframes sesl-fab-lift { from { translate: 0 var(--sesl-fab-lane); } }
+@keyframes sesl-fab-grow { from { width: var(--sesl-fab-size); height: var(--sesl-fab-size); min-height: var(--sesl-fab-size); } }
+@keyframes sesl-fab-shrink { to { width: var(--sesl-fab-size); height: var(--sesl-fab-size); min-height: var(--sesl-fab-size); } }
+@keyframes sesl-fab-drop { to { translate: 0 var(--sesl-fab-lane); } }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state] .floating-search-bar,
+  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state] .floating-search-bar > * { animation-duration: 1ms !important; animation-delay: 0s !important; }
+  :root[data-sesl-redesign] :is(.mobile-search-fab, .mobile-nav-bar) { transition-duration: 1ms !important; }
+}
+@media screen and (max-width: 699px) {
+  :root[data-sesl-redesign] body:has(.floating-search-anchor[data-fab-state]) { --ui-go-to-top-bottom: calc(16px + 56px + 12px); }
+}
+@media screen and (max-width: 699px) {
+  /* While search is open the FAB has become the plate, so the tab bar takes the whole row. */
+  /* Widening waits for the plate to lift out of the FAB lane; narrowing starts as soon as the plate
+   * begins collapsing back into it. Either way the two never share the lane. */
+  :root[data-sesl-redesign] .mobile-nav-bar[data-search-fab="open"] { padding-inline-end: 0; transition-delay: 0s, var(--sesl-fab-lane-clear-delay, 120ms), 0s, 0s, 0s; }
+}
+
+/* Post search on mobile: the same SESL FAB, on the bottom row (no tab bar
+ * below), expanding in place from the trailing edge into the plate. */
+@media screen and (max-width: 699px) {
+  :root[data-sesl-redesign] .post-search-anchor {
+    bottom: max(calc(16px + env(safe-area-inset-bottom, 0px)), calc(var(--post-search-viewport-bottom, 0px) + 12px));
+    max-width: calc(var(--sesl-main-tab-max-width) + var(--sesl-fab-lane));
+  }
+  :root[data-sesl-redesign] .post-search-positioner { justify-content: flex-end; }
+  :root[data-sesl-redesign] .post-search-field { display: flex; justify-content: flex-end; }
+  :root[data-sesl-redesign] .post-search-open { left: auto; right: 0; }
+}
+@media screen and (max-width: 699px) {
+  /* One element plays both FAB and plate here, so its glyph eases between their colours. */
+  :root[data-sesl-redesign] .post-search-icon { transition: color 150ms var(--sesl-ease-standard); }
+}

@@ -4,6 +4,7 @@ import { fetchGumroadProducts } from "../../lib/gumroad-server";
 import TopAppBar from "../components/TopAppBar";
 import { Shopping } from "@thatjoshguy/oneui-icons";
 import { connection } from 'next/server';
+import PageTransition from '../components/ui/PageTransition';
 
 export default async function Shop() {
   await connection();
@@ -11,6 +12,7 @@ export default async function Shop() {
   const { products, unavailable } = result;
 
   return (
+    <PageTransition>
     <div className="page">
       <div className="page-body">
         <div className="main-content">
@@ -55,5 +57,6 @@ export default async function Shop() {
         </div>
       </div>
     </div>
+    </PageTransition>
   );
 }

@@ -1,9 +1,13 @@
 "use client";
+import { ItemSection, NavigationRow } from '../../components/ui/Rows';
+import PageTransition from '../../components/ui/PageTransition';
+
 import { localPreferences } from '../../../lib/browserStorage';
 import Image from "next/image";
 import "../../globals.css";
 import { useSearchParams } from "next/navigation";
 import { useState, useEffect, useRef, Suspense } from "react";
+import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import Toast from "../../components/Toast";
 import AnimatedText from "../../components/AnimatedText";
 import { LoadingDots } from "../../components/LoadingAnim";
@@ -76,8 +80,7 @@ function AboutContent() {
         className="main-content"
         style={{
           animation:
-            "fadeInUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) forwards",
-          opacity: 0,
+            "fadeInUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards",
         }}
       >
         <TopAppBar
@@ -117,15 +120,9 @@ function AboutContent() {
           </div>
         </div>
 
-        <div className="section-header">
-            <h2 className="title">Credits</h2>
-          </div>
-          <div className="list-group">
-            <a
-              href="https://x.com/BennettBuhner"
-              className="list"
-            >
-              <div
+        <ItemSection title="Credits">
+            <NavigationRow href="https://x.com/BennettBuhner" label={<>Bennett Buhner</>} description={<>Made the animations and desktop layout
+                  </>} leading={<div
                 className="list-item-icon"
                 style={{ height: "30px", width: "30px" }}
               >
@@ -136,40 +133,9 @@ function AboutContent() {
                   height={30}
                   style={{ borderRadius: "50%" }}
                 />
-              </div>
-              <div className="list-item-content">
-                <div className="body-text">Bennett Buhner</div>
-                <div className="information-wrapper">
-                  <div className="information">
-                    Made the animations and desktop layout
-                  </div>
-                </div>
-              </div>
-              <div className="list-item-chevron">
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <g id="Shape">
-                    <path
-                      id="Vector 3"
-                      d="M8.80005 20L15.3858 13.4142C16.1669 12.6332 16.1669 11.3668 15.3858 10.5858L8.80005 4"
-                      stroke="#ACACB1"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    />
-                  </g>
-                </svg>
-              </div>
-            </a>
-            <a
-              href="https://dhirenv.in"
-              className="list"
-            >
-              <div
+              </div>} />
+            <NavigationRow href="https://dhirenv.in" label={<>Dhiren Vasnani</>} description={<>Made the light/dark theme system
+                  </>} leading={<div
                 className="list-item-icon"
                 style={{ height: "30px", width: "30px" }}
               >
@@ -180,49 +146,12 @@ function AboutContent() {
                   height={30}
                   style={{ borderRadius: "50%" }}
                 />
-              </div>
-              <div className="list-item-content">
-                <div className="body-text">Dhiren Vasnani</div>
-                <div className="information-wrapper">
-                  <div className="information">
-                    Made the light/dark theme system
-                  </div>
-                </div>
-              </div>
-              <div className="list-item-chevron">
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <g id="Shape">
-                    <path
-                      id="Vector 3"
-                      d="M8.80005 20L15.3858 13.4142C16.1669 12.6332 16.1669 11.3668 15.3858 10.5858L8.80005 4"
-                      stroke="#ACACB1"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    />
-                  </g>
-                </svg>
-              </div>
-            </a>
-          </div>
+              </div>} />
+          </ItemSection>
 
-          <div className="section-header">
-            <h2 className="title">
-              This site was created using my One UI Design Kit, and built
-              using Next.js.
-            </h2>
-          </div>
-          <div className="list-group">
-            <a
-              href="https://github.com/SadLinusGuy0/TJG-Website/tree/main"
-              className="list"
-            >
-              <div className="list-item-icon">
+          <ItemSection title="Source" caption="This site was created using my One UI Design Kit, and built using Next.js.">
+            <NavigationRow href="https://github.com/SadLinusGuy0/TJG-Website/tree/main" label={<>GitHub Repo</>} description={<>This site is open source, and fully available on GitHub
+                  </>} leading={<div className="list-item-icon">
                 <svg
                   width="24"
                   height="24"
@@ -237,71 +166,29 @@ function AboutContent() {
                     fill="var(--primary)"
                   />
                 </svg>
-              </div>
-              <div className="list-item-content">
-                <div className="body-text">GitHub Repo</div>
-                <div className="information-wrapper">
-                  <div className="information">
-                    This site is open source, and fully available on GitHub
-                  </div>
-                </div>
-              </div>
-              <div className="list-item-chevron">
-                <svg
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <g id="Shape">
-                    <path
-                      id="Vector 3"
-                      d="M8.80005 20L15.3858 13.4142C16.1669 12.6332 16.1669 11.3668 15.3858 10.5858L8.80005 4"
-                      stroke="#ACACB1"
-                      strokeWidth="2"
-                      strokeLinecap="round"
-                    />
-                  </g>
-                </svg>
-              </div>
-            </a>
-        </div>
+              </div>} />
+        </ItemSection>
       </div>
 
-      {showDevDialog && (
-        <div className="dialogue-overlay show" onClick={() => setShowDevDialog(false)}>
-          <div className="dialogue-sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="dialogue-content">
-              <div className="dialogue-title">Enable developer options?</div>
-              <div className="dialogue-body">
-                Enable experimental features and preview design options. These features may be unstable or change without warning.
-              </div>
-            </div>
-            <div className="dialogue-buttons">
-              <button className="dialogue-btn cancel-btn" onClick={() => setShowDevDialog(false)}>Cancel</button>
-              <div className="dialogue-btn-separator" />
-              <button className="dialogue-btn confirm-btn" onClick={handleDevOptionsAccept}>Enable</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {showDevDialog && <ConfirmDialog title="Enable developer options?" text="Enable experimental features and preview design options. These features may be unstable or change without warning." confirmLabel="Enable" onCancel={() => setShowDevDialog(false)} onConfirm={handleDevOptionsAccept} />}
     </>
   );
 }
 
 export default function Home() {
   return (
-    <div className="page settings-page">
-      <div className="page-body">
-        <Suspense fallback={
-          <div className="page-loading-spinner">
-            <LoadingDots />
-          </div>
-        }>
-          <AboutContent />
-        </Suspense>
+    <PageTransition>
+      <div className="page settings-page">
+        <div className="page-body">
+          <Suspense fallback={
+            <div className="page-loading-spinner">
+              <LoadingDots />
+            </div>
+          }>
+            <AboutContent />
+          </Suspense>
+        </div>
       </div>
-    </div>
+    </PageTransition>
   );
 }

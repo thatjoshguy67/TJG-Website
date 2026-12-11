@@ -21,7 +21,7 @@ const E_MOVE3 = bez(0.117, 0.126, 0.312, 1.000); // spring back out (700ms)
 const E_SCL_UP = bez(0.499, 0.000, 0.765, 1.000);
 const E_SCL_DN = bez(0.091, 0.000, 0.000, 1.000);
 const E_A0 = bez(0.497, 0.763, 0.605, 1.000);   // dot0 alpha
-const E_A13 = bez(0.497, 1.399, 0.605, 1.000);  // dot1/dot3 alpha (overshoots)
+const E_A13 = bez(0.497, 1.000, 0.605, 1.000);  // dot1/dot3 alpha (resource name says 1_399; its controlY1 is 1.0)
 const E_A2 = bez(0.497, 0.933, 0.605, 1.000);   // dot2 alpha
 
 // 1-D cubic bezier value curve: the C-segments of the animators' android:pathData

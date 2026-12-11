@@ -12,6 +12,7 @@ import {
   Shopping,
   Youtube,
 } from '@thatjoshguy/oneui-icons';
+import { LinkButton } from '../components/ui/Button';
 import { sanitizeBlogButtonHref } from '../../lib/sanitizeBlogButtonHref';
 
 type BlogButtonIcon = React.ComponentType<{ size?: string | number; color?: string }>;
@@ -45,10 +46,10 @@ export default function BlogButton({ label, href, iconName }: BlogButtonProps) {
 
   return (
     <div className="blog-button-wrapper">
-      <a href={resolvedHref} className="blog-button" target="_blank" rel="noopener noreferrer">
-        {IconComponent && <IconComponent size={20} color="#fff" />}
+      <LinkButton href={resolvedHref} target="_blank" rel="noopener noreferrer">
+        {IconComponent && <IconComponent size={20} color="currentColor" />}
         <span>{label}</span>
-      </a>
+      </LinkButton>
     </div>
   );
 }

@@ -1199,9 +1199,10 @@ button.media-card:hover {
   align-items: center;
 }
 
+/* Backwards fill only: a finished-but-filled opacity animation stays a backdrop root and stops
+ * every backdrop-filter inside the page, and a filled transform traps fixed descendants. */
 .main-content>*:not(.top-app-bar) {
-  animation: fadeInUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) forwards;
-  opacity: 0;
+  animation: fadeInUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
 
 .big-number-container {

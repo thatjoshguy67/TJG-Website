@@ -2,6 +2,8 @@
 import { BlogContentCard } from '../components/ContentCards';
 
 import { useBlogSearch } from './BlogSearchWrapper';
+import EmptyState from '../components/ui/EmptyState';
+import GoToTop from '../components/ui/GoToTop';
 
 interface BlogPostsWithSearchProps {
   categoryMap: Record<string, string>;
@@ -37,20 +39,12 @@ export default function BlogPostsWithSearch({ categoryMap }: BlogPostsWithSearch
               })}
             </div>
           </div>
-        ) : (
-          <div className="section">
-            <div className="section-header">
-              <h2 className="title">No Posts Found</h2>
-            </div>
-            <div className="panel settings">
-              <div className="body-text">
-                <p>No articles found. Try different keywords or categories.</p>
-              </div>
-            </div>
-          </div>
+        ) : !loading && !error && (
+          <EmptyState label="No Posts Found" description="No articles found. Try different keywords or categories." />
         )}
         {hasMore && !error && <button className="blog-button" onClick={loadMore} disabled={loading}>Load more articles</button>}
       </div>
+      <GoToTop />
     </>
   );
 }

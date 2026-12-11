@@ -114,7 +114,7 @@ function SmoothCornerTarget({ target }: { target: SmoothTarget }) {
   const ref = useMemo(() => ({ current: target.element }), [target.element]);
 
   useSmoothCorners(ref, target.corners, {
-    autoEffects: target.element.matches(CHIP_AND_BADGE_SELECTOR),
+    autoEffects: target.element.hasAttribute('data-smooth-effects') || target.element.matches(CHIP_AND_BADGE_SELECTOR),
   });
 
   return null;
@@ -165,12 +165,12 @@ export function CornerSmoothingManager({ enabled }: { enabled: boolean }) {
         } else if (record.target instanceof HTMLElement && record.target.matches(selector)) {
           const element = record.target;
           const current = inlineRadiusSignature(element);
-          if (record.attributeName === 'class' || inlineRadiusSignatures.get(element) !== current) pending.add(element);
+          if (record.attributeName === 'class' || record.attributeName === 'data-smooth-corners' || inlineRadiusSignatures.get(element) !== current) pending.add(element);
         }
       }
       if (pending.size || removed) flush();
     });
-    observer.observe(document.body, { attributes: true, attributeFilter: ['class', 'style'], childList: true, subtree: true });
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class', 'style', 'data-smooth-corners'], childList: true, subtree: true });
     const resize = () => { known.forEach((_, el) => pending.add(el)); flush(); };
     window.addEventListener('resize', resize, { passive: true });
     return () => { cancelAnimationFrame(frame); observer.disconnect(); window.removeEventListener('resize', resize); };

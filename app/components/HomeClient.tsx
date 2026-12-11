@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
+import { OPEN_TRANSITION } from './ui/transitionTypes';
 import { Location } from '@thatjoshguy/oneui-icons';
 import Footer from "./Footer";
 import { CarouselContentCard } from "./ContentCards";
@@ -467,6 +468,7 @@ function ProjectCard({ project, twidgetStoreButtonsEnabled = false }: {
   ) : project.actionUrl?.startsWith("/") ? (
     <Link
       href={project.actionUrl}
+      transitionTypes={OPEN_TRANSITION}
       className="project-app-card-action"
       aria-label={actionLabel}
       title={actionLabel}
@@ -491,6 +493,7 @@ function ProjectCard({ project, twidgetStoreButtonsEnabled = false }: {
   const bodyLink = project.bodyUrl?.startsWith("/") ? (
     <Link
       href={project.bodyUrl}
+      transitionTypes={OPEN_TRANSITION}
       className="project-app-card-body-link"
       aria-label={`Open ${project.title}`}
     />
@@ -677,10 +680,10 @@ export default function HomeClient({
             I work with <a href="https://sammyguru.com/author/josh_skinner/" target="_blank" rel="noopener noreferrer">SammyGuru</a>, and contribute to publications like <a href="https://9to5google.com/" target="_blank" rel="noopener noreferrer">9to5Google</a>, <a href="https://www.sammobile.com/" target="_blank" rel="noopener noreferrer">SamMobile</a> and <a href="https://www.androidauthority.com/" target="_blank" rel="noopener noreferrer">Android Authority</a>.
           </p>
           <p className="about-text">
-            I&apos;ve recreated One UI&apos;s design system in Figma with the <Link href="/blog/oneui-design-kit">One UI Design Kit</Link>, letting enthusiasts and developers create native looking interfaces.
+            I&apos;ve recreated One UI&apos;s design system in Figma with the <Link href="/blog/oneui-design-kit" transitionTypes={OPEN_TRANSITION}>One UI Design Kit</Link>, letting enthusiasts and developers create native looking interfaces.
           </p>
           <p className="about-text">
-            In early 2026, I leaked animations on how the <a href="https://sammyguru.com/galaxy-s26-ultra-privacy-display-animation/" target="_blank" rel="noopener noreferrer">Galaxy S26 Ultra&apos;s Privacy Display</a> worked, showed off <a href="https://sammyguru.com/exclusive-samsung-internet-gets-massive-redesign-in-one-ui-8-0/" target="_blank" rel="noopener noreferrer">Samsung Internet&apos;s redesign</a> in Nov 2025, and was first to share the update artwork for <a href="https://x.com/thatjoshguy69" target="_blank" rel="noopener noreferrer">One UI 9.5</a>.
+            In early 2026, I leaked animations on how the <a href="https://sammyguru.com/galaxy-s26-ultra-privacy-display-animation/" target="_blank" rel="noopener noreferrer">Galaxy S26 Ultra&apos;s Privacy Display</a> worked, showed off <a href="https://sammyguru.com/exclusive-samsung-internet-gets-massive-redesign-in-one-ui-8-0/" target="_blank" rel="noopener noreferrer">Samsung Internet&apos;s redesign</a> in Nov 2025, and was first to share the update artwork for <a href="https://x.com/thatjoshguy" target="_blank" rel="noopener noreferrer">One UI 9.5</a>.
           </p>
           <p className="about-text">
             I also review the latest and greatest Samsung tech for <a href="https://sammyguru.com/author/josh_skinner/" target="_blank" rel="noopener noreferrer">SammyGuru</a>, and dig through Samsung&apos;s applications for signs of unreleased hardware and new features.

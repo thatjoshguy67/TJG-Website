@@ -2,6 +2,7 @@
 
 import { useFmpCombinedView } from '../useReadingPreferences';
 import Link from 'next/link';
+import { OPEN_TRANSITION } from '../../components/ui/transitionTypes';
 
 
 
@@ -45,6 +46,7 @@ function SeparatedView({ sections, slug }: { sections: { title: string; slug: st
           <Link
             key={section.slug}
             href={`/blog/${slug}/${section.slug}`}
+            transitionTypes={OPEN_TRANSITION}
             className="list"
             style={{
               justifyContent: 'space-between',

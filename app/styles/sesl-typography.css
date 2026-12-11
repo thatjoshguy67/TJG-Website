@@ -1,0 +1,90 @@
+/* SESL9 text appearances and dimensions, Voice Recorder 21.5.95.41.
+ * sp maps to CSS px, so text still follows browser zoom. Line heights allow
+ * wrapping; they are not Android font padding or font-scale emulation. */
+@media (min-height: 441px) { :root { --sesl-type-toolbar-title: 700 var(--sesl-font-size-toolbar-title-tall)/1.3 var(--sesl-font-family); } }
+:root {
+  --sesl-font-family: 'One UI Sans', var(--body), sans-serif;
+
+  /* basic_token_sys_font_size_* */
+  --sesl-font-size-5xs: 10px;
+  --sesl-font-size-4xs: 11px;
+  --sesl-font-size-3xs: 12px;
+  --sesl-font-size-2xs: 13px;
+  --sesl-font-size-xs: 14px;
+  --sesl-font-size-sm: 15px;
+  --sesl-font-size-md-dropdown: 16px;
+  --sesl-font-size-md: 17px;
+  --sesl-font-size-lg: 18px;
+  --sesl-font-size-xl: 19px;
+  --sesl-font-size-2xl: 21px;
+  --sesl-font-size-3xl: 26px;
+  --sesl-font-size-4xl: 28px;
+  --sesl-font-size-5xl: 30px;
+  --sesl-font-size-6xl: 34px;
+
+  --sesl-type-expanded-title: 600 var(--sesl-font-size-6xl)/1.15 var(--sesl-font-family); /* sesl_appbar_extended_title_text_size */
+  --sesl-type-expanded-subtitle: 600 var(--sesl-font-size-sm)/1.3 var(--sesl-font-family); /* sesl_appbar_extended_subtitle_text_size */
+  --sesl-font-size-toolbar-title-tall: 20px; /* sesl_toolbar_title_text_size, values-h441dp */
+  --sesl-type-toolbar-title: 700 var(--sesl-font-size-xl)/1.3 var(--sesl-font-family); /* Widget.ActionBar.Title */
+  --sesl-type-expanded-title-with-subtitle: 600 var(--sesl-font-size-5xl)/1.15 var(--sesl-font-family);
+  --sesl-type-toolbar-title-with-subtitle: 700 var(--sesl-font-size-lg)/1.3 var(--sesl-font-family);
+  --sesl-type-toolbar-subtitle: 600 var(--sesl-font-size-2xs)/1.3 var(--sesl-font-family);
+  --sesl-type-headline: 400 24px/1.25 var(--sesl-font-family); /* sesl_text_size_headline */
+  --sesl-type-title: 400 20px/1.3 var(--sesl-font-family); /* sesl_text_size_title */
+  --sesl-type-list-label: 400 var(--sesl-font-size-md)/1.35 var(--sesl-font-family); /* sesl_list_primary_text_size, Subhead */
+  --sesl-type-list-summary: 400 var(--sesl-font-size-xs)/1.4 var(--sesl-font-family); /* app rows: listrow_summary_text_size */
+  --sesl-type-list-secondary: 400 var(--sesl-font-size-3xs)/1.35 var(--sesl-font-family); /* preference summary: sesl_list_secondary_text_size 12sp */
+  --sesl-type-list-value: 400 var(--sesl-font-size-xs)/1.4 var(--sesl-font-family);
+  --sesl-type-subheader: 600 var(--sesl-font-size-2xs)/1.35 var(--sesl-font-family); /* ListSeparator */
+  --sesl-type-caption: 400 var(--sesl-font-size-3xs)/1.45 var(--sesl-font-family); /* SeslListCaption */
+  --sesl-type-button: 600 var(--sesl-font-size-sm)/1.3 var(--sesl-font-family); /* Widget.Button */
+  --sesl-type-tab: 600 var(--sesl-font-size-sm)/1.3 var(--sesl-font-family); /* TextAppearance.Design.Tab */
+  --sesl-type-menu: 400 var(--sesl-font-size-md-dropdown)/1.35 var(--sesl-font-family); /* PopupMenu.Large */
+  --sesl-type-menu-header: 600 var(--sesl-font-size-md)/1.35 var(--sesl-font-family); /* PopupMenu.Header */
+  --sesl-type-menu-trailing: 400 var(--sesl-font-size-3xs)/16px var(--sesl-font-family); /* PopupMenu.SeslTrailing */
+  --sesl-type-dialog-title: 600 var(--sesl-font-size-md)/1.35 var(--sesl-font-family); /* sesl_dialog_title_text_size */
+  --sesl-type-dialog-body: 400 var(--sesl-font-size-xs)/calc(1em + 8px) var(--sesl-font-family); /* 14sp, 4sp line spacing extra */
+  --sesl-type-dialog-button: 600 var(--sesl-font-size-md)/1.3 var(--sesl-font-family); /* sesl_dialog_button_text_size */
+  --sesl-type-search: 600 var(--sesl-font-size-md)/1.3 var(--sesl-font-family); /* backed plate 17sp, SearchView typeface weight 600 */
+  --sesl-type-search-result-title: 400 var(--sesl-font-size-md)/1.35 var(--sesl-font-family); /* 19sp natively; 17px keeps excerpts readable in the narrow popup */
+  --sesl-type-search-result-summary: 400 var(--sesl-font-size-xs)/1.4 var(--sesl-font-family); /* sesl_search_result_subtitle_text_size */
+  --sesl-type-tooltip: 400 var(--sesl-font-size-md-dropdown)/1.35 var(--sesl-font-family); /* sesl_hover_popup_text_size */
+  --sesl-type-toast: 400 var(--sesl-font-size-md-dropdown)/1.35 var(--sesl-font-family); /* custom toast */
+  --sesl-type-badge: 600 var(--sesl-font-size-4xs)/1 var(--sesl-font-family); /* sesl_menu_item_badge_text_size */
+}
+
+.sesl-type-expanded-title { font: var(--sesl-type-expanded-title); }
+.sesl-type-expanded-subtitle { font: var(--sesl-type-expanded-subtitle); }
+.sesl-type-toolbar-title { font: var(--sesl-type-toolbar-title); }
+.sesl-type-headline { font: var(--sesl-type-headline); }
+.sesl-type-title { font: var(--sesl-type-title); }
+.sesl-type-list-label { font: var(--sesl-type-list-label); }
+.sesl-type-list-summary { font: var(--sesl-type-list-summary); }
+.sesl-type-subheader { font: var(--sesl-type-subheader); }
+.sesl-type-caption { font: var(--sesl-type-caption); }
+.sesl-type-button { font: var(--sesl-type-button); }
+.sesl-type-tab { font: var(--sesl-type-tab); }
+.sesl-type-menu { font: var(--sesl-type-menu); }
+.sesl-type-menu-header { font: var(--sesl-type-menu-header); }
+.sesl-type-menu-trailing { font: var(--sesl-type-menu-trailing); }
+.sesl-type-dialog-title { font: var(--sesl-type-dialog-title); }
+.sesl-type-dialog-body { font: var(--sesl-type-dialog-body); }
+.sesl-type-dialog-button { font: var(--sesl-type-dialog-button); }
+.sesl-type-search { font: var(--sesl-type-search); }
+.sesl-type-tooltip { font: var(--sesl-type-tooltip); }
+
+/* textColorPrimary / textColorSecondary / list subheader / disabled */
+.sesl-text-primary { color: var(--sesl-text1); }
+.sesl-text-secondary { color: var(--sesl-text3); }
+.sesl-text-tertiary { color: var(--sesl-text4); }
+.sesl-text-subheader { color: var(--sesl-sys-on-surface-container-lowest); }
+.sesl-text-disabled { color: var(--sesl-text6); }
+.sesl-text-accent { color: var(--sesl-sys-primary-high); }
+
+/* The app bar keeps its legacy layout; only its titles take SESL roles. */
+.top-app-bar-hero-title.sesl-type-expanded-title { font: var(--sesl-type-expanded-title) }
+.top-app-bar-title-text.sesl-type-toolbar-title { font: var(--sesl-type-toolbar-title); }
+
+/* Scroll-linked header values change with the scroll position, never on a timer. */
+:root[data-sesl-redesign] :is(.top-app-bar-title, .top-app-bar-hero-title) { transition: none; }
+:root[data-sesl-redesign] .top-app-bar-hero-title { padding-inline: var(--sesl-space-md-200); will-change: opacity, transform; } /* sesl_appbar_extended_title_padding */

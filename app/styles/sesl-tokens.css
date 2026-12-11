@@ -1,0 +1,433 @@
+/* SESL9 resource roles from Voice Recorder 21.5.95.41. Android ARGB converted to CSS RGBA.
+ * Raw light/dark values remain available; active roles follow the website theme. */
+:root {
+  --sesl-state-pressed-on-color-dark: #ffffff29;
+  --sesl-state-pressed-on-color-light: #0000001a;
+  --sesl-state-pressed-on-surface-dark: #ffffff33;
+  --sesl-state-pressed-on-surface-light: #0000001a;
+  --sesl-state-pressed-on-surface-variant-dark: #ffffff29;
+  --sesl-state-pressed-on-surface-variant-light: #00000029;
+  --sesl-state-scrim-default-dark: #000000b2;
+  --sesl-state-scrim-default-light: #0000002e;
+  --sesl-state-scrim-help-overlay-dark: #252528bf;
+  --sesl-state-scrim-help-overlay-light: #252528bf;
+  --sesl-state-scrim-on-blur-small-screen-dark: #00000026;
+  --sesl-state-scrim-on-blur-small-screen-light: #00000026;
+  --sesl-state-scrim-on-blur-small-screen-variant-dark: #000000cc;
+  --sesl-state-scrim-on-blur-small-screen-variant-light: #000000cc;
+  --sesl-state-selected-on-background-dark: #ffffff33;
+  --sesl-state-selected-on-background-light: #0000000d;
+  --sesl-state-selected-on-surface-dark: #ffffff1a;
+  --sesl-state-selected-on-surface-light: #0000001a;
+  --sesl-state-selected-on-surface-variant-dark: #ffffff1a;
+  --sesl-state-selected-on-surface-variant-light: #0000000d;
+  --sesl-sys-background-dark: #010102ff;
+  --sesl-sys-background-light: #f3f3f5ff;
+  --sesl-sys-background-variant-dark: #010102ff;
+  --sesl-sys-background-variant-light: #fcfcffff;
+  --sesl-sys-green-bright-dark: #5ae0a0ff;
+  --sesl-sys-green-bright-light: #11a85fff;
+  --sesl-sys-green-dark: #11a85fff;
+  --sesl-sys-green-light: #11a85fff;
+  --sesl-sys-on-surface-container-dark: #ccccceff;
+  --sesl-sys-on-surface-container-fixed-dark: #fcfcffff;
+  --sesl-sys-on-surface-container-fixed-light: #fcfcffff;
+  --sesl-sys-on-surface-container-fixed-variant-dark: #010102ff;
+  --sesl-sys-on-surface-container-fixed-variant-light: #010102ff;
+  --sesl-sys-on-surface-container-high-dark: #e9e9ecff;
+  --sesl-sys-on-surface-container-high-light: #252528ff;
+  --sesl-sys-on-surface-container-highest-dark: #fcfcffff;
+  --sesl-sys-on-surface-container-highest-light: #010102ff;
+  --sesl-sys-on-surface-container-light: #4d4d52ff;
+  --sesl-sys-on-surface-container-low-dark: #b7b7bbff;
+  --sesl-sys-on-surface-container-low-light: #636368ff;
+  --sesl-sys-on-surface-container-lowest-dark: #a3a3a7ff;
+  --sesl-sys-on-surface-container-lowest-light: #848487ff;
+  --sesl-sys-orange-bright-dark: #f58249ff;
+  --sesl-sys-orange-bright-light: #e65b17ff;
+  --sesl-sys-orange-dark: #e65b17ff;
+  --sesl-sys-orange-light: #e65b17ff;
+  --sesl-sys-outline-dark: #636368ff;
+  --sesl-sys-outline-high-dark: #a3a3a7ff;
+  --sesl-sys-outline-high-light: #848487ff;
+  --sesl-sys-outline-highest-dark: #e9e9ecff;
+  --sesl-sys-outline-highest-light: #252528ff;
+  --sesl-sys-outline-light: #ccccceff;
+  --sesl-sys-outline-low-dark: #3a3a3dff;
+  --sesl-sys-outline-low-light: #e4e4e7ff;
+  --sesl-sys-primary-bright-dark: #598fffff;
+  --sesl-sys-primary-bright-light: #387affff;
+  --sesl-sys-primary-dark: #387affff;
+  --sesl-sys-primary-high-dark: #598fffff;
+  --sesl-sys-primary-high-light: #2e65d4ff;
+  --sesl-sys-primary-light: #387affff;
+  --sesl-sys-red-bright-dark: #f56962ff;
+  --sesl-sys-red-bright-light: #d93e36ff;
+  --sesl-sys-red-dark: #d93e36ff;
+  --sesl-sys-red-light: #d93e36ff;
+  --sesl-sys-surface-bright-dark: #252528ff;
+  --sesl-sys-surface-bright-light: #fcfcffff;
+  --sesl-sys-surface-brightest-dark: #3a3a3dff;
+  --sesl-sys-surface-brightest-light: #fcfcffff;
+  --sesl-sys-surface-container-dark: #3a3a3dff;
+  --sesl-sys-surface-container-fixed-dark: #fcfcffff;
+  --sesl-sys-surface-container-fixed-light: #fcfcffff;
+  --sesl-sys-surface-container-fixed-variant-dark: #010102ff;
+  --sesl-sys-surface-container-fixed-variant-light: #010102ff;
+  --sesl-sys-surface-container-high-dark: #4d4d52ff;
+  --sesl-sys-surface-container-high-light: #ccccceff;
+  --sesl-sys-surface-container-higher-dark: #636368ff;
+  --sesl-sys-surface-container-higher-light: #a3a3a7ff;
+  --sesl-sys-surface-container-highest-dark: #848487ff;
+  --sesl-sys-surface-container-highest-light: #848487ff;
+  --sesl-sys-surface-container-light: #e4e4e7ff;
+  --sesl-sys-surface-container-low-dark: #252528ff;
+  --sesl-sys-surface-container-low-light: #f3f3f5ff;
+  --sesl-sys-surface-container-lowest-dark: #010102ff;
+  --sesl-sys-surface-container-lowest-light: #fcfcffff;
+  --sesl-sys-surface-dark: #17171aff;
+  --sesl-sys-surface-fixed-dark: #4d4d52ff;
+  --sesl-sys-surface-fixed-light: #4d4d52ff;
+  --sesl-sys-surface-fixed-variant-dark: #010102ff;
+  --sesl-sys-surface-fixed-variant-light: #010102ff;
+  --sesl-sys-surface-light: #fcfcffff;
+  --sesl-sys-surface-variant-dark: #17171aff;
+  --sesl-sys-surface-variant-light: #e9e9ecff;
+  --sesl-sys-tone-on-tone-dark: #fcfcff1a;
+  --sesl-sys-tone-on-tone-high-dark: #fcfcff26;
+  --sesl-sys-tone-on-tone-high-light: #17171a1a;
+  --sesl-sys-tone-on-tone-light: #17171a0d;
+  --sesl-text1-dark: #fcfcffff;
+  --sesl-text1-light: #010102ff;
+  --sesl-text2-dark: #e9e9ecff;
+  --sesl-text2-light: #252528ff;
+  --sesl-text3-dark: #ccccceff;
+  --sesl-text3-light: #4d4d52ff;
+  --sesl-text4-dark: #b7b7bbff;
+  --sesl-text4-light: #636368ff;
+  --sesl-text5-dark: #a3a3a7ff;
+  --sesl-text5-light: #848487ff;
+  --sesl-text6-dark: #99999e;
+  --sesl-text6-light: #929295;
+  --sesl-state-pressed-on-color: var(--sesl-state-pressed-on-color-light);
+  --sesl-state-pressed-on-surface: var(--sesl-state-pressed-on-surface-light);
+  --sesl-state-pressed-on-surface-variant: var(--sesl-state-pressed-on-surface-variant-light);
+  --sesl-state-scrim-default: var(--sesl-state-scrim-default-light);
+  --sesl-state-scrim-help-overlay: var(--sesl-state-scrim-help-overlay-light);
+  --sesl-state-scrim-on-blur-small-screen: var(--sesl-state-scrim-on-blur-small-screen-light);
+  --sesl-state-scrim-on-blur-small-screen-variant: var(--sesl-state-scrim-on-blur-small-screen-variant-light);
+  --sesl-state-selected-on-background: var(--sesl-state-selected-on-background-light);
+  --sesl-state-selected-on-surface: var(--sesl-state-selected-on-surface-light);
+  --sesl-state-selected-on-surface-variant: var(--sesl-state-selected-on-surface-variant-light);
+  --sesl-sys-background: var(--sesl-sys-background-light);
+  --sesl-sys-background-variant: var(--sesl-sys-background-variant-light);
+  --sesl-sys-green-bright: var(--sesl-sys-green-bright-light);
+  --sesl-sys-green: var(--sesl-sys-green-light);
+  --sesl-sys-on-surface-container-fixed: var(--sesl-sys-on-surface-container-fixed-light);
+  --sesl-sys-on-surface-container-fixed-variant: var(--sesl-sys-on-surface-container-fixed-variant-light);
+  --sesl-sys-on-surface-container-high: var(--sesl-sys-on-surface-container-high-light);
+  --sesl-sys-on-surface-container-highest: var(--sesl-sys-on-surface-container-highest-light);
+  --sesl-sys-on-surface-container: var(--sesl-sys-on-surface-container-light);
+  --sesl-sys-on-surface-container-low: var(--sesl-sys-on-surface-container-low-light);
+  --sesl-sys-on-surface-container-lowest: var(--sesl-sys-on-surface-container-lowest-light);
+  --sesl-sys-orange-bright: var(--sesl-sys-orange-bright-light);
+  --sesl-sys-orange: var(--sesl-sys-orange-light);
+  --sesl-sys-outline-high: var(--sesl-sys-outline-high-light);
+  --sesl-sys-outline-highest: var(--sesl-sys-outline-highest-light);
+  --sesl-sys-outline: var(--sesl-sys-outline-light);
+  --sesl-sys-outline-low: var(--sesl-sys-outline-low-light);
+  --sesl-sys-primary-bright: var(--sesl-sys-primary-bright-light);
+  --sesl-sys-primary-high: var(--sesl-sys-primary-high-light);
+  --sesl-sys-primary: var(--sesl-sys-primary-light);
+  --sesl-sys-red-bright: var(--sesl-sys-red-bright-light);
+  --sesl-sys-red: var(--sesl-sys-red-light);
+  --sesl-sys-surface-bright: var(--sesl-sys-surface-bright-light);
+  --sesl-sys-surface-brightest: var(--sesl-sys-surface-brightest-light);
+  --sesl-sys-surface-container-fixed: var(--sesl-sys-surface-container-fixed-light);
+  --sesl-sys-surface-container-fixed-variant: var(--sesl-sys-surface-container-fixed-variant-light);
+  --sesl-sys-surface-container-high: var(--sesl-sys-surface-container-high-light);
+  --sesl-sys-surface-container-higher: var(--sesl-sys-surface-container-higher-light);
+  --sesl-sys-surface-container-highest: var(--sesl-sys-surface-container-highest-light);
+  --sesl-sys-surface-container: var(--sesl-sys-surface-container-light);
+  --sesl-sys-surface-container-low: var(--sesl-sys-surface-container-low-light);
+  --sesl-sys-surface-container-lowest: var(--sesl-sys-surface-container-lowest-light);
+  --sesl-sys-surface-fixed: var(--sesl-sys-surface-fixed-light);
+  --sesl-sys-surface-fixed-variant: var(--sesl-sys-surface-fixed-variant-light);
+  --sesl-sys-surface: var(--sesl-sys-surface-light);
+  --sesl-sys-surface-variant: var(--sesl-sys-surface-variant-light);
+  --sesl-sys-tone-on-tone-high: var(--sesl-sys-tone-on-tone-high-light);
+  --sesl-sys-tone-on-tone: var(--sesl-sys-tone-on-tone-light);
+  --sesl-text1: var(--sesl-text1-light);
+  --sesl-text2: var(--sesl-text2-light);
+  --sesl-text3: var(--sesl-text3-light);
+  --sesl-text4: var(--sesl-text4-light);
+  --sesl-text5: var(--sesl-text5-light);
+  --sesl-text6: var(--sesl-text6-light);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sesl-state-pressed-on-color: var(--sesl-state-pressed-on-color-dark);
+    --sesl-state-pressed-on-surface: var(--sesl-state-pressed-on-surface-dark);
+    --sesl-state-pressed-on-surface-variant: var(--sesl-state-pressed-on-surface-variant-dark);
+    --sesl-state-scrim-default: var(--sesl-state-scrim-default-dark);
+    --sesl-state-scrim-help-overlay: var(--sesl-state-scrim-help-overlay-dark);
+    --sesl-state-scrim-on-blur-small-screen: var(--sesl-state-scrim-on-blur-small-screen-dark);
+    --sesl-state-scrim-on-blur-small-screen-variant: var(--sesl-state-scrim-on-blur-small-screen-variant-dark);
+    --sesl-state-selected-on-background: var(--sesl-state-selected-on-background-dark);
+    --sesl-state-selected-on-surface: var(--sesl-state-selected-on-surface-dark);
+    --sesl-state-selected-on-surface-variant: var(--sesl-state-selected-on-surface-variant-dark);
+    --sesl-sys-background: var(--sesl-sys-background-dark);
+    --sesl-sys-background-variant: var(--sesl-sys-background-variant-dark);
+    --sesl-sys-green-bright: var(--sesl-sys-green-bright-dark);
+    --sesl-sys-green: var(--sesl-sys-green-dark);
+    --sesl-sys-on-surface-container-fixed: var(--sesl-sys-on-surface-container-fixed-dark);
+    --sesl-sys-on-surface-container-fixed-variant: var(--sesl-sys-on-surface-container-fixed-variant-dark);
+    --sesl-sys-on-surface-container-high: var(--sesl-sys-on-surface-container-high-dark);
+    --sesl-sys-on-surface-container-highest: var(--sesl-sys-on-surface-container-highest-dark);
+    --sesl-sys-on-surface-container: var(--sesl-sys-on-surface-container-dark);
+    --sesl-sys-on-surface-container-low: var(--sesl-sys-on-surface-container-low-dark);
+    --sesl-sys-on-surface-container-lowest: var(--sesl-sys-on-surface-container-lowest-dark);
+    --sesl-sys-orange-bright: var(--sesl-sys-orange-bright-dark);
+    --sesl-sys-orange: var(--sesl-sys-orange-dark);
+    --sesl-sys-outline-high: var(--sesl-sys-outline-high-dark);
+    --sesl-sys-outline-highest: var(--sesl-sys-outline-highest-dark);
+    --sesl-sys-outline: var(--sesl-sys-outline-dark);
+    --sesl-sys-outline-low: var(--sesl-sys-outline-low-dark);
+    --sesl-sys-primary-bright: var(--sesl-sys-primary-bright-dark);
+    --sesl-sys-primary-high: var(--sesl-sys-primary-high-dark);
+    --sesl-sys-primary: var(--sesl-sys-primary-dark);
+    --sesl-sys-red-bright: var(--sesl-sys-red-bright-dark);
+    --sesl-sys-red: var(--sesl-sys-red-dark);
+    --sesl-sys-surface-bright: var(--sesl-sys-surface-bright-dark);
+    --sesl-sys-surface-brightest: var(--sesl-sys-surface-brightest-dark);
+    --sesl-sys-surface-container-fixed: var(--sesl-sys-surface-container-fixed-dark);
+    --sesl-sys-surface-container-fixed-variant: var(--sesl-sys-surface-container-fixed-variant-dark);
+    --sesl-sys-surface-container-high: var(--sesl-sys-surface-container-high-dark);
+    --sesl-sys-surface-container-higher: var(--sesl-sys-surface-container-higher-dark);
+    --sesl-sys-surface-container-highest: var(--sesl-sys-surface-container-highest-dark);
+    --sesl-sys-surface-container: var(--sesl-sys-surface-container-dark);
+    --sesl-sys-surface-container-low: var(--sesl-sys-surface-container-low-dark);
+    --sesl-sys-surface-container-lowest: var(--sesl-sys-surface-container-lowest-dark);
+    --sesl-sys-surface-fixed: var(--sesl-sys-surface-fixed-dark);
+    --sesl-sys-surface-fixed-variant: var(--sesl-sys-surface-fixed-variant-dark);
+    --sesl-sys-surface: var(--sesl-sys-surface-dark);
+    --sesl-sys-surface-variant: var(--sesl-sys-surface-variant-dark);
+    --sesl-sys-tone-on-tone-high: var(--sesl-sys-tone-on-tone-high-dark);
+    --sesl-sys-tone-on-tone: var(--sesl-sys-tone-on-tone-dark);
+    --sesl-text1: var(--sesl-text1-dark);
+    --sesl-text2: var(--sesl-text2-dark);
+    --sesl-text3: var(--sesl-text3-dark);
+    --sesl-text4: var(--sesl-text4-dark);
+    --sesl-text5: var(--sesl-text5-dark);
+    --sesl-text6: var(--sesl-text6-dark);
+  }
+}
+html[data-theme="dark"] {
+  --sesl-state-pressed-on-color: var(--sesl-state-pressed-on-color-dark);
+  --sesl-state-pressed-on-surface: var(--sesl-state-pressed-on-surface-dark);
+  --sesl-state-pressed-on-surface-variant: var(--sesl-state-pressed-on-surface-variant-dark);
+  --sesl-state-scrim-default: var(--sesl-state-scrim-default-dark);
+  --sesl-state-scrim-help-overlay: var(--sesl-state-scrim-help-overlay-dark);
+  --sesl-state-scrim-on-blur-small-screen: var(--sesl-state-scrim-on-blur-small-screen-dark);
+  --sesl-state-scrim-on-blur-small-screen-variant: var(--sesl-state-scrim-on-blur-small-screen-variant-dark);
+  --sesl-state-selected-on-background: var(--sesl-state-selected-on-background-dark);
+  --sesl-state-selected-on-surface: var(--sesl-state-selected-on-surface-dark);
+  --sesl-state-selected-on-surface-variant: var(--sesl-state-selected-on-surface-variant-dark);
+  --sesl-sys-background: var(--sesl-sys-background-dark);
+  --sesl-sys-background-variant: var(--sesl-sys-background-variant-dark);
+  --sesl-sys-green-bright: var(--sesl-sys-green-bright-dark);
+  --sesl-sys-green: var(--sesl-sys-green-dark);
+  --sesl-sys-on-surface-container-fixed: var(--sesl-sys-on-surface-container-fixed-dark);
+  --sesl-sys-on-surface-container-fixed-variant: var(--sesl-sys-on-surface-container-fixed-variant-dark);
+  --sesl-sys-on-surface-container-high: var(--sesl-sys-on-surface-container-high-dark);
+  --sesl-sys-on-surface-container-highest: var(--sesl-sys-on-surface-container-highest-dark);
+  --sesl-sys-on-surface-container: var(--sesl-sys-on-surface-container-dark);
+  --sesl-sys-on-surface-container-low: var(--sesl-sys-on-surface-container-low-dark);
+  --sesl-sys-on-surface-container-lowest: var(--sesl-sys-on-surface-container-lowest-dark);
+  --sesl-sys-orange-bright: var(--sesl-sys-orange-bright-dark);
+  --sesl-sys-orange: var(--sesl-sys-orange-dark);
+  --sesl-sys-outline-high: var(--sesl-sys-outline-high-dark);
+  --sesl-sys-outline-highest: var(--sesl-sys-outline-highest-dark);
+  --sesl-sys-outline: var(--sesl-sys-outline-dark);
+  --sesl-sys-outline-low: var(--sesl-sys-outline-low-dark);
+  --sesl-sys-primary-bright: var(--sesl-sys-primary-bright-dark);
+  --sesl-sys-primary-high: var(--sesl-sys-primary-high-dark);
+  --sesl-sys-primary: var(--sesl-sys-primary-dark);
+  --sesl-sys-red-bright: var(--sesl-sys-red-bright-dark);
+  --sesl-sys-red: var(--sesl-sys-red-dark);
+  --sesl-sys-surface-bright: var(--sesl-sys-surface-bright-dark);
+  --sesl-sys-surface-brightest: var(--sesl-sys-surface-brightest-dark);
+  --sesl-sys-surface-container-fixed: var(--sesl-sys-surface-container-fixed-dark);
+  --sesl-sys-surface-container-fixed-variant: var(--sesl-sys-surface-container-fixed-variant-dark);
+  --sesl-sys-surface-container-high: var(--sesl-sys-surface-container-high-dark);
+  --sesl-sys-surface-container-higher: var(--sesl-sys-surface-container-higher-dark);
+  --sesl-sys-surface-container-highest: var(--sesl-sys-surface-container-highest-dark);
+  --sesl-sys-surface-container: var(--sesl-sys-surface-container-dark);
+  --sesl-sys-surface-container-low: var(--sesl-sys-surface-container-low-dark);
+  --sesl-sys-surface-container-lowest: var(--sesl-sys-surface-container-lowest-dark);
+  --sesl-sys-surface-fixed: var(--sesl-sys-surface-fixed-dark);
+  --sesl-sys-surface-fixed-variant: var(--sesl-sys-surface-fixed-variant-dark);
+  --sesl-sys-surface: var(--sesl-sys-surface-dark);
+  --sesl-sys-surface-variant: var(--sesl-sys-surface-variant-dark);
+  --sesl-sys-tone-on-tone-high: var(--sesl-sys-tone-on-tone-high-dark);
+  --sesl-sys-tone-on-tone: var(--sesl-sys-tone-on-tone-dark);
+  --sesl-text1: var(--sesl-text1-dark);
+  --sesl-text2: var(--sesl-text2-dark);
+  --sesl-text3: var(--sesl-text3-dark);
+  --sesl-text4: var(--sesl-text4-dark);
+  --sesl-text5: var(--sesl-text5-dark);
+  --sesl-text6: var(--sesl-text6-dark);
+}
+:root, html[data-theme] {
+  --sesl-sys-primary: var(--accent);
+  --sesl-sys-primary-high: var(--accent-control);
+  --sesl-sys-primary-bright: var(--accent-link);
+  --sesl-page-background: var(--background);
+  --sesl-content-surface: var(--container-background);
+}
+
+/* SESL9 basic_token_sys dimensions and motion resources, Voice Recorder 21.5.95.41.
+ * dp maps to CSS px. Android elevation has no direct CSS equivalent, so each
+ * level is an ambient + key shadow pair tuned to the same visual weight. */
+:root {
+  --sesl-radius-xs: 8px;
+  --sesl-radius-sm: 12px;
+  --sesl-radius-md: 18px; /* sesl_button_corner_radius */
+  --sesl-radius-lg: 22px; /* hover popup, toast, floating pane menu */
+  --sesl-radius-xl: 26px; /* rounded list groups, menus, dialogs, search plate */
+  --sesl-radius-full: 999px; /* sesl_figma_floating_component_background_radius */
+
+  --sesl-space-xs-10: 2px;
+  --sesl-space-xs-20: 4px;
+  --sesl-space-xs-30: 6px;
+  --sesl-space-xs-40: 8px;
+  --sesl-space-sm-50: 10px;
+  --sesl-space-sm-60: 12px;
+  --sesl-space-sm-70: 14px;
+  --sesl-space-sm-80: 16px;
+  --sesl-space-sm-90: 18px;
+  --sesl-space-md-100: 20px;
+  --sesl-space-md-200: 24px; /* sesl_horizontal_padding, dialog padding */
+  --sesl-space-md-300: 28px;
+  --sesl-space-md-400: 32px;
+  --sesl-space-lg-500: 40px;
+  --sesl-space-lg-600: 48px;
+  --sesl-space-lg-700: 56px;
+  --sesl-space-lg-800: 64px;
+
+  --sesl-border-sm: .5px;
+  --sesl-border-md: 1px;
+  --sesl-border-lg: 2px;
+
+  --sesl-elevation-sm: 0 1px 2px rgb(0 0 0 / 8%), 0 1px 4px rgb(0 0 0 / 6%);
+  --sesl-elevation-md: 0 2px 4px rgb(0 0 0 / 8%), 0 4px 12px rgb(0 0 0 / 10%);
+  --sesl-elevation-lg: 0 3px 6px rgb(0 0 0 / 10%), 0 8px 24px rgb(0 0 0 / 14%);
+  --sesl-elevation-xl: 0 6px 12px rgb(0 0 0 / 12%), 0 16px 48px rgb(0 0 0 / 18%);
+
+  --sesl-disabled-alpha: .4; /* sesl_disabled_color_alpha */
+  --sesl-rim-color: rgb(255 255 255 / 70%);
+
+  /* Interpolators */
+  --sesl-ease-standard: cubic-bezier(.22, .25, 0, 1); /* sesl_interpolator_22_25_0_1, menu popup, chip, recoil release */
+  --sesl-ease-open: cubic-bezier(.22, .5, 0, 1); /* interpolator_022_05_0_1, fragment open */
+  --sesl-ease-sine-out-80: cubic-bezier(.17, .17, .2, 1); /* dialog enter/exit translate */
+  --sesl-ease-sine-in-out-33: cubic-bezier(.33, 0, .67, 1); /* menu popup exit */
+  --sesl-ease-sine-in-out-80: cubic-bezier(.33, 0, .2, 1);
+  --sesl-ease-exit: cubic-bezier(.4, 0, 1, 1); /* sesl_dialog_exit_interpolator, list popup */
+  --sesl-ease-linear: linear; /* sesl_recoil_pressed, alpha fades */
+
+  /* Durations */
+  --sesl-duration-recoil-press: 100ms;
+  --sesl-duration-recoil-release: 350ms;
+  --sesl-duration-short: 150ms; /* sesl_config_activityShortDur, tooltip, fade */
+  --sesl-duration-default: 220ms; /* sesl_config_activityDefaultDur */
+  --sesl-duration-menu-enter: 350ms;
+  --sesl-duration-menu-fade: 200ms;
+  --sesl-duration-menu-exit: 200ms;
+  --sesl-duration-dialog-move: 300ms;
+  --sesl-duration-dialog-fade-in: 150ms;
+  --sesl-duration-dialog-fade-out: 100ms;
+  --sesl-duration-fragment-open: 450ms;
+  --sesl-duration-fragment-close: 400ms;
+  --sesl-duration-chip: 450ms;
+
+  /* Recoil scales from sesl_recoil_*_selector */
+  --sesl-recoil-button: .96;
+  --sesl-recoil-card: .98;
+  --sesl-recoil-list: .99;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sesl-rim-color: rgb(255 255 255 / 10%); } }
+html[data-theme="dark"] { --sesl-rim-color: rgb(255 255 255 / 10%); }
+
+/* SemBlurInfo CurveParameter presets (r, s, level, xmin, xmax, ymin, ymax), e.g.
+ * component MD light (240, .4, 20, 15, 235, 173.1, 249.6). Native rendering maps
+ * luminance through a six-point curve then applies max-channel saturation of
+ * 1 + 4s²; CSS approximates the curve by its endpoint secant (contrast then
+ * brightness) and the saturation with saturate(). Radius uses a provisional
+ * 1/6 px scale pending calibration. */
+:root {
+  --sesl-blur-radius-unit: .1666667px;
+  --sesl-blur-radius-md: calc(240 * var(--sesl-blur-radius-unit));
+  --sesl-blur-radius-lg: calc(270 * var(--sesl-blur-radius-unit));
+  --sesl-blur-radius-xl: calc(300 * var(--sesl-blur-radius-unit));
+
+  --sesl-blur-component-md-light: contrast(.208912) brightness(1.664465) saturate(1.64) blur(var(--sesl-blur-radius-md));
+  --sesl-blur-component-md-dark: contrast(.586604) brightness(.59194) saturate(1.64) blur(var(--sesl-blur-radius-md));
+  --sesl-blur-component-lg-light: contrast(.116482) brightness(1.79115) saturate(1.49) blur(var(--sesl-blur-radius-lg));
+  --sesl-blur-component-lg-dark: contrast(.459518) brightness(.519508) saturate(1.49) blur(var(--sesl-blur-radius-lg));
+  /* ListPopupWindow handset branch: (300, .75, 25, 15, 235, 214.6, 252.8) / (300, .7, -15, 0, 235, 36.7, 87.7) */
+  --sesl-blur-popup-handset-light: contrast(.094555) brightness(1.836346) saturate(3.25) blur(var(--sesl-blur-radius-xl));
+  --sesl-blur-popup-handset-dark: contrast(.429861) brightness(.504864) saturate(2.96) blur(var(--sesl-blur-radius-xl));
+
+  --sesl-blur-component-md: var(--sesl-blur-component-md-light);
+  --sesl-blur-component-lg: var(--sesl-blur-component-lg-light);
+  --sesl-blur-popup-handset: var(--sesl-blur-popup-handset-light);
+
+  /* Surface assignments. Components that pass ThemeResourceColor(0, 0) get no tint. */
+  --sesl-blur-popup: var(--sesl-blur-popup-handset);
+  --sesl-blur-popup-tint: transparent;
+  --sesl-blur-dialog: var(--sesl-blur-component-lg);
+  --sesl-blur-dialog-tint: rgb(0 0 0 / 5%); /* sesl_dialog_blur_background_color */
+  --sesl-blur-toolbar: var(--sesl-blur-component-md);
+  --sesl-blur-search: var(--sesl-blur-component-md);
+  --sesl-blur-navigation: var(--sesl-blur-component-md);
+  --sesl-blur-component-tint: transparent;
+
+  /* sesl_figma_non_blur_bg_alpha_* */
+  --sesl-non-blur-alpha-md: 96%;
+  --sesl-non-blur-alpha-lg: 98%;
+  --sesl-non-blur-alpha: var(--sesl-non-blur-alpha-md);
+
+  /* sesl_focus_stroke_*: 3dp, primary_40 light / primary_50 dark */
+  --sesl-focus-stroke-width: 3px;
+  --sesl-focus-stroke-color: #598fff;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sesl-blur-component-md: var(--sesl-blur-component-md-dark);
+    --sesl-blur-component-lg: var(--sesl-blur-component-lg-dark);
+    --sesl-blur-popup-handset: var(--sesl-blur-popup-handset-dark);
+    --sesl-focus-stroke-color: #387aff;
+  }
+}
+html[data-theme="dark"] {
+  --sesl-blur-component-md: var(--sesl-blur-component-md-dark);
+  --sesl-blur-component-lg: var(--sesl-blur-component-lg-dark);
+  --sesl-blur-popup-handset: var(--sesl-blur-popup-handset-dark);
+  --sesl-focus-stroke-color: #387aff;
+}
+
+/* List geometry (sesl_list_* at w251dp; sesl_preference_*). */
+:root {
+  --sesl-list-padding-start: 18px; /* sesl_list_item_padding_horizontal */
+  --sesl-list-padding-end: 8px; /* sesl_list_item_padding_end */
+  --sesl-list-widget-padding-start: 6px;
+  --sesl-list-widget-padding-end: 14px;
+  --sesl-list-icon-size: 34px; /* sesl_preference_item_icon_size */
+  --sesl-list-icon-frame: 48px; /* max(44dp frame, 34 + 14dp image end padding) */
+  --sesl-list-divider-inset: 16px; /* sesl_list_divider_inset */
+  --sesl-list-row-min-height: 52px; /* sesl_list_preferred_item_height_small */
+  --sesl-list-ripple: var(--sesl-state-pressed-on-surface-light); /* sesl_list_ripple_color */
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sesl-list-ripple: var(--sesl-state-pressed-on-color-dark); } }
+html[data-theme="dark"] { --sesl-list-ripple: var(--sesl-state-pressed-on-color-dark); }

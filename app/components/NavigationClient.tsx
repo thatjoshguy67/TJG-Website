@@ -16,8 +16,10 @@ import type {
 } from 'react';
 import { useBlogEnabled } from './BlogFlagProvider';
 import { HomeIcon, ShopIcon, BlogIcon, ContactIcon } from './NavIcons';
+import MobileSearchFab from './MobileSearchFab';
+import { routeHasSearchFab, useSearchFab } from '../../lib/searchFab';
 import { Drawer, Settings } from '@thatjoshguy/oneui-icons';
-import { useTheme } from './ThemeProvider';
+import { useSesl, useTheme } from './ThemeProvider';
 
 const LazySmoothCorners = lazy(() => import('@lisse/react').then((module) => ({
   default: module.SmoothCorners,
@@ -78,6 +80,7 @@ function MobileNavTab({
       href={href}
       prefetch={false}
       className={`mobile-nav-tab${isSelected ? ' mobile-nav-tab--active' : ''}`}
+      aria-current={isSelected ? 'page' : undefined}
       onClick={onClick}
       onFocus={onNavigateIntent}
       onMouseEnter={onNavigateIntent}
@@ -116,6 +119,7 @@ function DesktopNavButton({
       href={href}
       prefetch={false}
       className={`${isSelected ? 'nav-icon-container-selected' : 'nav-icon-container'}${indicatorManaged ? ' desktop-nav-core-tab' : ''}`}
+      aria-current={isSelected ? 'page' : undefined}
       data-hover-suppressed={suppressHover || undefined}
       onClick={onClick}
       onFocus={onNavigateIntent}
@@ -204,6 +208,10 @@ export default function NavigationClient({
   // Use Vercel Flags value from context (layout), fall back to static config
   const defaultEnabled = serverBlogEnabled ?? true;
   
+  const { open: searchFabOpen, closing: searchFabClosing, suppressed: searchFabSuppressed } = useSearchFab();
+  const sesl = useSesl();
+  const searchFabRoute = sesl && routeHasSearchFab(pathname);
+  const searchFabAvailable = searchFabRoute && !searchFabSuppressed;
   const [collapsed, setCollapsed] = useState(true);
   const [collapsePreferenceReady, setCollapsePreferenceReady] = useState(false);
   const [expandedSidebarWidth, setExpandedSidebarWidth] = useState<number | null>(() => {
@@ -1131,14 +1139,14 @@ export default function NavigationClient({
         </>
       )}
 
-      {!shouldHideMobileNav && (
-        <nav className="mobile-nav-bar">
-          <div
+      {(!shouldHideMobileNav || searchFabRoute) && (
+        <nav className="mobile-nav-bar" data-search-fab={searchFabAvailable ? (searchFabOpen && !searchFabClosing ? 'open' : '') : undefined}
+          data-fab-only={shouldHideMobileNav || undefined} aria-label={shouldHideMobileNav ? 'Search' : undefined}>
+          {!shouldHideMobileNav && <div
             ref={mobileNavRailRef}
             className="mobile-nav-tabs"
             data-item-count={mobileNavCount}
             data-indicator-ready={mobileIndicatorLayout.width > 0 ? '' : undefined}
-            style={{ backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)' }}
           >
             <div
               className={`mobile-nav-indicator${displayedMobileNavIndex < 0 ? ' mobile-nav-indicator--hidden' : ''}${mobileIndicatorState.instant || !mobileIndicatorState.hasMounted ? ' mobile-nav-indicator--instant' : ' mobile-nav-indicator--animate'}`}
@@ -1169,7 +1177,8 @@ export default function NavigationClient({
                 </MobileNavTab>
               );
             })}
-          </div>
+          </div>}
+          <MobileSearchFab />
         </nav>
       )}
     </NavCollapseContext.Provider>

@@ -135,3 +135,19 @@ export const fmpSeparatedViewEnabled = flag({
     { value: false, label: 'Disabled' },
   ],
 });
+
+/**
+ * SESL redesign feature flag - switches the shared rows, controls, menus, dialogs,
+ * typography and motion to the SESL9 implementation. Enabled for Development and
+ * Preview in the Vercel Dashboard; Production keeps the existing styling.
+ */
+export const seslRedesignEnabled = flag({
+  key: 'sesl-redesign-enabled',
+  adapter: vercelAdapter(),
+  defaultValue: false,
+  description: 'Use the SESL9 component, typography and motion redesign',
+  options: [
+    { value: true, label: 'Enabled' },
+    { value: false, label: 'Disabled' },
+  ],
+});

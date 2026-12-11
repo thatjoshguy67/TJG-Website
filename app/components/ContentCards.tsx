@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { bypassShopImageOptimization } from '../../lib/shopImages';
 import Link from 'next/link';
+import { OPEN_TRANSITION } from './ui/transitionTypes';
 import type { ComponentProps } from 'react';
 import { Download } from '@thatjoshguy/oneui-icons';
 import { stripHtmlAndDecode } from '../../lib/portableText';
@@ -82,7 +83,7 @@ export function ShopContentCard({ product }: { product: GumroadProduct }) {
 export function BlogContentCard({ post, categories = [], preload = false }: { post: BlogSummary; categories?: string[]; preload?: boolean }) {
   const featuredImageUrl = post.featuredImageUrl;
   return (
-    <Link href={`/blog/${post.slug}`} className="list blog-index-card">
+    <Link href={`/blog/${post.slug}`} prefetch transitionTypes={OPEN_TRANSITION} className="list blog-index-card">
       <div className={`blog-card-container${featuredImageUrl ? ' blog-card-container--image' : ' blog-card-container--fallback'}`}>
         {featuredImageUrl && (
           <div className="blog-card-background" aria-hidden="true">
@@ -125,7 +126,7 @@ export function BlogContentCard({ post, categories = [], preload = false }: { po
 
 export function CarouselContentCard({ post, ...linkProps }: { post: RecentBlogPost } & Omit<ComponentProps<typeof Link>, 'href' | 'children'>) {
   return (
-    <Link {...linkProps} href={`/blog/${post.slug}`} className={`design-project-card${linkProps.className ? ` ${linkProps.className}` : ''}`}>
+    <Link prefetch {...linkProps} href={`/blog/${post.slug}`} transitionTypes={OPEN_TRANSITION} className={`design-project-card${linkProps.className ? ` ${linkProps.className}` : ''}`}>
       <div className="design-project-thumbnail">
         {post.thumbnail && (
           <Image

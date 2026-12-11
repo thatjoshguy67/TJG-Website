@@ -14,6 +14,7 @@ import { portableTextToPlainText, stripHtmlAndDecode } from "../../../../lib/por
 import TopAppBar from "../../../components/TopAppBar";
 import PostSearchBar from "../../PostSearchBar";
 import PostActions from "../../PostActions";
+import PageTransition from '../../../components/ui/PageTransition';
 
 export const revalidate = 300;
 
@@ -40,6 +41,7 @@ export default async function SectionPage(props: PageProps) {
   if (!content) notFound();
 
   return (
+    <PageTransition>
     <div className="page">
       <div className="page-body">
         <div className="main-content">
@@ -54,6 +56,7 @@ export default async function SectionPage(props: PageProps) {
       </div>
       <LightboxClient />
     </div>
+    </PageTransition>
   );
 }
 

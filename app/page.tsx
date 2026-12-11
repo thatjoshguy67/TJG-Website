@@ -14,6 +14,7 @@ import HomeClient from "./components/HomeClient";
 import HomeHero from "./components/HomeHero";
 import TopAppBar from "./components/TopAppBar";
 import { Suspense } from "react";
+import PageTransition from './components/ui/PageTransition';
 
 // Ensure flags are evaluated per-request (needed for toolbar overrides)
 export const dynamic = "force-dynamic";
@@ -25,6 +26,7 @@ export default async function Home() {
     : site.environment === "preview" ? "Beta" : null;
 
   return (
+    <PageTransition>
     <div className="page home-page">
       <div className="page-body">
         <div className="main-content">
@@ -36,6 +38,7 @@ export default async function Home() {
         </div>
       </div>
     </div>
+    </PageTransition>
   );
 }
 

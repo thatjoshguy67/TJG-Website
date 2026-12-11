@@ -4,6 +4,7 @@ import { localPreferences } from '../../lib/browserStorage';
 import React, { Suspense, createContext, lazy, useContext, useEffect, useState } from 'react';
 import { supportsLisseSmoothCorners } from '../utils/cornerSmoothingSupport';
 
+import PressFeedback from './ui/PressFeedback';
 const LazyCornerSmoothingManager = lazy(
   () => import('./CornerSmoothingManager').then((module) => ({
     default: module.CornerSmoothingManager,
@@ -67,6 +68,7 @@ interface ThemeContextType {
   cornerSmoothingSupported: boolean;
   cornerSmoothingAvailable: boolean;
   fmpSeparatedViewAvailable: boolean;
+  seslRedesign: boolean;
   hydrated: boolean;
 }
 
@@ -82,6 +84,7 @@ const ThemeContext = createContext<ThemeContextType>({
   cornerSmoothingSupported: false,
   cornerSmoothingAvailable: false,
   fmpSeparatedViewAvailable: false,
+  seslRedesign: false,
   hydrated: false,
 });
 
@@ -123,9 +126,10 @@ interface ThemeProviderProps {
   children: React.ReactNode;
   cornerSmoothingAvailable?: boolean;
   fmpSeparatedViewAvailable?: boolean;
+  seslRedesign?: boolean;
 }
 
-export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpSeparatedViewAvailable = false }: ThemeProviderProps) {
+export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpSeparatedViewAvailable = false, seslRedesign = false }: ThemeProviderProps) {
   // Keep the server render and the first client render identical. Stored
   // preferences are applied after hydration; the head script handles the
   // pre-hydration visual theme without changing React's element tree.
@@ -249,8 +253,9 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, accentColor, setAccentColor, blurEnabled, setBlurEnabled, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable, fmpSeparatedViewAvailable, hydrated }}>
+    <ThemeContext.Provider value={{ theme, setTheme, accentColor, setAccentColor, blurEnabled, setBlurEnabled, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable, fmpSeparatedViewAvailable, seslRedesign, hydrated }}>
       {children}
+      {seslRedesign && <PressFeedback />}
       {hydrated && cornerSmoothingAvailable && cornerSmoothing
         ? (
           <Suspense fallback={null}>
@@ -261,6 +266,9 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
     </ThemeContext.Provider>
   );
 }
+
+/** Whether the SESL redesign flag is on for this request. */
+export const useSesl = () => useTheme().seslRedesign;
 
 export const useTheme = () => {
   const context = useContext(ThemeContext);

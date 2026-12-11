@@ -1,13 +1,19 @@
 'use client';
 
-import ShortcutPopover from '../components/ShortcutPopover';
 import SearchShortcutChip from '../components/SearchShortcutChip';
 
 import { rankPostSections, searchWords } from '../../lib/postSearch';
 import { isKeyboardInput } from '../../lib/keyboard';
 import { useReadingPreferences } from './useReadingPreferences';
+import { useSesl } from '../components/ThemeProvider';
+import { searchFab, useSearchFab } from '../../lib/searchFab';
 
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+
+const MOBILE_QUERY = '(max-width: 699px)';
+const subscribeMobile = (onChange: () => void) => { const query = window.matchMedia(MOBILE_QUERY); query.addEventListener('change', onChange); return () => query.removeEventListener('change', onChange); };
+/** Matches the plate's width spring, so the nav FAB takes over once the plate is FAB-sized again. */
+const FAB_HANDOFF_MS = 450;
 
 // Include the fading edge of the toolbar blur, not just the buttons.
 function headingJumpOffset() {
@@ -30,25 +36,17 @@ function postHeadings() {
   return sections.length ? sections : visible.filter(el => el.tagName === 'H2');
 }
 
-function nextPostHeading() {
-  return postHeadings().find(el => el.getBoundingClientRect().top > headingJumpOffset() + 12) ?? null;
-}
-
-interface HeadingInfo {
-  target: HTMLElement;
-  text: string;
-}
-
 export default function PostSearchBar({ enabledByDefault = true }: { enabledByDefault?: boolean }) {
+  const sesl = useSesl();
   const { hasSavedPreferences } = useReadingPreferences();
-  const [nextHeading, setNextHeading] = useState<HeadingInfo | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [matchCount, setMatchCount] = useState(0);
+  const [matchIndex, setMatchIndex] = useState(0);
+  const rangesRef = useRef<Range[]>([]);
   const [results, setResults] = useState<{ title: string; excerpt: string; target: HTMLElement }[]>([]);
   const [activeResult, setActiveResult] = useState(0);
   const [resultsQuery, setResultsQuery] = useState('');
   const positionerRef = useRef<HTMLDivElement>(null);
-  const jumpLabelRef = useRef<HTMLSpanElement>(null);
   const cancelJump = useRef<(() => void) | null>(null);
   useEffect(() => () => cancelJump.current?.(), []);
 
@@ -187,49 +185,24 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
     };
   }, [mobileOpen]);
 
-  useEffect(() => {
-    const scope = document.querySelector('.main-content') ?? document.body;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const target = nextPostHeading();
-      const text = target?.textContent?.trim() || '';
-      setNextHeading(current => current?.target === target && current?.text === text
-        ? current : target ? { target, text } : null);
-    };
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
-    // View changes, streamed content, and media loading can change the next section
-    // without a scroll. Keep the label in sync instead of relying on a mount timer.
-    const mutations = new MutationObserver(schedule);
-    mutations.observe(scope, { childList: true, subtree: true, characterData: true });
-    const resize = new ResizeObserver(schedule);
-    resize.observe(scope);
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('resize', schedule);
-    schedule();
-    return () => {
-      cancelAnimationFrame(frame);
-      mutations.disconnect();
-      resize.disconnect();
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-    };
-  }, []);
 
   useEffect(() => {
     if (!CSS.highlights) return;
     const style = document.createElement('style');
-    style.textContent = '::highlight(post-search) { color: #111; background-color: #ffe066; }';
+    // SESL find marks matches white on blue at 60% (search_stt highlight roles).
+    style.textContent = sesl
+      ? '::highlight(post-search) { color: #fcfcff; background-color: #387aff99; } ::highlight(post-search-active) { color: #fcfcff; background-color: #387aff; }'
+      : '::highlight(post-search) { color: #111; background-color: #ffe066; }';
     document.head.append(style);
     return () => style.remove();
-  }, []);
+  }, [sesl]);
 
   // CSS ranges leave React-owned text nodes intact, including during rerenders.
   useEffect(() => {
     const timer = setTimeout(() => {
       CSS.highlights?.delete('post-search');
       const query = searchQuery.trim().toLocaleLowerCase();
-      if (!query) { setMatchCount(0); setResults([]); setResultsQuery(searchQuery); return; }
+      if (!query) { rangesRef.current = []; setMatchCount(0); setMatchIndex(0); setResults([]); setResultsQuery(searchQuery); return; }
       const sections: { title: string; text: string; target: HTMLElement }[] = [];
       document.querySelectorAll<HTMLElement>('.body-text').forEach(root => {
         if (root.parentElement?.closest('.body-text') || !root.getClientRects().length) return;
@@ -270,27 +243,54 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
         }
       });
       if (typeof Highlight !== 'undefined' && CSS.highlights) CSS.highlights.set('post-search', new Highlight(...ranges));
+      rangesRef.current = ranges;
       setMatchCount(ranges.length);
+      setMatchIndex(0);
     }, 200);
     return () => { clearTimeout(timer); CSS.highlights?.delete('post-search'); };
   }, [searchQuery]);
 
-  const handleJump = () => {
-    setMobileOpen(false);
-    setMobileOpening(false);
-    if (document.activeElement instanceof HTMLElement && document.activeElement.closest('.post-search-field')) {
-      document.activeElement.blur();
-    }
-    setShortcutOpen(false);
-    // Resolve from the current DOM as well as keeping the visible label in sync.
-    const target = nextPostHeading();
-    scrollToHeading(target);
+  // SESL find: one active occurrence in solid blue; previous/next wrap around.
+  useEffect(() => {
+    const range = rangesRef.current[matchIndex];
+    if (!sesl || !matchCount || !range || typeof Highlight === 'undefined' || !CSS.highlights) return;
+    CSS.highlights.set('post-search-active', new Highlight(range));
+    return () => { CSS.highlights?.delete('post-search-active'); };
+  }, [sesl, matchCount, matchIndex]);
+  const stepMatch = (direction: 1 | -1) => {
+    const count = rangesRef.current.length;
+    if (count < 2) return;
+    const next = (matchIndex + direction + count) % count;
+    setMatchIndex(next);
+    const rect = rangesRef.current[next].getBoundingClientRect();
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: window.scrollY + rect.top - window.innerHeight / 3, behavior: reduce ? 'auto' : 'smooth' });
   };
 
-  const jumpLabel = nextHeading?.text ?? 'Back to top';
-  const isBackToTopMode = !nextHeading;
 
   const visible = enabledByDefault || hasSavedPreferences || shortcutOpen;
+
+  // On SESL mobile the nav's persistent search FAB is the entry point; this plate grows out of it.
+  const mobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia(MOBILE_QUERY).matches, () => false);
+  const fabMode = sesl && mobile;
+  const { open: fabOpen } = useSearchFab();
+  useEffect(() => {
+    if (!fabMode) return;
+    if (!visible) return searchFab.suppress();
+    // Focus inside the FAB tap: mobile keyboards only open from a user gesture, and the plate shows
+    // its editing state from the first frame instead of switching once it has finished growing.
+    return searchFab.register(() => { setMobileOpen(true); setMobileOpening(true); inputRef.current?.focus({ preventScroll: true }); });
+  }, [fabMode, visible]);
+  useEffect(() => {
+    if (fabMode && mobileOpen) searchFab.open();
+  }, [fabMode, mobileOpen]);
+  useEffect(() => {
+    if (!fabMode || mobileOpen || !fabOpen) return;
+    searchFab.startClosing();
+    const timer = setTimeout(() => searchFab.close(), FAB_HANDOFF_MS);
+    return () => clearTimeout(timer);
+  }, [fabMode, mobileOpen, fabOpen]);
+
   useLayoutEffect(() => {
     const anchor = anchorRef.current;
     const viewport = window.visualViewport;
@@ -316,27 +316,13 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
       window.removeEventListener('resize', schedule);
     };
   }, [visible]);
-  useLayoutEffect(() => {
-    const positioner = positionerRef.current;
-    const label = jumpLabelRef.current;
-    if (!positioner || !label) return;
-    // Animate a measured width: intrinsic/auto widths snap when the text changes.
-    // Measure an unconstrained copy, including fractional pixels and font changes.
-    // scrollWidth rounds to integers and can make even short labels ellipsize.
-    const measure = () => positioner.style.setProperty(
-      '--post-search-jump-width', `${Math.ceil(parseFloat(getComputedStyle(label).width)) + 68}px`
-    );
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(label);
-    return () => observer.disconnect();
-  }, [jumpLabel, visible]);
 
   if (!visible) return null;
 
   return (
     <>
-      <div ref={anchorRef} className="post-search-anchor" data-shortcut-open={shortcutOpen}>
+      <div ref={anchorRef} className="post-search-anchor" data-shortcut-open={shortcutOpen}
+        data-fab-handoff={fabMode ? (fabOpen ? 'open' : 'closed') : undefined}>
         <div ref={positionerRef} className="post-search-positioner">
           <div className="post-search-field" data-mobile-open={mobileOpen} data-mobile-opening={mobileOpening}>
             {resultsVisible && <div className="post-search-results">
@@ -376,7 +362,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
                 type="text"
                 className="post-search-input"
                 tabIndex={mobileOpening ? -1 : undefined}
-                placeholder="Search…"
+                placeholder={sesl ? 'What are you looking for?' : 'Search…'}
                 aria-label="Search in post"
                 aria-keyshortcuts="Meta+k Control+k"
                 title="Search in post"
@@ -406,7 +392,21 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
               <SearchShortcutChip focused={searchFocused} />
 
               {/* Match count */}
-              {searchFocused && searchQuery && matchCount > 0 && (
+              {sesl && searchQuery && matchCount > 0 ? (
+                <span className="post-search-find" role="group" aria-label="Matches">
+                  <span className="post-search-find-count" role="status">{matchIndex + 1} of {matchCount}</span>
+                  <span className="post-search-find-divider" aria-hidden="true" />
+                  {([-1, 1] as const).map(direction => (
+                    <button key={direction} type="button" className="post-search-find-step" disabled={matchCount < 2}
+                      aria-label={direction < 0 ? 'Previous match' : 'Next match'}
+                      onMouseDown={event => event.preventDefault()} onClick={() => stepMatch(direction)}>
+                      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style={{ rotate: direction < 0 ? '0deg' : '180deg' }}>
+                        <path d="M6.5 14.5 12 9l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                      </svg>
+                    </button>
+                  ))}
+                </span>
+              ) : searchFocused && searchQuery && matchCount > 0 && (
                 <span className="post-search-match-badge" title="Exact phrase matches">{matchCount}</span>
               )}
 
@@ -444,52 +444,6 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
             aria-expanded={mobileOpen || searchFocused}
             onClick={() => { setMobileOpen(true); setMobileOpening(true); }}
           />
-          <ShortcutPopover title={jumpLabel} content={<>
-              <span className="shortcut-popover-row"><span>Previous heading or top</span><kbd className="keyboard-shortcut-chip">[</kbd></span>
-              <span className="shortcut-popover-row"><span>Next heading or bottom</span><kbd className="keyboard-shortcut-chip">]</kbd></span>
-            </>}>
-            {(descriptionId) => <button
-              className="post-search-jump"
-              type="button"
-              onPointerDown={event => {
-                if (event.button !== 0) return;
-                // Keep the release/click on this button if its width changes mid-press.
-                event.currentTarget.setPointerCapture(event.pointerId);
-                if (event.currentTarget.closest('.post-search-positioner')?.querySelector('.post-search-field:focus-within')) event.preventDefault();
-              }}
-              onClick={handleJump}
-              aria-label={jumpLabel}
-              aria-describedby={descriptionId}
-            >
-              <span ref={jumpLabelRef} className="post-search-jump-measure" aria-hidden="true">{jumpLabel}</span>
-              {isBackToTopMode ? (
-                <svg
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 19V5M5 12l7-7 7 7" />
-                </svg>
-              ) : (
-                <svg
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M12 5v14M5 12l7 7 7-7" />
-                </svg>
-              )}
-              <span className="post-search-jump-text"><span key={jumpLabel} className="post-search-jump-label">{jumpLabel}</span></span>
-            </button>}
-            </ShortcutPopover>
         </div>
       </div>
     </>

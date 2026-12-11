@@ -3,8 +3,11 @@
 import { useState } from 'react';
 import ShortcutPopover from '../components/ShortcutPopover';
 import SearchShortcutChip from '../components/SearchShortcutChip';
-import ReadingLayoutMenu from '../settings/ReadingLayoutMenu';
+import { ReadingPreferenceRows } from '../blog/ReadingPreferenceControls';
 import PostActions from '../blog/PostActions';
+import { Button, Chip } from '../components/ui/Button';
+import { ChoiceRow, ItemGroup } from '../components/ui/Rows';
+import { READING_LAYOUT_CHOICES } from '../blog/readingPreferenceDefinitions';
 import { BlogContentCard, CarouselContentCard, ShopContentCard } from '../components/ContentCards';
 import type { BlogSummary } from '../../lib/blog';
 import './playground.css';
@@ -24,29 +27,25 @@ export function PopoverDemo() {
   return (
     <div className="playground-demo-actions playground-demo-centered">
       <ShortcutPopover title="Search" content={<span>Focus the search field with <SearchShortcutChip />.</span>}>
-        {descriptionId => <button className="blog-button" aria-describedby={descriptionId}>Search hint</button>}
+        {descriptionId => <Button aria-describedby={descriptionId}>Search hint</Button>}
       </ShortcutPopover>
       <ShortcutPopover title="Navigation" placement="right" content={<span>Press <kbd className="keyboard-shortcut-chip">/</kbd> to expand or collapse navigation.</span>}>
-        {descriptionId => <button className="blog-button blog-button--secondary" aria-describedby={descriptionId}>Navigation hint</button>}
+        {descriptionId => <Button emphasis="medium" aria-describedby={descriptionId}>Navigation hint</Button>}
       </ShortcutPopover>
     </div>
   );
 }
 
 export function MenusDemo() {
-  const [compact, setCompact] = useState(false);
-  return (
-    <div className="playground-demo-stack">
-      <div className="playground-demo-row">
-        <span>Reading layout</span>
-        <ReadingLayoutMenu compact={compact} onChange={setCompact} />
-      </div>
-      <div className="playground-demo-row">
-        <span>Post options</span>
-        <PostActions slug={examplePost.slug} preview />
-      </div>
-    </div>
-  );
+  const [preferences, setPreferences] = useState({ compact: false, focus: false, search: true });
+  return <div className="playground-demo-stack">
+    <PostActions slug={examplePost.slug} preview />
+    <ItemGroup aria-label="Reading preferences">
+      <ChoiceRow label="Reading layout" description="Text size, paragraph spacing, and image size" options={READING_LAYOUT_CHOICES}
+        value={preferences.compact} onChange={compact => setPreferences(current => ({ ...current, compact }))} />
+      <ReadingPreferenceRows preferences={preferences} setPreferences={setPreferences} />
+    </ItemGroup>
+  </div>;
 }
 
 export function ContentCardsDemo() {
@@ -55,9 +54,9 @@ export function ContentCardsDemo() {
     <div className="playground-demo-stack">
       <div className="playground-demo-actions" role="group" aria-label="Content card variant">
         {(['shop', 'blog', 'carousel'] as const).map(value => (
-          <button key={value} className="playground-chip" aria-pressed={variant === value} onClick={() => setVariant(value)}>
+          <Chip key={value} aria-pressed={variant === value} onClick={() => setVariant(value)}>
             {value === 'carousel' ? 'Home carousel' : value === 'shop' ? 'Shop' : 'Blog'}
-          </button>
+          </Chip>
         ))}
       </div>
       {variant === 'shop' && <ShopContentCard product={{ id: 'playground-product', name: 'One UI Design Kit', url: '/shop', imageUrl: '/images/projects/oneui-design-kit-cover-light.png', formattedPrice: 'Example price' }} />}
@@ -68,15 +67,6 @@ export function ContentCardsDemo() {
           <CarouselContentCard post={{ id: 'playground-fallback', slug: examplePost.slug, title: 'Content card without a thumbnail', thumbnail: null, date: examplePost.date }} />
         </div>
       )}
-    </div>
-  );
-}
-
-export function SkeletonDemo() {
-  return (
-    <div className="playground-demo-stack" role="img" aria-label="Article loading skeleton with image and text placeholders">
-      <div className="skeleton-box" style={{ height: 140, borderRadius: 20 }} aria-hidden="true" />
-      {[85, 100, 70].map(width => <div key={width} className="skeleton-box" style={{ width: `${width}%`, height: 14 }} aria-hidden="true" />)}
     </div>
   );
 }

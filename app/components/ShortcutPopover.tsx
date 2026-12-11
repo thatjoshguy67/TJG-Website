@@ -1,18 +1,22 @@
 'use client';
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useAnchoredPosition } from './ui/useAnchoredPosition';
 import useKeyboardHints from './useKeyboardHints';
 import { createPortal } from 'react-dom';
+import { useSesl } from './ThemeProvider';
 
 const SURFACE_INSET = 8;
 const CORNER_RADIUS = 20;
+/** sesl_hover_popup_corner_radius */
+const SESL_CORNER_RADIUS = 22;
 const TIP_SIZE = 7;
 
-function surfacePath(width: number, height: number, arrow: number, placement: 'top' | 'right') {
+function surfacePath(width: number, height: number, arrow: number, placement: 'top' | 'right', cornerRadius: number) {
   const x = SURFACE_INSET;
   const right = x + width;
   const bottom = x + height;
-  const radius = Math.min(CORNER_RADIUS, width / 2, height / 2);
+  const radius = Math.min(cornerRadius, width / 2, height / 2);
   const tip = x + arrow;
   return [
     `M ${x + radius} ${x} H ${right - radius} A ${radius} ${radius} 0 0 1 ${right} ${x + radius}`,
@@ -31,6 +35,7 @@ export default function ShortcutPopover({ title, content, placement = 'top', key
   keyboardOnly?: boolean;
   children: (descriptionId: string | undefined) => ReactNode;
 }) {
+  const sesl = useSesl();
   const showHints = useKeyboardHints();
   const enabled = !keyboardOnly || showHints;
   const id = useId();
@@ -40,7 +45,7 @@ export default function ShortcutPopover({ title, content, placement = 'top', key
   const exitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
-  const [position, setPosition] = useState<{ left: number; top: number; arrow: number; width: number; height: number } | null>(null);
+  const position = useAnchoredPosition(open && enabled, anchor, panel, placement);
   const cancelClose = () => { if (timer.current) clearTimeout(timer.current); };
   const dismiss = useCallback(() => {
     if (timer.current) clearTimeout(timer.current);
@@ -59,38 +64,14 @@ export default function ShortcutPopover({ title, content, placement = 'top', key
     if (timer.current) clearTimeout(timer.current);
     if (exitTimer.current) clearTimeout(exitTimer.current);
   }, []);
-  useLayoutEffect(() => {
+  useEffect(() => {
     if (!open || !enabled) return;
-    const update = () => {
-      const trigger = anchor.current?.firstElementChild;
-      if (!trigger || !panel.current) return;
-      const rect = trigger.getBoundingClientRect();
-      const box = panel.current.getBoundingClientRect();
-      const left = Math.max(12, Math.min(window.innerWidth - box.width - 12,
-        placement === 'right' ? rect.right + 12 : rect.left + rect.width / 2 - box.width / 2));
-      const top = Math.max(12, Math.min(window.innerHeight - box.height - 12,
-        placement === 'right' ? rect.top + rect.height / 2 - box.height / 2 : rect.top - box.height - 12));
-      const edgeInset = CORNER_RADIUS + TIP_SIZE;
-      setPosition({ left, top, width: box.width, height: box.height, arrow: placement === 'right'
-        ? Math.max(edgeInset, Math.min(box.height - edgeInset, rect.top + rect.height / 2 - top))
-        : Math.max(edgeInset, Math.min(box.width - edgeInset, rect.left + rect.width / 2 - left)) });
-    };
     const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') dismiss(); };
-    update();
-    const resize = new ResizeObserver(update);
-    if (panel.current) resize.observe(panel.current);
-    window.addEventListener('resize', update);
-    window.addEventListener('scroll', update, true);
     window.addEventListener('keydown', onKeyDown);
-    return () => {
-      resize.disconnect();
-      window.removeEventListener('resize', update);
-      window.removeEventListener('scroll', update, true);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open, placement, enabled, dismiss]);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open, enabled, dismiss]);
 
-  const outline = position ? surfacePath(position.width, position.height, position.arrow, placement) : '';
+  const outline = position ? surfacePath(position.width, position.height, position.arrow, placement, sesl ? SESL_CORNER_RADIUS : CORNER_RADIUS) : '';
 
   return <div ref={anchor} className="shortcut-popover-anchor"
     onMouseEnter={show} onMouseLeave={close} onFocus={show} onBlur={close}

@@ -1,0 +1,2221 @@
+{
+  "startedAt": "2026-09-05T14:38:14.402Z",
+  "browser": "151.0.7922.138",
+  "method": {
+    "mobile": {
+      "viewport": "390x844",
+      "deviceScaleFactor": 3,
+      "latencyMs": 150,
+      "downloadMbps": 1.6,
+      "uploadMbps": 0.75,
+      "cpuSlowdown": 4
+    },
+    "cache": "new isolated context and disabled browser cache per run; CDN/server caches uncontrolled",
+    "sampleWindow": "8 seconds after DOMContentLoaded on mobile; 4 seconds on desktop",
+    "note": "Lab samples, not field Core Web Vitals or load testing"
+  },
+  "samples": [
+    {
+      "mode": "desktop",
+      "route": "/",
+      "run": 1,
+      "status": 200,
+      "headers": {
+        "cache": "MISS",
+        "region": "lhr1::iad1::wm8lt-1788619095116-5ea04fdaa8ba",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+      },
+      "title": "That Josh Guy",
+      "ttfb": 103,
+      "fcp": 380,
+      "dcl": 427.8999999985099,
+      "load": 522,
+      "htmlTransfer": 18397,
+      "htmlDecoded": 141096,
+      "overflow": false,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "lcp": {
+        "time": 1320,
+        "size": 8253,
+        "url": "",
+        "element": "<span style=\"display: inline-block; font-family: &quot;One UI Sans&quot;; font-weight: 700; transition: font-weight 0.1s ease-out; --animated-text-character-index: 5;\">S</span>"
+      },
+      "cls": 0.0056672550154320996,
+      "shifts": [
+        {
+          "time": 494.59999999962747,
+          "value": 0.000182421875,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 501,
+          "value": 0.00030360243055555555,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 510.2999999988824,
+          "value": 0.000423828125,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 518.5999999996275,
+          "value": 0.000603298611111111,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 525.8999999985099,
+          "value": 0.00053984375,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 535,
+          "value": 0.000537109375,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 545.6999999992549,
+          "value": 0.000534375,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 612.7999999988824,
+          "value": 0.002196161265432099,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to",
+            "<div class=\"top-app-bar-container\"><div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?fro"
+          ]
+        },
+        {
+          "time": 658.5999999996275,
+          "value": 0.0003466145833333333,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        }
+      ],
+      "longTasks": [],
+      "events": [],
+      "transferBytes": 398842,
+      "requests": 44,
+      "largestResources": [
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1j1wf3nktr74v.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 73343
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/fonts/oneuisans-subset.woff2",
+          "type": "Font",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 67928
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0n0fwvxjnvj-g.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 44648
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/image?url=%2Fimages%2Fhome%2Fabout%2Flondon.jpg&w=640&q=75",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 30689
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/",
+          "type": "Document",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 19115
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/image?url=https%3A%2F%2Fsammyguru.com%2Fwp-content%2Fuploads%2F2026%2F04%2FS26-Review-Thumbnail-scaled.jpeg&w=384&q=75",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 17444
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/2wkqbxi0bkrjs.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 16179
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0_6rijo_gd5l5.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 15152
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1as_727n9snr6.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 13958
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/32_9u2lef27ri.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 10220
+        }
+      ],
+      "badResponses": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "mode": "desktop",
+      "route": "/blog",
+      "run": 1,
+      "status": 200,
+      "headers": {
+        "cache": "MISS",
+        "region": "lhr1::iad1::fx6zh-1788619100307-8fadc57655c1",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+      },
+      "title": "Blog | That Josh Guy",
+      "ttfb": 85.59999999962747,
+      "fcp": 400,
+      "dcl": 441.8999999985099,
+      "load": 579.1999999992549,
+      "htmlTransfer": 13806,
+      "htmlDecoded": 75742,
+      "overflow": false,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "lcp": {
+        "time": 556,
+        "size": 3893,
+        "url": ""
+      },
+      "cls": 0.0051773437500000005,
+      "shifts": [
+        {
+          "time": 513.5,
+          "value": 0.000182421875,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 519.8999999985099,
+          "value": 0.00030360243055555555,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 527.0999999996275,
+          "value": 0.000423828125,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 541.1999999992549,
+          "value": 0.000603298611111111,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 553.6999999992549,
+          "value": 0.00108125,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 561.2999999988824,
+          "value": 0.00059375,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 569.3999999985099,
+          "value": 0.0004722222222222223,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 577.7999999988824,
+          "value": 0.00035234375,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 586.5999999996275,
+          "value": 0.0003510416666666667,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 594.7999999988824,
+          "value": 0.00023315972222222222,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 603.0999999996275,
+          "value": 0.00023263888888888892,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 611.5999999996275,
+          "value": 0.00017408854166666666,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        },
+        {
+          "time": 619.6999999992549,
+          "value": 0.00017369791666666667,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 115.1875px; --top-app-bar-right: 0.015625px; --top-app-bar-padding-left: 10px; --to"
+          ]
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 443.2999999988824,
+          "duration": 55
+        }
+      ],
+      "events": [],
+      "transferBytes": 350415,
+      "requests": 34,
+      "largestResources": [
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1j1wf3nktr74v.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 73325
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/fonts/oneuisans-subset.woff2",
+          "type": "Font",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 67928
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0n0fwvxjnvj-g.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 45237
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/27h-dz_udgeru.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 20734
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Fv4byl546%2Fproduction%2F120ac653154b759bb64b02a8d2efe90e9c2d148e-1920x1080.png%3Fw%3D1200%26q%3D75%26auto%3Dformat&w=640&q=75",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 19548
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0_6rijo_gd5l5.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 15152
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog",
+          "type": "Document",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 14519
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1as_727n9snr6.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 13958
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1rv7w1-0fbmqi.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 12906
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Fv4byl546%2Fproduction%2F52cf80836115c9c521142b257fa1242bb31bda69-1024x768.png%3Fw%3D1200%26q%3D75%26auto%3Dformat&w=640&q=75",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 10129
+        }
+      ],
+      "badResponses": [],
+      "errors": [],
+      "failed": [
+        {
+          "url": "https://beta.thatjoshguy.me/blog/oneui-design-kit?_rsc=oz-_Q2BhlE850NaL",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/camera-shots-angles-and-movement?_rsc=sAcHKPrSmR9LSaxS",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/week-1-11-09?_rsc=S-9rO2iItzmEMGvU",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/unit-3-careers?_rsc=POKzff6bHvGCIcPd",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/oneui-design-kit?_rsc=Jx5ky2wkyIfqzEr9",
+          "error": "net::ERR_ABORTED"
+        }
+      ]
+    },
+    {
+      "mode": "desktop",
+      "route": "/blog/unit-3-careers",
+      "run": 1,
+      "status": 200,
+      "headers": {
+        "cache": "MISS",
+        "region": "lhr1::iad1::p95wj-1788619105393-df125b69efaa",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+      },
+      "title": "Unit 3 Careers | That Josh Guy",
+      "ttfb": 74.30000000074506,
+      "fcp": 332,
+      "dcl": 528.5999999996275,
+      "load": 528.8000000007451,
+      "htmlTransfer": 25947,
+      "htmlDecoded": 137283,
+      "overflow": false,
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "lcp": null,
+      "cls": 0.009502700617283949,
+      "shifts": [
+        {
+          "time": 426.90000000037253,
+          "value": 0.00018229166666666665,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 435.09999999962747,
+          "value": 0.00036406249999999997,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 443.40000000037253,
+          "value": 0.00048368055555555556,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 451.69999999925494,
+          "value": 0.0006015624999999999,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 459.90000000037253,
+          "value": 0.0007171874999999999,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 467.90000000037253,
+          "value": 0.0005928819444444445,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 476.69999999925494,
+          "value": 0.0005889756944444444,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 814.5999999996275,
+          "value": 0.00018634259259259258,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 818.8000000007451,
+          "value": 0.0003721527777777778,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 826.9000000003725,
+          "value": 0.0004944290123456791,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 835.3000000007451,
+          "value": 0.0006764236111111111,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 843,
+          "value": 0.0006104938271604938,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 851.1999999992549,
+          "value": 0.0006065007716049383,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 860.1999999992549,
+          "value": 0.000662758487654321,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 868.4000000003725,
+          "value": 0.0004781018518518519,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 876.3000000007451,
+          "value": 0.0004161651234567901,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 885.3000000007451,
+          "value": 0.00035511574074074075,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 893.4000000003725,
+          "value": 0.00029459876543209875,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 900.9000000003725,
+          "value": 0.00023479166666666668,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 910.1999999992549,
+          "value": 0.00023425925925925925,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 918.6999999992549,
+          "value": 0.00017516203703703704,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        },
+        {
+          "time": 926.6999999992549,
+          "value": 0.00017476273148148147,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 125.1875px; --top-app-bar-right: 10.015625px; --top-app-bar-padding-left: 10px; --t"
+          ]
+        }
+      ],
+      "longTasks": [],
+      "events": [],
+      "transferBytes": 481596,
+      "requests": 28,
+      "largestResources": [
+        {
+          "url": "https://joshskinnertjg.wordpress.com/wp-content/uploads/2026/01/image.png?w=1024",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 162277
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1j1wf3nktr74v.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 73339
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/fonts/oneuisans-subset.woff2",
+          "type": "Font",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 67928
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0n0fwvxjnvj-g.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 44679
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/unit-3-careers",
+          "type": "Document",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 26703
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/27h-dz_udgeru.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 20704
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0_6rijo_gd5l5.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 15719
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1as_727n9snr6.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 13958
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/32_9u2lef27ri.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 10220
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1cm-j9o6gq59i.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 9837
+        }
+      ],
+      "badResponses": [],
+      "errors": [],
+      "failed": [
+        {
+          "url": "https://beta.thatjoshguy.me/blog?_rsc=6ka2ZrLLJpSUUARM",
+          "error": "net::ERR_ABORTED"
+        }
+      ]
+    },
+    {
+      "mode": "mobile4g",
+      "route": "/",
+      "run": 1,
+      "status": 200,
+      "headers": {
+        "cache": "MISS",
+        "region": "lhr1::iad1::kvvzt-1788619110442-e08186fa2df0",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+      },
+      "title": "That Josh Guy",
+      "ttfb": 84.59999999962747,
+      "fcp": 904,
+      "dcl": 657.1999999992549,
+      "load": 2980.9000000003725,
+      "htmlTransfer": 18352,
+      "htmlDecoded": 141096,
+      "overflow": false,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "lcp": {
+        "time": 3564,
+        "size": 2555,
+        "url": "",
+        "element": "<span style=\"display:inline-block;font-family:One UI Sans;font-weight:700;transition:font-weight 0.1s ease-out;--animated-text-character-index:5\">S</span>"
+      },
+      "cls": 0.0028771505534841237,
+      "shifts": [
+        {
+          "time": 1829.4000000003725,
+          "value": 0.00002414590867231194,
+          "sources": [
+            "<div class=\"mobile-nav-tab-content\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12.005 20.9508C14.839 20.9508 17.3653 1",
+            null
+          ]
+        },
+        {
+          "time": 2730.7999999988824,
+          "value": 0.0010038747920169048,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        },
+        {
+          "time": 2742.4000000003725,
+          "value": 0.0011457158074063578,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        },
+        {
+          "time": 2751.7999999988824,
+          "value": 0.0006104158063696821,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        },
+        {
+          "time": 2763.9000000003725,
+          "value": 0.000028914662642636517,
+          "sources": [
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2F\"><svg width=\"24\" height=\"24\" "
+          ]
+        },
+        {
+          "time": 2794.2999999988824,
+          "value": 0.000031889931372057785,
+          "sources": [
+            "<a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2F\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" x"
+          ]
+        },
+        {
+          "time": 2820.5,
+          "value": 0.00003219364500417261,
+          "sources": [
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2F\"><svg width=\"24\" height=\"24\" "
+          ]
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 732.4000000003725,
+          "duration": 138
+        },
+        {
+          "start": 2385.5999999996275,
+          "duration": 117
+        },
+        {
+          "start": 2561.9000000003725,
+          "duration": 105
+        }
+      ],
+      "events": [],
+      "transferBytes": 402062,
+      "requests": 43,
+      "largestResources": [
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1j1wf3nktr74v.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 73429
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/fonts/oneuisans-subset.woff2",
+          "type": "Font",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 67928
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/image?url=%2Fimages%2Fhome%2Fabout%2Flondon.jpg&w=1080&q=75",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 63087
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0n0fwvxjnvj-g.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 44648
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/",
+          "type": "Document",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 19062
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/2wkqbxi0bkrjs.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 16194
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0_6rijo_gd5l5.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 15133
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1as_727n9snr6.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 14001
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/32_9u2lef27ri.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 9655
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/02d05chxxhelk.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 8939
+        }
+      ],
+      "badResponses": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "mode": "mobile4g",
+      "route": "/",
+      "run": 2,
+      "status": 200,
+      "headers": {
+        "cache": "MISS",
+        "region": "lhr1::iad1::tgrx6-1788619120519-1413017abf55",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+      },
+      "title": "That Josh Guy",
+      "ttfb": 87.40000000037253,
+      "fcp": 900,
+      "dcl": 670,
+      "load": 2953.300000000745,
+      "htmlTransfer": 18390,
+      "htmlDecoded": 141096,
+      "overflow": false,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "lcp": {
+        "time": 3556,
+        "size": 2555,
+        "url": "",
+        "element": "<span style=\"display:inline-block;font-family:One UI Sans;font-weight:700;transition:font-weight 0.1s ease-out;--animated-text-character-index:5\">S</span>"
+      },
+      "cls": 0.0030825705306743753,
+      "shifts": [
+        {
+          "time": 1839.9000000003725,
+          "value": 0.00002414590867231194,
+          "sources": [
+            "<div class=\"mobile-nav-tab-content\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12.005 20.9508C14.839 20.9508 17.3653 1",
+            null
+          ]
+        },
+        {
+          "time": 2722.9000000003725,
+          "value": 0.0010038747920169048,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        },
+        {
+          "time": 2731.7000000011176,
+          "value": 0.0009455235292305158,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        },
+        {
+          "time": 2743.0999999996275,
+          "value": 0.00003568635177349324,
+          "sources": [
+            "<a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2F\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" x",
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2F\"><svg width=\"24\" height=\"24\" "
+          ]
+        },
+        {
+          "time": 2758.800000000745,
+          "value": 0.0000295108412538249,
+          "sources": [
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2F\"><svg width=\"24\" height=\"24\" "
+          ]
+        },
+        {
+          "time": 2791.5999999996275,
+          "value": 0.001013722087862311,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        },
+        {
+          "time": 2822.0999999996275,
+          "value": 0.000030107019865013282,
+          "sources": [
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2F\"><svg width=\"24\" height=\"24\" "
+          ]
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 733.4000000003725,
+          "duration": 145
+        },
+        {
+          "start": 2369.7000000011176,
+          "duration": 116
+        },
+        {
+          "start": 2546,
+          "duration": 117
+        }
+      ],
+      "events": [],
+      "transferBytes": 402157,
+      "requests": 43,
+      "largestResources": [
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1j1wf3nktr74v.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 73357
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/fonts/oneuisans-subset.woff2",
+          "type": "Font",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 67928
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/image?url=%2Fimages%2Fhome%2Fabout%2Flondon.jpg&w=1080&q=75",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 62596
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0n0fwvxjnvj-g.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 44669
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/",
+          "type": "Document",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 19110
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/2wkqbxi0bkrjs.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 16261
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0_6rijo_gd5l5.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 15693
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1as_727n9snr6.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 14000
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/32_9u2lef27ri.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 9628
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/02d05chxxhelk.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 8939
+        }
+      ],
+      "badResponses": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "mode": "mobile4g",
+      "route": "/",
+      "run": 3,
+      "status": 200,
+      "headers": {
+        "cache": "MISS",
+        "region": "lhr1::iad1::tv6td-1788619129639-45616a54c9d3",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+      },
+      "title": "That Josh Guy",
+      "ttfb": 84.30000000074506,
+      "fcp": 912,
+      "dcl": 667.9000000003725,
+      "load": 2966.5999999996275,
+      "htmlTransfer": 18338,
+      "htmlDecoded": 141096,
+      "overflow": false,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "lcp": {
+        "time": 3564,
+        "size": 2555,
+        "url": "",
+        "element": "<span style=\"display:inline-block;font-family:One UI Sans;font-weight:700;transition:font-weight 0.1s ease-out;--animated-text-character-index:5\">S</span>"
+      },
+      "cls": 0.003062792473977996,
+      "shifts": [
+        {
+          "time": 1796.7000000011176,
+          "value": 0.00002414590867231194,
+          "sources": [
+            "<div class=\"mobile-nav-tab-content\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12.005 20.9508C14.839 20.9508 17.3653 1",
+            null
+          ]
+        },
+        {
+          "time": 2727.2000000011176,
+          "value": 0.0010038747920169048,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        },
+        {
+          "time": 2737.2000000011176,
+          "value": 0.0011844224225214374,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        },
+        {
+          "time": 2750.300000000745,
+          "value": 0.00003416778361291906,
+          "sources": [
+            "<a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2F\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" x",
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2F\"><svg width=\"24\" height=\"24\" "
+          ]
+        },
+        {
+          "time": 2793.7000000011176,
+          "value": 0.00078398792215025,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        },
+        {
+          "time": 2824.9000000003725,
+          "value": 0.00003219364500417261,
+          "sources": [
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2F\"><svg width=\"24\" height=\"24\" "
+          ]
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 731.5999999996275,
+          "duration": 158
+        },
+        {
+          "start": 2370.9000000003725,
+          "duration": 118
+        },
+        {
+          "start": 2558.9000000003725,
+          "duration": 111
+        }
+      ],
+      "events": [],
+      "transferBytes": 402067,
+      "requests": 43,
+      "largestResources": [
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1j1wf3nktr74v.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 73351
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/fonts/oneuisans-subset.woff2",
+          "type": "Font",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 67928
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/image?url=%2Fimages%2Fhome%2Fabout%2Flondon.jpg&w=1080&q=75",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 62588
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0n0fwvxjnvj-g.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 44656
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/",
+          "type": "Document",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 19048
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/2wkqbxi0bkrjs.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 16178
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0_6rijo_gd5l5.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 15693
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1as_727n9snr6.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 14000
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/32_9u2lef27ri.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 9667
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/02d05chxxhelk.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 8939
+        }
+      ],
+      "badResponses": [],
+      "errors": [],
+      "failed": []
+    },
+    {
+      "mode": "mobile4g",
+      "route": "/blog",
+      "run": 1,
+      "status": 200,
+      "headers": {
+        "cache": "MISS",
+        "region": "lhr1::iad1::xm2l5-1788619138714-c7a7219ecc54",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+      },
+      "title": "Blog | That Josh Guy",
+      "ttfb": 77.59999999962747,
+      "fcp": 984,
+      "dcl": 804.7999999988824,
+      "load": 2678.0999999996275,
+      "htmlTransfer": 13806,
+      "htmlDecoded": 75742,
+      "overflow": false,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "lcp": {
+        "time": 1876,
+        "size": 22484,
+        "url": "",
+        "element": "<div class=\"information\">Camera Shots Medium Close up The camera here gets up close and personal with Breaking Bads Walter White, right after his brother-in-law Hank was shot dead in an intense showdown. This spot highlights Walts facial expression, showing immense emotion as Heisenburgs empire crumbles down. Walter is no longer powerful, rather vu"
+      },
+      "cls": 0.0008281386603642534,
+      "shifts": [
+        {
+          "time": 1849.8999999985099,
+          "value": 0.00002414590867231194,
+          "sources": [
+            "<div class=\"mobile-nav-tab-content\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12.005 20.9508C14.839 20.9508 17.3653 1",
+            null
+          ]
+        },
+        {
+          "time": 2460.7999999988824,
+          "value": 0.0006134124475398818,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        },
+        {
+          "time": 2467.5999999996275,
+          "value": 0.00003978648580704352,
+          "sources": [
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\"",
+            "<a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"non"
+          ]
+        },
+        {
+          "time": 2480.2999999988824,
+          "value": 0.00003735677675012484,
+          "sources": [
+            "<a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"non",
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\""
+          ]
+        },
+        {
+          "time": 2482.699999999255,
+          "value": 0.000041001340335502865,
+          "sources": [
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\"",
+            "<a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"non"
+          ]
+        },
+        {
+          "time": 2488.39999999851,
+          "value": 0.0000387234880946416,
+          "sources": [
+            "<a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"non",
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\""
+          ]
+        },
+        {
+          "time": 2495.7999999988824,
+          "value": 0.000033712213164746805,
+          "sources": [
+            "<a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"non"
+          ]
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 890,
+          "duration": 52
+        },
+        {
+          "start": 2136.5,
+          "duration": 116
+        },
+        {
+          "start": 2303.199999999255,
+          "duration": 127
+        }
+      ],
+      "events": [],
+      "transferBytes": 381312,
+      "requests": 37,
+      "largestResources": [
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1j1wf3nktr74v.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 73351
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/fonts/oneuisans-subset.woff2",
+          "type": "Font",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 67928
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0n0fwvxjnvj-g.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 45284
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Fv4byl546%2Fproduction%2F120ac653154b759bb64b02a8d2efe90e9c2d148e-1920x1080.png%3Fw%3D1200%26q%3D75%26auto%3Dformat&w=1080&q=75",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 41645
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/27h-dz_udgeru.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 20727
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Fv4byl546%2Fproduction%2F52cf80836115c9c521142b257fa1242bb31bda69-1024x768.png%3Fw%3D1200%26q%3D75%26auto%3Dformat&w=1080&q=75",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 18165
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0_6rijo_gd5l5.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 15134
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog",
+          "type": "Document",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 14520
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1as_727n9snr6.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 13958
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1rv7w1-0fbmqi.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 12891
+        }
+      ],
+      "badResponses": [],
+      "errors": [],
+      "failed": [
+        {
+          "url": "https://beta.thatjoshguy.me/blog/camera-shots-angles-and-movement?_rsc=sAcHKPrSmR9LSaxS",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/unit-3-careers?_rsc=POKzff6bHvGCIcPd",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/week-1-11-09?_rsc=S-9rO2iItzmEMGvU",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/oneui-design-kit?_rsc=Jx5ky2wkyIfqzEr9",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/settings?from=%2Fblog&_rsc=B1ihya9_OotShCgE",
+          "error": "net::ERR_ABORTED"
+        }
+      ]
+    },
+    {
+      "mode": "mobile4g",
+      "route": "/blog",
+      "run": 2,
+      "status": 200,
+      "headers": {
+        "cache": "MISS",
+        "region": "lhr1::iad1::bs8xh-1788619148284-f7a74178c915",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+      },
+      "title": "Blog | That Josh Guy",
+      "ttfb": 84.89999999850988,
+      "fcp": 944,
+      "dcl": 772.7999999988824,
+      "load": 2705.39999999851,
+      "htmlTransfer": 13774,
+      "htmlDecoded": 75742,
+      "overflow": false,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "lcp": {
+        "time": 1944,
+        "size": 22484,
+        "url": "",
+        "element": "<div class=\"information\">Camera Shots Medium Close up The camera here gets up close and personal with Breaking Bads Walter White, right after his brother-in-law Hank was shot dead in an intense showdown. This spot highlights Walts facial expression, showing immense emotion as Heisenburgs empire crumbles down. Walter is no longer powerful, rather vu"
+      },
+      "cls": 0.0008956825473890455,
+      "shifts": [
+        {
+          "time": 1918.2999999988824,
+          "value": 0.00002414590867231194,
+          "sources": [
+            "<div class=\"mobile-nav-tab-content\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12.005 20.9508C14.839 20.9508 17.3653 1",
+            null
+          ]
+        },
+        {
+          "time": 2487.5,
+          "value": 0.00003553449495743582,
+          "sources": [
+            "<a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"non",
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\""
+          ]
+        },
+        {
+          "time": 2498.2999999988824,
+          "value": 0.0006832341868055351,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        },
+        {
+          "time": 2502,
+          "value": 0.00004251990849607705,
+          "sources": [
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\"",
+            "<a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"non"
+          ]
+        },
+        {
+          "time": 2514.199999999255,
+          "value": 0.00003841977446252676,
+          "sources": [
+            "<a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"non",
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\""
+          ]
+        },
+        {
+          "time": 2516.199999999255,
+          "value": 0.00003735677675012484,
+          "sources": [
+            "<a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"non",
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\""
+          ]
+        },
+        {
+          "time": 2523,
+          "value": 0.00003447149724503389,
+          "sources": [
+            "<a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"non",
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\""
+          ]
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 772.7999999988824,
+          "duration": 54
+        },
+        {
+          "start": 857.7999999988824,
+          "duration": 53
+        },
+        {
+          "start": 2124.699999999255,
+          "duration": 126
+        },
+        {
+          "start": 2312.5,
+          "duration": 143
+        }
+      ],
+      "events": [],
+      "transferBytes": 381335,
+      "requests": 37,
+      "largestResources": [
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1j1wf3nktr74v.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 73324
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/fonts/oneuisans-subset.woff2",
+          "type": "Font",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 67928
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0n0fwvxjnvj-g.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 44653
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Fv4byl546%2Fproduction%2F120ac653154b759bb64b02a8d2efe90e9c2d148e-1920x1080.png%3Fw%3D1200%26q%3D75%26auto%3Dformat&w=1080&q=75",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 41490
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/27h-dz_udgeru.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 20710
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Fv4byl546%2Fproduction%2F52cf80836115c9c521142b257fa1242bb31bda69-1024x768.png%3Fw%3D1200%26q%3D75%26auto%3Dformat&w=1080&q=75",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 18321
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0_6rijo_gd5l5.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 15128
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog",
+          "type": "Document",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 14487
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1as_727n9snr6.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 13958
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1rv7w1-0fbmqi.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 12918
+        }
+      ],
+      "badResponses": [],
+      "errors": [],
+      "failed": [
+        {
+          "url": "https://beta.thatjoshguy.me/blog/week-1-11-09?_rsc=S-9rO2iItzmEMGvU",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/camera-shots-angles-and-movement?_rsc=sAcHKPrSmR9LSaxS",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/unit-3-careers?_rsc=POKzff6bHvGCIcPd",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/oneui-design-kit?_rsc=Jx5ky2wkyIfqzEr9",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/settings?from=%2Fblog&_rsc=B1ihya9_OotShCgE",
+          "error": "net::ERR_ABORTED"
+        }
+      ]
+    },
+    {
+      "mode": "mobile4g",
+      "route": "/blog",
+      "run": 3,
+      "status": 200,
+      "headers": {
+        "cache": "MISS",
+        "region": "lhr1::iad1::r8ldd-1788619157613-2e52ccfcd48e",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+      },
+      "title": "Blog | That Josh Guy",
+      "ttfb": 119.19999999925494,
+      "fcp": 964,
+      "dcl": 787.5,
+      "load": 2727.5999999996275,
+      "htmlTransfer": 13805,
+      "htmlDecoded": 75742,
+      "overflow": false,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "lcp": {
+        "time": 1996,
+        "size": 22484,
+        "url": "",
+        "element": "<div class=\"information\">Camera Shots Medium Close up The camera here gets up close and personal with Breaking Bads Walter White, right after his brother-in-law Hank was shot dead in an intense showdown. This spot highlights Walts facial expression, showing immense emotion as Heisenburgs empire crumbles down. Walter is no longer powerful, rather vu"
+      },
+      "cls": 0.0022970323191619743,
+      "shifts": [
+        {
+          "time": 1971.199999999255,
+          "value": 0.00002414590867231194,
+          "sources": [
+            "<div class=\"mobile-nav-tab-content\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><path d=\"M12.005 20.9508C14.839 20.9508 17.3653 1",
+            null
+          ]
+        },
+        {
+          "time": 2502.5999999996275,
+          "value": 0.0005245120928239568,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        },
+        {
+          "time": 2510.199999999255,
+          "value": 0.000602657835340165,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        },
+        {
+          "time": 2529.5,
+          "value": 0.0010744956355946114,
+          "sources": [
+            "<div class=\"top-app-bar\" role=\"navigation\" aria-label=\"Page controls\" style=\"--top-app-bar-left: 0px; --top-app-bar-right: 0px; --top-app-bar-padding-left: 20px; --top-app-bar-padd"
+          ]
+        },
+        {
+          "time": 2538.4000000003725,
+          "value": 0.00003492706769320614,
+          "sources": [
+            "<a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"non",
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\""
+          ]
+        },
+        {
+          "time": 2564.699999999255,
+          "value": 0.000036293779037722914,
+          "sources": [
+            "<a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"non",
+            "<div class=\"top-app-bar-actions\"><a class=\"top-app-bar-icon top-app-bar-settings\" aria-label=\"Settings\" title=\"Open settings\" href=\"/settings?from=%2Fblog\"><svg width=\"24\" height=\""
+          ]
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 786.5,
+          "duration": 53
+        },
+        {
+          "start": 874.0999999996275,
+          "duration": 51
+        },
+        {
+          "start": 2157.699999999255,
+          "duration": 119
+        },
+        {
+          "start": 2344.0999999996275,
+          "duration": 128
+        }
+      ],
+      "events": [],
+      "transferBytes": 381363,
+      "requests": 37,
+      "largestResources": [
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1j1wf3nktr74v.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 73330
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/fonts/oneuisans-subset.woff2",
+          "type": "Font",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 67929
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0n0fwvxjnvj-g.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 44646
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Fv4byl546%2Fproduction%2F120ac653154b759bb64b02a8d2efe90e9c2d148e-1920x1080.png%3Fw%3D1200%26q%3D75%26auto%3Dformat&w=1080&q=75",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 41639
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/27h-dz_udgeru.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 20730
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/image?url=https%3A%2F%2Fcdn.sanity.io%2Fimages%2Fv4byl546%2Fproduction%2F52cf80836115c9c521142b257fa1242bb31bda69-1024x768.png%3Fw%3D1200%26q%3D75%26auto%3Dformat&w=1080&q=75",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 18166
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0_6rijo_gd5l5.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 15179
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1as_727n9snr6.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 14551
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog",
+          "type": "Document",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 14509
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1rv7w1-0fbmqi.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 13031
+        }
+      ],
+      "badResponses": [],
+      "errors": [],
+      "failed": [
+        {
+          "url": "https://beta.thatjoshguy.me/blog/unit-3-careers?_rsc=POKzff6bHvGCIcPd",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/camera-shots-angles-and-movement?_rsc=sAcHKPrSmR9LSaxS",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/week-1-11-09?_rsc=S-9rO2iItzmEMGvU",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/settings?from=%2Fblog&_rsc=B1ihya9_OotShCgE",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/oneui-design-kit?_rsc=Jx5ky2wkyIfqzEr9",
+          "error": "net::ERR_ABORTED"
+        }
+      ]
+    },
+    {
+      "mode": "mobile4g",
+      "route": "/blog/unit-3-careers",
+      "run": 1,
+      "status": 200,
+      "headers": {
+        "cache": "MISS",
+        "region": "lhr1::iad1::drzfj-1788619167001-a8b052c97d4f",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+      },
+      "title": "Unit 3 Careers | That Josh Guy",
+      "ttfb": 119.39999999850988,
+      "fcp": 1448,
+      "dcl": 837.1999999992549,
+      "load": 4113.0999999996275,
+      "htmlTransfer": 25959,
+      "htmlDecoded": 137283,
+      "overflow": false,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "lcp": {
+        "time": 1736,
+        "size": 76314,
+        "url": "",
+        "element": "<p class=\"wp-block-paragraph\">I want to venture forth into the world of UI/UX design, specifically within the games industry. This is quite a broad term, but in short, it is the process of deciding how an interface looks and functions. All the buttons and text you see in any app or website is a result of meticulous thought and intention behind it. "
+      },
+      "cls": 0.03138260812097316,
+      "shifts": [
+        {
+          "time": 3420.2999999988824,
+          "value": 0.03138260812097316,
+          "sources": [
+            "<p class=\"wp-block-paragraph\">A UI Designer is a large encompassing role, which can be applied in many areas. It could be for a website, a mobile app, a video game even. </p>",
+            null,
+            "<h3 id=\"what-do-you-do-as-a-ui-designer\" class=\"content-heading-h2\">What do you do as a UI Designer?</h3>",
+            "<p class=\"wp-block-paragraph\">The simplest definition of a UI Designer’s job is to decide what goes where. You don’t just make nice looking buttons, you decide where those buttons "
+          ]
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 885.1999999992549,
+          "duration": 166
+        },
+        {
+          "start": 3061.39999999851,
+          "duration": 137
+        },
+        {
+          "start": 3263.7999999988824,
+          "duration": 149
+        }
+      ],
+      "events": [],
+      "transferBytes": 482663,
+      "requests": 30,
+      "largestResources": [
+        {
+          "url": "https://joshskinnertjg.wordpress.com/wp-content/uploads/2026/01/image.png?w=1024",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 162277
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1j1wf3nktr74v.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 73376
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/fonts/oneuisans-subset.woff2",
+          "type": "Font",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 67928
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0n0fwvxjnvj-g.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 44661
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/unit-3-careers",
+          "type": "Document",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 26707
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/27h-dz_udgeru.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 20724
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0_6rijo_gd5l5.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 15150
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1as_727n9snr6.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 14001
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/32_9u2lef27ri.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 10220
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1cm-j9o6gq59i.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 9794
+        }
+      ],
+      "badResponses": [],
+      "errors": [],
+      "failed": [
+        {
+          "url": "https://browser-intake-datadoghq.com/api/v2/rum",
+          "error": "net::ERR_ABORTED"
+        }
+      ]
+    },
+    {
+      "mode": "mobile4g",
+      "route": "/blog/unit-3-careers",
+      "run": 2,
+      "status": 200,
+      "headers": {
+        "cache": "MISS",
+        "region": "lhr1::iad1::kvvzt-1788619178521-bd5c91df9624",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+      },
+      "title": "Unit 3 Careers | That Josh Guy",
+      "ttfb": 100.59999999962747,
+      "fcp": 1360,
+      "dcl": 831.6999999992549,
+      "load": 4084.0999999996275,
+      "htmlTransfer": 25986,
+      "htmlDecoded": 137283,
+      "overflow": false,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "lcp": {
+        "time": 1888,
+        "size": 76314,
+        "url": "",
+        "element": "<p class=\"wp-block-paragraph\">I want to venture forth into the world of UI/UX design, specifically within the games industry. This is quite a broad term, but in short, it is the process of deciding how an interface looks and functions. All the buttons and text you see in any app or website is a result of meticulous thought and intention behind it. "
+      },
+      "cls": 0.03138260812097316,
+      "shifts": [
+        {
+          "time": 3495.199999999255,
+          "value": 0.03138260812097316,
+          "sources": [
+            "<p class=\"wp-block-paragraph\">A UI Designer is a large encompassing role, which can be applied in many areas. It could be for a website, a mobile app, a video game even. </p>",
+            null,
+            "<h3 id=\"what-do-you-do-as-a-ui-designer\" class=\"content-heading-h2\">What do you do as a UI Designer?</h3>",
+            "<p class=\"wp-block-paragraph\">The simplest definition of a UI Designer’s job is to decide what goes where. You don’t just make nice looking buttons, you decide where those buttons "
+          ]
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 891.4000000003725,
+          "duration": 122
+        },
+        {
+          "start": 3110.199999999255,
+          "duration": 127
+        },
+        {
+          "start": 3317.7999999988824,
+          "duration": 169
+        }
+      ],
+      "events": [],
+      "transferBytes": 482629,
+      "requests": 30,
+      "largestResources": [
+        {
+          "url": "https://joshskinnertjg.wordpress.com/wp-content/uploads/2026/01/image.png?w=1024",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 162277
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1j1wf3nktr74v.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 73893
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/fonts/oneuisans-subset.woff2",
+          "type": "Font",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 67928
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0n0fwvxjnvj-g.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 44675
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/unit-3-careers",
+          "type": "Document",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 26734
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/27h-dz_udgeru.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 20704
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0_6rijo_gd5l5.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 15127
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1as_727n9snr6.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 14001
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1cm-j9o6gq59i.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 9795
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/32_9u2lef27ri.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 9630
+        }
+      ],
+      "badResponses": [],
+      "errors": [],
+      "failed": [
+        {
+          "url": "https://browser-intake-datadoghq.com/api/v2/rum",
+          "error": "net::ERR_ABORTED"
+        }
+      ]
+    },
+    {
+      "mode": "mobile4g",
+      "route": "/blog/unit-3-careers",
+      "run": 3,
+      "status": 200,
+      "headers": {
+        "cache": "MISS",
+        "region": "lhr1::iad1::8x4jr-1788619188367-7ff6f074e70c",
+        "cacheControl": "private, no-cache, no-store, max-age=0, must-revalidate"
+      },
+      "title": "Unit 3 Careers | That Josh Guy",
+      "ttfb": 157.80000000074506,
+      "fcp": 1400,
+      "dcl": 847.3000000007451,
+      "load": 4018.5999999996275,
+      "htmlTransfer": 25959,
+      "htmlDecoded": 137283,
+      "overflow": false,
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "lcp": {
+        "time": 1956,
+        "size": 76314,
+        "url": "",
+        "element": "<p class=\"wp-block-paragraph\">I want to venture forth into the world of UI/UX design, specifically within the games industry. This is quite a broad term, but in short, it is the process of deciding how an interface looks and functions. All the buttons and text you see in any app or website is a result of meticulous thought and intention behind it. "
+      },
+      "cls": 0.03138260812097316,
+      "shifts": [
+        {
+          "time": 3385.800000000745,
+          "value": 0.03138260812097316,
+          "sources": [
+            "<p class=\"wp-block-paragraph\">A UI Designer is a large encompassing role, which can be applied in many areas. It could be for a website, a mobile app, a video game even. </p>",
+            null,
+            "<h3 id=\"what-do-you-do-as-a-ui-designer\" class=\"content-heading-h2\">What do you do as a UI Designer?</h3>",
+            "<p class=\"wp-block-paragraph\">The simplest definition of a UI Designer’s job is to decide what goes where. You don’t just make nice looking buttons, you decide where those buttons "
+          ]
+        }
+      ],
+      "longTasks": [
+        {
+          "start": 917.3000000007451,
+          "duration": 139
+        },
+        {
+          "start": 3081.0999999996275,
+          "duration": 98
+        },
+        {
+          "start": 3241.9000000003725,
+          "duration": 135
+        }
+      ],
+      "events": [],
+      "transferBytes": 481051,
+      "requests": 30,
+      "largestResources": [
+        {
+          "url": "https://joshskinnertjg.wordpress.com/wp-content/uploads/2026/01/image.png?w=1024",
+          "type": "Image",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 162277
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1j1wf3nktr74v.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 73339
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/fonts/oneuisans-subset.woff2",
+          "type": "Font",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 67928
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0n0fwvxjnvj-g.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 45215
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/blog/unit-3-careers",
+          "type": "Document",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 26707
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/27h-dz_udgeru.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 21273
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/0_6rijo_gd5l5.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 15183
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1as_727n9snr6.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 14001
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/1cm-j9o6gq59i.css",
+          "type": "Stylesheet",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 9794
+        },
+        {
+          "url": "https://beta.thatjoshguy.me/_next/static/immutable/chunks/32_9u2lef27ri.js",
+          "type": "Script",
+          "status": 200,
+          "fromDiskCache": false,
+          "transfer": 9653
+        }
+      ],
+      "badResponses": [],
+      "errors": [],
+      "failed": [
+        {
+          "url": "https://beta.thatjoshguy.me/blog?_rsc=6ka2ZrLLJpSUUARM",
+          "error": "net::ERR_ABORTED"
+        },
+        {
+          "url": "https://browser-intake-datadoghq.com/api/v2/rum",
+          "error": "net::ERR_ABORTED"
+        }
+      ]
+    }
+  ]
+}

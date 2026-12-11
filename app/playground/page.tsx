@@ -7,11 +7,17 @@ import { LoadingDots } from "../components/LoadingAnim";
 import Toast from "../components/Toast";
 import ProgressiveBlur from "../components/ProgressiveBlur";
 import NativeSlideshow from "../blog/NativeSlideshow";
-import { useTheme, ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_LIGHT_BACKGROUNDS, ACCENT_DARK_CONTAINER_BACKGROUNDS, ACCENT_LIGHT_CONTAINER_BACKGROUNDS, type AccentColor } from "../components/ThemeProvider";
+import { useTheme, useSesl, ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_LIGHT_BACKGROUNDS, ACCENT_DARK_CONTAINER_BACKGROUNDS, ACCENT_LIGHT_CONTAINER_BACKGROUNDS, type AccentColor } from "../components/ThemeProvider";
 import TopAppBar from "../components/TopAppBar";
-import Switch from "../components/Switch";
+import { Caption, CategoryHeader, ItemGroup, NavigationRow, InformationRow, SwitchRow } from '../components/ui/Rows';
+import { Button, Chip } from '../components/ui/Button';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
+import ThemeChoices from '../components/ThemeChoices';
+import PageTransition from '../components/ui/PageTransition';
+import EmptyState from '../components/ui/EmptyState';
+import GoToTop from '../components/ui/GoToTop';
 import ColorSwatch from "./ColorSwatch";
-import { ContentCardsDemo, MenusDemo, PopoverDemo, SkeletonDemo } from "./AdditionalDemos";
+import { ContentCardsDemo, MenusDemo, PopoverDemo } from "./AdditionalDemos";
 import { BlogSearchControl } from "../blog/FloatingSearchBar";
 import { NotificationOutline, MessageOutline } from '@thatjoshguy/oneui-icons';
 
@@ -19,21 +25,24 @@ import { NotificationOutline, MessageOutline } from '@thatjoshguy/oneui-icons';
 /*  Section wrapper – keeps each demo visually grouped                */
 /* ------------------------------------------------------------------ */
 function Section({ title, description, bare, split, children }: { title: string; description?: string; bare?: boolean; split?: boolean; children: React.ReactNode }) {
+  const sesl = useSesl();
+  const body = bare ? children : <div className="panel" style={{ padding: 'var(--padding-xll)', gap: 16 }}>{children}</div>;
+  if (sesl) return <div className={`playground-section${split ? ' playground-section--split' : ''}`}>
+    <CategoryHeader>{title}</CategoryHeader>
+    {body}
+    {description && <Caption>{description}</Caption>}
+  </div>;
   return (
     <div className={`playground-section${split ? ' playground-section--split' : ''}`}>
       <div className="section-header">
-        <h2 className="title" style={{ fontSize: 'var(--subheading-size)' }}>{title}</h2>
+        <h2 className="title">{title}</h2>
         {description && (
           <div style={{ color: 'var(--secondary)', fontSize: 'var(--body-size)', fontFamily: 'One UI Sans' }}>
             {description}
           </div>
         )}
       </div>
-      {bare ? children : (
-        <div className="panel" style={{ padding: 'var(--padding-xll)', gap: 16 }}>
-          {children}
-        </div>
-      )}
+      {body}
     </div>
   );
 }
@@ -41,30 +50,8 @@ function Section({ title, description, bare, split, children }: { title: string;
 /* ------------------------------------------------------------------ */
 /*  Toggle row – reusable for all toggle demos                        */
 /* ------------------------------------------------------------------ */
-function ToggleRow({ id, label, description, checked, onChange, badge }: {
-  id: string;
-  label: string;
-  description?: string;
-  checked: boolean;
-  onChange: (v: boolean) => void;
-  badge?: string;
-}) {
-  return (
-    <label htmlFor={id} className="list" style={{ cursor: "pointer" }}>
-      <div className="list-item-content">
-        <div className="body-text" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {badge && <span className="beta-chip">{badge}</span>}
-          {label}
-        </div>
-        {description && (
-          <div className="information-wrapper">
-            <div className="information">{description}</div>
-          </div>
-        )}
-      </div>
-      <Switch id={id} checked={checked} onChange={onChange} />
-    </label>
-  );
+function ToggleRow({ badge, ...props }: { id: string; label: string; description?: string; checked: boolean; onChange: (value: boolean) => void; badge?: string }) {
+  return <SwitchRow {...props} label={<>{badge && <span className="beta-chip">{badge}</span>} {props.label}</>} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -92,14 +79,13 @@ function DemoChips() {
       {chips.map((chip) => {
         const isSelected = selected === chip || (chip === "All" && selected === null);
         return (
-          <button
+          <Chip
             key={chip}
             onClick={() => setSelected(chip === "All" ? null : chip)}
-            className="playground-chip"
             aria-pressed={isSelected}
           >
             {chip}
-          </button>
+          </Chip>
         );
       })}
     </div>
@@ -112,9 +98,10 @@ function DemoChips() {
 function DemoButtons() {
   return (
     <div className="playground-demo-centered" style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-      <button className="blog-button">Primary</button>
-      <button className="blog-button blog-button--secondary">Secondary</button>
-      <button className="blog-button" disabled>Disabled</button>
+      <Button>Primary</Button>
+      <Button emphasis="medium">Secondary</Button>
+      <Button emphasis="low">Flat</Button>
+      <Button disabled>Disabled</Button>
     </div>
   );
 }
@@ -123,30 +110,9 @@ function DemoButtons() {
 /*  Radio group demo                                                   */
 /* ------------------------------------------------------------------ */
 function DemoRadioGroup() {
-  const [value, setValue] = useState("option1");
-  const options = [
-    { value: "option1", label: "Option A" },
-    { value: "option2", label: "Option B" },
-    { value: "option3", label: "Option C" },
-  ];
-
-  return (
-    <div className="list-group" role="radiogroup" aria-label="Example options">
-      {options.map(opt => (
-        <label key={opt.value} className="list playground-radio-row">
-          <input
-            type="radio"
-            name="playground-example-option"
-            value={opt.value}
-            checked={value === opt.value}
-            onChange={() => setValue(opt.value)}
-            className="playground-radio"
-          />
-          <span className="list-item-content body-text">{opt.label}</span>
-        </label>
-      ))}
-    </div>
-  );
+  const [value, setValue] = useState<'auto' | 'light' | 'dark'>('auto');
+  const { accentColor } = useTheme();
+  return <ThemeChoices value={value} onChange={setValue} accent={accentColor} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -159,7 +125,7 @@ function DemoSearchInput() {
   return (
     <BlogSearchControl
       inline
-      categories={[]}
+      categories={[{ id: "design", slug: "design", name: "Design" }, { id: "development", slug: "development", name: "Development" }]}
       searchQuery={query}
       setSearchQuery={setQuery}
       activeCategory={category}
@@ -171,196 +137,54 @@ function DemoSearchInput() {
 /* ------------------------------------------------------------------ */
 /*  Dialog                                                             */
 /* ------------------------------------------------------------------ */
-function Dialog({ title, text, cancelLabel = "Cancel", confirmLabel = "Apply", onCancel, onConfirm }: {
-  title: string;
-  text: string;
-  cancelLabel?: string;
-  confirmLabel?: string;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
+/* ------------------------------------------------------------------ */
+/*  Typography showcase                                                */
+/* ------------------------------------------------------------------ */
+function LegacyTypography() {
   return (
-    <div className="dialogue-overlay show" onClick={onCancel}>
-      <div className="dialogue-sheet" onClick={(e) => e.stopPropagation()}>
-        <div className="dialogue-content">
-          <div className="dialogue-title">{title}</div>
-          <div className="dialogue-body">{text}</div>
-        </div>
-        <div className="dialogue-buttons">
-          <button className="dialogue-btn cancel-btn" onClick={onCancel}>{cancelLabel}</button>
-          <div className="dialogue-btn-separator" />
-          <button className="dialogue-btn confirm-btn" onClick={onConfirm}>{confirmLabel}</button>
-        </div>
-      </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%" }}>
+      <span style={{ fontFamily: "One UI Sans", fontWeight: 700, fontSize: "var(--title-size)", color: "var(--primary)" }}>Title (40px / 700)</span>
+      <span style={{ fontFamily: "One UI Sans", fontWeight: 600, fontSize: "var(--subtitle-size)", color: "var(--primary)" }}>Subtitle (20px / 600)</span>
+      <span style={{ fontFamily: "One UI Sans", fontWeight: 500, fontSize: "var(--subheading-size)", color: "var(--primary)" }}>Subheading (18px / 500)</span>
+      <span style={{ fontFamily: "One UI Sans", fontWeight: 400, fontSize: "var(--body-size)", color: "var(--primary)" }}>Body text (14px / 400) &mdash; The quick brown fox jumps over the lazy dog.</span>
+      <span style={{ fontFamily: "One UI Sans", fontWeight: 400, fontSize: "var(--font-size-2xs)", color: "var(--secondary)" }}>Caption (11px / 400) &mdash; Secondary information and metadata</span>
+      <code style={{ fontWeight: 400, fontSize: 'var(--body-size)', color: 'var(--primary)', overflowWrap: 'anywhere' }}>Google Sans Code (14px / 400) &mdash; const accent = &quot;#387AFF&quot;;</code>
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ */
-/*  Typography showcase                                                */
-/* ------------------------------------------------------------------ */
 function DemoTypography() {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%" }}>
-      <span style={{ fontFamily: "One UI Sans", fontWeight: 700, fontSize: "var(--title-size)", color: "var(--primary)" }}>
-        Title (40px / 700)
-      </span>
-      <span style={{ fontFamily: "One UI Sans", fontWeight: 600, fontSize: "var(--subtitle-size)", color: "var(--primary)" }}>
-        Subtitle (20px / 600)
-      </span>
-      <span style={{ fontFamily: "One UI Sans", fontWeight: 500, fontSize: "var(--subheading-size)", color: "var(--primary)" }}>
-        Subheading (18px / 500)
-      </span>
-      <span style={{ fontFamily: "One UI Sans", fontWeight: 400, fontSize: "var(--body-size)", color: "var(--primary)" }}>
-        Body text (14px / 400) &mdash; The quick brown fox jumps over the lazy dog.
-      </span>
-      <span style={{ fontFamily: "One UI Sans", fontWeight: 400, fontSize: "var(--font-size-2xs)", color: "var(--secondary)" }}>
-        Caption (11px / 400) &mdash; Secondary information and metadata
-      </span>
-      <code style={{ fontWeight: 400, fontSize: 'var(--body-size)', color: 'var(--primary)', overflowWrap: 'anywhere' }}>
-        Google Sans Code (14px / 400) &mdash; const accent = &quot;#387AFF&quot;;
-      </code>
-    </div>
-  );
+  const sesl = useSesl();
+  if (!sesl) return <LegacyTypography />;
+  const samples = [
+    ['expanded-title', 'Expanded page title'], ['toolbar-title', 'Toolbar title'],
+    ['list-label', 'List label'], ['list-summary', 'Supporting list text'],
+    ['subheader', 'Section heading'], ['button', 'Button label'],
+    ['caption', 'List caption'], ['menu', 'Menu item'], ['dialog-title', 'Dialog title'], ['dialog-body', 'Dialog body text'],
+  ];
+  return <div className="playground-demo-stack sesl-text-primary">{samples.map(([role, text]) => <span key={role} className={`sesl-type-${role}`}>{text}</span>)}</div>;
 }
 
 /* ------------------------------------------------------------------ */
 /*  Badge / chip variants                                              */
 /* ------------------------------------------------------------------ */
 function DemoBadges() {
-  return (
-    <div className="playground-demo-centered" style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-      <span className="beta-chip">Beta</span>
-      <span
-        className="playground-badge"
-        style={{
-          padding: "4px 12px",
-          borderRadius: 999,
-          backgroundColor: "var(--accent)",
-          color: "var(--on-accent)",
-          fontSize: 12,
-          fontFamily: "One UI Sans",
-          fontWeight: 600,
-        }}
-      >
-        New
-      </span>
-      <span
-        className="playground-badge"
-        style={{
-          padding: "4px 12px",
-          borderRadius: 999,
-          backgroundColor: "color-mix(in srgb, var(--accent) 15%, transparent)",
-          color: "#1B5FCC",
-          fontSize: 12,
-          fontFamily: "One UI Sans",
-          fontWeight: 600,
-        }}
-      >
-        Info
-      </span>
-      <span
-        className="playground-badge"
-        style={{
-          padding: "4px 12px",
-          borderRadius: 999,
-          backgroundColor: "color-mix(in srgb, #34C759 15%, transparent)",
-          color: "#1E6B35",
-          fontSize: 12,
-          fontFamily: "One UI Sans",
-          fontWeight: 600,
-        }}
-      >
-        Success
-      </span>
-      <span
-        className="playground-badge"
-        style={{
-          padding: "4px 12px",
-          borderRadius: 999,
-          backgroundColor: "color-mix(in srgb, #FF3B30 15%, transparent)",
-          color: "#B3261E",
-          fontSize: 12,
-          fontFamily: "One UI Sans",
-          fontWeight: 600,
-        }}
-      >
-        Error
-      </span>
-      <span
-        className="playground-badge"
-        style={{
-          padding: "4px 12px",
-          borderRadius: 999,
-          backgroundColor: "color-mix(in srgb, #FF9500 15%, transparent)",
-          color: "#8A4B00",
-          fontSize: 12,
-          fontFamily: "One UI Sans",
-          fontWeight: 600,
-        }}
-      >
-        Warning
-      </span>
-    </div>
-  );
+  return <div className="playground-demo-actions"><span className="beta-chip">Beta</span></div>;
 }
 
 /* ------------------------------------------------------------------ */
 /*  List items demo                                                    */
 /* ------------------------------------------------------------------ */
 function DemoListItems() {
-  const [wifiOn, setWifiOn] = useState(true);
-  const [btOn, setBtOn] = useState(true);
-  const [nfcOn, setNfcOn] = useState(false);
-
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16, width: "100%" }}>
-      {/* Toggle group with subtext and vertical separators */}
-      <div className="list-group">
-        <label htmlFor="demo-wifi" className="list" style={{ cursor: "pointer" }}>
-          <div className="list-item-content">
-            <div className="body-text">Wi-Fi</div>
-            <div className="information-wrapper">
-              <div className="information">SammyGuru</div>
-            </div>
-          </div>
-          <div className="list-item-separator" />
-          <Switch id="demo-wifi" checked={wifiOn} onChange={setWifiOn} />
-        </label>
-        <label htmlFor="demo-bt" className="list" style={{ cursor: "pointer" }}>
-          <div className="list-item-content">
-            <div className="body-text">Bluetooth</div>
-            <div className="information-wrapper">
-              <div className="information">That Josh Guy</div>
-            </div>
-          </div>
-          <div className="list-item-separator" />
-          <Switch id="demo-bt" checked={btOn} onChange={setBtOn} />
-        </label>
-        <label htmlFor="demo-nfc" className="list" style={{ cursor: "pointer" }}>
-          <div className="list-item-content">
-            <div className="body-text">NFC &amp; contactless payments</div>
-          </div>
-          <Switch id="demo-nfc" checked={nfcOn} onChange={setNfcOn} />
-        </label>
-      </div>
-
-      {/* Navigation group with chevrons */}
-      <div className="list-group">
-        {["Account settings", "Notifications", "Privacy", "Help & Support"].map((item) => (
-          <div key={item} className="list" style={{ cursor: "pointer" }}>
-            <div className="list-item-content">
-              <div className="body-text">{item}</div>
-            </div>
-            <div className="list-item-separator" />
-            <svg width="8" height="14" viewBox="0 0 8 14" fill="none">
-              <path d="M1 1L7 7L1 13" stroke="var(--secondary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+  const [enabled, setEnabled] = useState(true);
+  return <div className="playground-demo-stack">
+    <ItemGroup>
+      <InformationRow label="Site appearance" description="An information row has no activation or hover treatment" />
+      <SwitchRow id="demo-list-switch" label="Blur effects" description="The same switch row used in Settings" checked={enabled} onChange={setEnabled} />
+      <NavigationRow href="/settings" label="Settings" description="Open the site’s appearance and reading preferences" />
+      <NavigationRow href="/contact" label="Contact" />
+    </ItemGroup>
+  </div>;
 }
 
 /* ------------------------------------------------------------------ */
@@ -374,11 +198,12 @@ function DemoColourPalette() {
     swatches: tokens.map(token => ({ label: token.replace(/^--/, '').replaceAll('-', ' '), color: `var(${token})`, detail: token })),
   });
   const groups = [
+    tokenGroup('SESL9 text and surfaces', ['--sesl-text1', '--sesl-text2', '--sesl-text3', '--sesl-text4', '--sesl-text5', '--sesl-text6', '--sesl-sys-surface', '--sesl-sys-surface-bright', '--sesl-sys-outline-low', '--sesl-state-pressed-on-surface']),
     tokenGroup('Current theme', [
       '--background', '--container-background', '--foreground', '--primary', '--secondary',
       '--selected', '--accent', '--on-accent', '--accent-control', '--accent-link',
       '--divider', '--button-divider', '--press-highlight',
-      '--container-background-hover', '--container-background-active', '--navigation-hover', '--skeleton-base', '--skeleton-highlight',
+      '--container-background-hover', '--container-background-active', '--navigation-hover',
     ]),
     ...(['light', 'dark'] as const).map(theme => tokenGroup(`${theme} theme base`, [
       `--${theme}-primary`, `--${theme}-secondary`, `--${theme}-selected`,
@@ -443,7 +268,7 @@ function PlaygroundContent() {
 
   return (
     <>
-      <div className="main-content" style={{ animation: "fadeInUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) forwards", opacity: 0 }}>
+      <div className="main-content" style={{ animation: "fadeInUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards" }}>
         <TopAppBar
           title="Component Playground"
           backHref={from}
@@ -457,7 +282,7 @@ function PlaygroundContent() {
             </Section>
 
             {/* ---- Typography ---- */}
-            <Section title="Typography" description="Base typography tokens; individual components can override size and weight">
+            <Section title="Typography" description="Text roles used by the site’s page titles, lists, menus, buttons and dialogs">
               <DemoTypography />
             </Section>
 
@@ -478,11 +303,11 @@ function PlaygroundContent() {
 
             {/* ---- Toggle Switches ---- */}
             <Section title="Toggle Switches" description="Standard on/off controls" bare>
-              <div className="list-group">
+              <ItemGroup>
                 <ToggleRow id="demo-toggle-a" label="Notifications" description="Receive push notifications" checked={toggleA} onChange={setToggleA} />
                 <ToggleRow id="demo-toggle-b" label="Dark mode sync" description="Follow system appearance" checked={toggleB} onChange={setToggleB} />
                 <ToggleRow id="demo-toggle-c" label="Experimental" description="Enable beta features" checked={toggleC} onChange={setToggleC} badge="Beta" />
-              </div>
+              </ItemGroup>
             </Section>
 
             {/* ---- Buttons ---- */}
@@ -524,30 +349,24 @@ function PlaygroundContent() {
               <PopoverDemo />
             </Section>
 
-            <Section title="Expanding Menus" description="Selection and post-options menus; changes here stay in the preview">
+            <Section title="Expanding Menus" description="The article reading-preferences menu and Settings rows share one model; changes here stay in the preview">
               <MenusDemo />
             </Section>
 
             {/* ---- Toast Notification ---- */}
             <Section title="Toast Notification" description="Tap the button to show a toast">
-              <button
-                onClick={() => fireToast("This is a demo toast notification")}
-                className="blog-button playground-action-button"
-              >
+              <Button onClick={() => fireToast("This is a demo toast notification")} className="playground-action-button">
                 <NotificationOutline size={20} color="currentColor" aria-hidden="true" />
                 Show Toast
-              </button>
+              </Button>
             </Section>
 
             {/* ---- Dialog ---- */}
             <Section title="Dialog" description="Confirmation prompt with cancel and apply actions">
-              <button
-                onClick={() => setShowDialog(true)}
-                className="blog-button playground-action-button"
-              >
+              <Button onClick={() => setShowDialog(true)} className="playground-action-button">
                 <MessageOutline size={20} color="currentColor" aria-hidden="true" />
                 Show Dialog
-              </button>
+              </Button>
             </Section>
 
             {/* ---- Loading Animation ---- */}
@@ -568,8 +387,8 @@ function PlaygroundContent() {
               </div>
             </Section>
 
-            <Section title="Skeleton Placeholders" description="Image and text placeholders used while articles load">
-              <SkeletonDemo />
+            <Section title="Empty State" description="Shown when a list has nothing to display, as on the blog index" bare>
+              <EmptyState label="No Posts Found" description="No articles found. Try different keywords or categories." />
             </Section>
 
             {/* ---- Slideshow ---- */}
@@ -590,7 +409,7 @@ function PlaygroundContent() {
       {showToast && <Toast message={toastMsg} onClose={() => setShowToast(false)} />}
 
       {showDialog && (
-        <Dialog
+        <ConfirmDialog
           title="This is a title"
           text="This is placeholder text for the dialog."
           onCancel={() => setShowDialog(false)}
@@ -600,6 +419,8 @@ function PlaygroundContent() {
           }}
         />
       )}
+
+      <GoToTop />
 
       {/* Progressive blur overlays */}
       <ProgressiveBlur position="top" />
@@ -613,6 +434,7 @@ function PlaygroundContent() {
 /* ------------------------------------------------------------------ */
 export default function Playground() {
   return (
+    <PageTransition>
     <div className="page settings-page">
       <div className="page-body">
         <Suspense
@@ -626,5 +448,6 @@ export default function Playground() {
         </Suspense>
       </div>
     </div>
+    </PageTransition>
   );
 }
