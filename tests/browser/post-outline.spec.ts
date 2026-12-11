@@ -14,7 +14,7 @@ async function fixture(page: Page, query = '', theme = 'dark') {
   await page.route('https://outline.test/**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html data-theme="dark" data-sesl-redesign><body class="nav-collapsed"><div id="fixture"></div></body></html>' }));
   await page.goto(`https://outline.test/article${query}`);
   await page.evaluate(value => localStorage.setItem('theme', value), theme);
-  for (const file of ['app/styles/shared.css', 'app/globals.css', 'app/styles/sesl-tokens.css', 'app/styles/sesl-typography.css', 'app/styles/ui.css', 'app/blog/blog.css']) await page.addStyleTag({ content: fs.readFileSync(file, 'utf8').replace(/@import[^;]+;/g, '') });
+  for (const file of ['app/styles/shared.css', 'app/globals.css', 'app/styles/sesl-tokens.css', 'app/styles/sesl-typography.css', 'app/styles/ui.css', 'app/styles/sesl-skin.css', 'app/blog/blog.css']) await page.addStyleTag({ content: fs.readFileSync(file, 'utf8').replace(/@import[^;]+;/g, '') });
   await page.addStyleTag({ content: styles + `@font-face{font-family:'One UI Sans';src:url(data:font/woff2;base64,${fs.readFileSync('lib/richBlog/one-ui-sans.woff2').toString('base64')}) format('woff2');font-weight:100 900}body{margin:0;background:var(--background);color:var(--primary);font-family:'One UI Sans',sans-serif}` });
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (value: string) => { (window as unknown as { copied: string }).copied = value; } } }));
   await page.addScriptTag({ content: script });
@@ -59,6 +59,28 @@ test('the outline stays inside a small desktop viewport in light mode', async ({
   await page.keyboard.press('ArrowDown'); await expect(nav.getByRole('link', { name: 'First section', exact: true })).toBeFocused(); await page.keyboard.press('End');
   await expect(nav.getByRole('link', { name: 'Later section 17', exact: true })).toBeFocused();
   expect(await page.evaluate(() => scrollY)).toBe(0);
+  await expect(nav).not.toHaveCSS('backdrop-filter', 'none');
+});
+
+test('long headings stay compact and the panel shares the search glass and rim', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.setViewportSize({ width: 1024, height: 900 }); await fixture(page, '?long');
+  await page.evaluate(() => window.scrollTo({ top: document.getElementById('risks')!.getBoundingClientRect().top + scrollY - 104, behavior: 'instant' }));
+  await page.getByRole('button', { name: 'Table of contents', exact: true }).hover();
+  const nav = page.getByRole('navigation', { name: 'Table of contents' });
+  const current = nav.getByRole('link', { name: 'What risks and consequences does Generative AI have on the games industry?', exact: true });
+  await expect(current).toHaveAttribute('aria-current', 'location');
+  await expect(current).toHaveAttribute('title', 'What risks and consequences does Generative AI have on the games industry?');
+  const row = current.locator('..'); expect((await row.boundingBox())!.height).toBeLessThanOrEqual(54);
+  const label = current.locator('.post-outline-title');
+  expect(await label.evaluate(element => element.clientHeight <= parseFloat(getComputedStyle(element).lineHeight) * 2 + 1)).toBe(true);
+  await expect(current).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(row).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(nav).toHaveCSS('backdrop-filter', await page.getByTestId('search-material').evaluate(element => getComputedStyle(element).backdropFilter));
+  await expect(nav).not.toHaveCSS('backdrop-filter', 'none');
+  expect(await nav.evaluate(element => getComputedStyle(element, '::after').backgroundImage)).toContain('linear-gradient');
+  await page.screenshot({ path: 'test-results/post-outline-long-headings.png' });
+  await page.locator('html').evaluate(element => element.setAttribute('data-progressive-blur', 'false'));
+  await expect(nav).toHaveCSS('backdrop-filter', 'none');
   await expect(nav).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
 });
 
@@ -104,6 +126,18 @@ test('the outline is absent on mobile and posts with only one heading', async ({
   await page.setViewportSize({ width: 699, height: 900 }); await expect(page.locator('.post-outline')).toHaveCount(0);
   await page.setViewportSize({ width: 1024, height: 900 }); await expect(page.getByRole('navigation', { name: 'Table of contents' })).toHaveCount(0);
   await fixture(page, '?single'); await expect(page.locator('.post-outline')).toHaveCount(0);
+});
+
+test('the hero keeps the full page width while the body leaves room for the rail', async ({ page }) => {
+  for (const width of [390, 1024]) {
+    await page.setViewportSize({ width, height: 900 }); await fixture(page);
+    const sizes = await page.locator('.main-content').evaluate(main => {
+      const style = getComputedStyle(main), rect = main.getBoundingClientRect();
+      return { available: rect.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight), hero: main.querySelector('.post-hero-card')!.getBoundingClientRect().width, body: main.querySelector('.post-reading-content')!.getBoundingClientRect().width };
+    });
+    expect(sizes.hero).toBeCloseTo(sizes.available, 0);
+    expect(sizes.body).toBeCloseTo(sizes.hero - (width >= 700 ? 54 : 0), 0);
+  }
 });
 
 test('heading copy controls appear on hover or focus and preserve the article URL', async ({ page }) => {

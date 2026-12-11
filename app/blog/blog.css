@@ -1654,8 +1654,9 @@ body.post-reading-compact .body-text.portable-text { row-gap: 12px; }
 /* Desktop article outline. Keep the compact rail clear of the reading column. */
 .post-outline { display: none; }
 .post-outline, .post-outline * { box-sizing: border-box; }
+.post-reading-content { width: 100%; min-width: 0; }
 @media (min-width: 700px) {
-  body .main-content.post-reader { padding-right: 64px !important; }
+  .post-reading-content { width: calc(100% - 54px); margin-inline-end: 54px; }
   .post-outline {
     position: fixed;
     top: 50%;
@@ -1704,6 +1705,9 @@ body.post-reading-compact .body-text.portable-text { row-gap: 12px; }
   .post-outline-markers > [data-current=true] { width: 16px; opacity: 1; color: var(--primary); }
   .post-outline-trigger:hover { background: color-mix(in srgb, var(--primary) 5%, transparent); }
   .post-outline-panel {
+    --ui-blur: var(--sesl-blur-search);
+    --ui-blur-tint: var(--sesl-blur-component-tint);
+    --ui-floating-fill: var(--sesl-search-surface, var(--sesl-sys-surface-brightest));
     position: absolute;
     top: 50%;
     right: 0;
@@ -1711,34 +1715,35 @@ body.post-reading-compact .body-text.portable-text { row-gap: 12px; }
     width: 248px;
     max-width: calc(100vw - 80px);
     max-height: min(74vh, calc(100dvh - 96px));
-    overflow: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    padding: 10px;
-    border: 1px solid var(--sesl-sys-outline-low, var(--divider));
+    overflow: hidden;
+    padding: 0;
+    border: 0;
     border-radius: 28px;
-    background: var(--sesl-content-surface, var(--container-background));
-    box-shadow: 0 8px 32px #0002;
+    background: color-mix(in srgb, var(--ui-floating-fill) var(--sesl-non-blur-alpha), transparent);
+    box-shadow: var(--sesl-elevation-md);
     opacity: 1;
+    font-size: 13px;
+    line-height: 1.4;
     transform: translateY(-50%);
     transition: opacity 140ms ease, transform 140ms ease, display 140ms allow-discrete;
   }
   .post-outline-panel[hidden] { display: none; opacity: 0; transform: translate(4px, -50%); }
+  .post-outline-scroll { max-height: inherit; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 8px; }
   @starting-style { .post-outline-panel:not([hidden]) { opacity: 0; transform: translate(4px, -50%); } }
   .post-outline-panel ol { list-style: none; padding: 0; margin: 0; }
   .post-outline-panel ol[hidden] { display: none; }
   .post-outline-panel li { margin: 0; padding: 0; border-radius: 18px; }
-  .post-outline-panel li[data-outline-branch] { margin-block: 4px; padding: 4px; }
-  .post-outline-panel li[data-outline-branch][data-active-path] { background: color-mix(in srgb, var(--primary) 9%, transparent); }
+  .post-outline-panel li[data-outline-branch] { margin-block: 3px; padding: 3px; }
+  .post-outline-panel li[data-outline-branch][data-active-path] { background: color-mix(in srgb, var(--primary) 6%, transparent); }
   .post-outline-panel li > ol { padding-inline-start: 8px; }
-  .post-outline-row { display: flex; align-items: center; min-width: 0; }
+  .post-outline-row { display: flex; align-items: center; min-width: 0; min-height: 36px; border-radius: 12px; }
   .post-outline-panel a:any-link {
     display: flex;
     align-items: center;
     gap: 8px;
     flex: 1;
     min-width: 0;
-    padding: 9px 12px;
+    padding: 8px 10px;
     border-radius: 12px;
     color: inherit;
     text-decoration: none;
@@ -1746,20 +1751,22 @@ body.post-reading-compact .body-text.portable-text { row-gap: 12px; }
     font: inherit;
     transform: none;
   }
-  .post-outline-title { flex: 1; min-width: 0; }
+  .post-outline-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; flex: 1; min-width: 0; overflow: hidden; }
   .post-outline-jump { flex-shrink: 0; opacity: .85; }
   .post-outline-panel li[data-outline-branch] > .post-outline-row > a { color: var(--primary); }
-  .post-outline-panel > ol > li > .post-outline-row > a { color: var(--primary); font-weight: 600; }
-  .post-outline-panel a[aria-current=location] { color: var(--primary); background: color-mix(in srgb, var(--primary) 18%, transparent); font-weight: 500; }
-  .post-outline-panel a:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); color: var(--primary); }
-  .post-outline-expand { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 32px; height: 36px; padding: 0; margin-inline-end: 4px; border: 0; border-radius: 12px; background: transparent; color: var(--primary); cursor: pointer; }
+  .post-outline-panel > ol > li > .post-outline-row > a { color: var(--primary); font-weight: 500; }
+  .post-outline-panel a[aria-current=location] { color: var(--primary); font-weight: 500; }
+  .post-outline-row:hover { background: color-mix(in srgb, var(--primary) 8%, transparent); }
+  .post-outline-row[data-current] { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+  .post-outline-panel a:hover { color: var(--primary); }
+  .post-outline-expand { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 24px; height: 32px; padding: 0; margin-inline-end: 4px; border: 0; border-radius: 10px; background: transparent; color: var(--primary); cursor: pointer; }
   .post-outline-expand:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
   .post-outline-expand svg { transition: transform 140ms ease; }
   .post-outline-expand[aria-expanded=true] svg { transform: rotate(90deg); }
   .post-outline :is(button, a):focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 }
 @media (prefers-reduced-motion: reduce) { .post-outline-panel, .post-outline-trigger, .post-outline-markers > span, .post-outline-expand svg { transition: none; } }
-@media print { .post-outline { display: none; } body .main-content.post-reader { padding-right: 10px !important; } }
+@media print { .post-outline { display: none; } .post-reading-content { width: 100%; margin-inline-end: 0; } }
 
 .post-reader .body-text :is(h1,h2,h3,h4,h5,h6)[class*="content-heading-"] { position: relative; padding-inline-end: 36px; }
 .post-heading-link {

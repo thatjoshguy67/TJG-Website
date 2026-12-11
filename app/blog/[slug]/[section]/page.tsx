@@ -130,9 +130,9 @@ async function SectionBody({ slug, section }: { slug: string; section: string })
         )}
       </div>
 
-      <div className="panel settings" style={{ padding: '0', marginBottom: '0', maxWidth: '100%' }}>
+      <div className="post-reading-content"><div className="panel settings" style={{ padding: '0', marginBottom: '0', maxWidth: '100%' }}>
         {matched.blocks ? <PortableTextContent blocks={matched.blocks} /> : <BlogContent content={sectionContent} />}
-      </div>
+      </div></div>
       <PostOutline />
       <PostSearchBar />
     </>

@@ -227,6 +227,7 @@ async function BlogPostBody({ slug }: { slug: string }) {
         )}
       </div>
 
+      <div className="post-reading-content">
       {slug === FMP_SLUG ? (
         <FmpViewWrapper
           sections={extractPostSections(content).map(({ title, slug }) => ({ title, slug }))}
@@ -245,6 +246,7 @@ async function BlogPostBody({ slug }: { slug: string }) {
           <BlogContent content={processContentWithEmbeds(legacyHtml)} />
         </div>
       )}
+      </div>
       <PostOutline />
       <PostSearchBar enabledByDefault={searchBarEnabled || (searchBarFmpEnabled && slug === FMP_SLUG)} />
     </>

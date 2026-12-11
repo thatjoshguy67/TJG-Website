@@ -48,6 +48,7 @@ export default function PostOutline() {
   const desktop = useSyncExternalStore(subscribeDesktop, desktopSnapshot, serverSnapshot);
   const anchor = useRef<HTMLSpanElement>(null), shell = useRef<HTMLDivElement>(null), trigger = useRef<HTMLButtonElement>(null), panel = useRef<HTMLElement>(null);
   const markers = useRef<HTMLDivElement>(null);
+  const panelScroll = useRef<HTMLDivElement>(null);
   const [headings, setHeadings] = useState<Heading[]>([]), [active, setActive] = useState(''), [open, setOpen] = useState(false);
   const pinned = useRef(false), suppressFocus = useRef(false), closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cancelJump = useRef<(() => void) | undefined>(undefined);
@@ -109,7 +110,7 @@ export default function PostOutline() {
   useEffect(() => {
     if (!open) return;
     const selected = panel.current?.querySelector<HTMLElement>('[aria-current=location]');
-    if (selected?.getClientRects().length && panel.current) panel.current.scrollTop += selected.getBoundingClientRect().top - panel.current.getBoundingClientRect().top - panel.current.clientHeight / 2 + selected.offsetHeight / 2;
+    if (selected?.getClientRects().length && panelScroll.current) panelScroll.current.scrollTop += selected.getBoundingClientRect().top - panelScroll.current.getBoundingClientRect().top - panelScroll.current.clientHeight / 2 + selected.offsetHeight / 2;
     const outside = (event: PointerEvent) => { if (!shell.current?.contains(event.target as Node)) { setOpen(false); pinned.current = false; } };
     document.addEventListener('pointerdown', outside);
     return () => document.removeEventListener('pointerdown', outside);
@@ -141,10 +142,10 @@ export default function PostOutline() {
     const expanded = expansion.active === active && node.id in expansion.overrides ? expansion.overrides[node.id] : activePath.has(node.id);
     const childrenId = `${id}-${node.id}`;
     return <li key={node.id} data-outline-branch={node.children.length ? true : undefined} data-active-path={activePath.has(node.id) || undefined}>
-      <div className="post-outline-row"><a href={`#${encodeURIComponent(node.id)}`} aria-current={node.id === active ? 'location' : undefined}
+      <div className="post-outline-row" data-current={node.id === active || undefined}><a href={`#${encodeURIComponent(node.id)}`} title={node.title} aria-current={node.id === active ? 'location' : undefined}
         onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); goTo(node); } }}><span className="post-outline-title">{node.title}</span>{!node.children.length && node.depth === 0 ? <ArrowRight className="post-outline-jump" size={18} color="currentColor" aria-hidden="true" /> : null}</a>
         {node.children.length ? <button type="button" className="post-outline-expand" aria-label={`${expanded ? 'Collapse' : 'Expand'} ${node.title}`} aria-expanded={expanded} aria-controls={childrenId}
-          onClick={() => setExpansion(current => ({ active, overrides: { ...(current.active === active ? current.overrides : {}), [node.id]: !expanded } }))}><ArrowRight size={18} color="currentColor" aria-hidden="true" /></button> : null}
+          onClick={() => setExpansion(current => ({ active, overrides: { ...(current.active === active ? current.overrides : {}), [node.id]: !expanded } }))}><ArrowRight size={16} color="currentColor" aria-hidden="true" /></button> : null}
       </div>
       {node.children.length ? <ol id={childrenId} hidden={!expanded}>{node.children.map(renderNode)}</ol> : null}
     </li>;
@@ -171,11 +172,11 @@ export default function PostOutline() {
         } }}>
         <div ref={markers} className="post-outline-markers" aria-hidden="true">{headings.map(heading => <span key={heading.id} data-current={heading.id === active || undefined} style={{ '--outline-depth': heading.depth } as CSSProperties} />)}</div>
       </button>
-      <nav ref={panel} id={id} aria-label="Table of contents" className="post-outline-panel" hidden={!open} inert={!open} onKeyDown={event => {
+      <nav ref={panel} id={id} aria-label="Table of contents" className="post-outline-panel ui-surface-floating" hidden={!open} inert={!open} onKeyDown={event => {
         if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
         event.preventDefault(); const links = [...event.currentTarget.querySelectorAll<HTMLElement>('a, button')].filter(element => element.getClientRects().length), index = links.indexOf(document.activeElement as HTMLElement);
         const next = event.key === 'Home' ? 0 : event.key === 'End' ? links.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
         links[next]?.focus();
-      }}><ol>{outlineTree(headings).map(renderNode)}</ol></nav>
+      }}><div ref={panelScroll} className="post-outline-scroll"><ol>{outlineTree(headings).map(renderNode)}</ol></div></nav>
     </div>, document.body) : null}</>;
 }
