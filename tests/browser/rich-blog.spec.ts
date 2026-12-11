@@ -45,11 +45,14 @@ for (const width of [390, 1440]) for (const theme of ['light', 'dark']) {
     await expect(compare.locator('.rich-blog-compare-range')).toHaveCount(0);
     const captionColour = await compare.locator('figcaption').evaluate(element => { const sample = document.createElement('span'); sample.style.color = 'var(--muted-foreground)'; element.append(sample); const colour = getComputedStyle(sample).color; sample.remove(); return colour; });
     await expect(compare.locator('figcaption')).toHaveCSS('color', captionColour);
+    await expect(compare.locator('figcaption')).toHaveCSS('text-align', 'center');
+    expect((await compare.locator('figcaption').boundingBox())!.width).toBeLessThanOrEqual((await compare.boundingBox())!.width - 20);
     await expect(range).toHaveCSS('touch-action', 'none');
+    await expect(viewport).toHaveCSS('border-radius', '28px');
     expect((await range.boundingBox())!.width).toBe(44);
     const chart = page.locator('[data-rich-block="chart"]');
     await chart.getByRole('button', { name: 'Before', exact: true }).click(); await expect(chart.getByRole('button', { name: 'Before', exact: true })).toHaveAttribute('aria-pressed', 'false');
-    await expect(chart.getByText('View data', { exact: true })).toHaveCount(0); await expect(chart.getByRole('table')).toHaveCount(0);
+    await expect(chart.getByText('View data', { exact: true })).toHaveCount(0); await expect(chart.getByText(/^Source:/)).toHaveCount(0); await expect(chart.getByRole('table')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect((await chart.locator('.recharts-surface').boundingBox())!.width).toBeGreaterThan(250);
     await expect(chart.locator('.recharts-area-curve')).toHaveCount(1);
@@ -144,11 +147,16 @@ test('chart kinds render negative values and gaps without invalid SVG geometry',
   await fixture(page, 'admin'); await expect(page.locator('.tiptap')).toBeVisible();
   await page.getByRole('button', { name: 'Edit chart', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Data (CSV)').fill('X,A,B\n1,-5,3\n2,,4\n3,8,-2');
+  await dialog.getByLabel('Data (CSV)').fill('X,A,B\n1,-5,3\n2,,4\n3,8,-2\n4,6,2');
   for (const kind of ['bar', 'stackedBar', 'scatter', 'line']) {
     await dialog.getByLabel('Chart type').selectOption(kind); await dialog.getByRole('tab', { name: 'Preview', exact: true }).click();
     await expect(dialog.locator('.rich-blog-chart')).toBeVisible();
     expect(await dialog.locator('.rich-blog-chart').evaluate(svg => /NaN|Infinity/.test(svg.innerHTML))).toBe(false);
+    if (kind === 'bar' || kind === 'stackedBar') {
+      await expect(dialog.locator('[data-rounded-end=top]').first()).toBeVisible(); await expect(dialog.locator('[data-rounded-end=bottom]').first()).toBeVisible();
+      expect(await dialog.locator('[data-rounded-end=top]').first().getAttribute('d')).toMatch(/A/);
+      if (kind === 'stackedBar') await expect(dialog.locator('[data-rounded-end=none]').first()).toBeVisible();
+    }
     if (kind === 'line') expect(await dialog.locator('.recharts-area-curve').first().getAttribute('d')).toMatch(/M[^M]+M/);
     await dialog.getByRole('tab', { name: 'Edit', exact: true }).click();
   }
@@ -168,10 +176,19 @@ test('code blocks highlight safely, copy raw code, follow the theme and scroll l
   const block = page.locator('[data-rich-block="codeBlock"]'); await block.scrollIntoViewIfNeeded();
   await expect(block.locator('.rich-blog-code')).toHaveAttribute('data-highlighted', 'true');
   await expect(block.locator('.is-highlighted')).toHaveCount(2); await expect(block.locator('.rich-blog-code-number')).toHaveCount(4);
-  await block.getByRole('button', { name: 'Copy code' }).click(); await expect(block.getByRole('status')).toHaveText('Copied');
+  const copyButton = block.getByRole('button', { name: 'Copy code' });
+  await copyButton.scrollIntoViewIfNeeded(); await copyButton.hover();
+  await copyButton.click(); await expect(block.getByRole('status')).toHaveText('Copied');
   expect(await page.locator('html').getAttribute('data-copied')).toContain('export function renderWidget');
   expect(await page.locator('html').getAttribute('data-copied')).not.toContain('1export');
   await expect(block.locator('pre')).toHaveCSS('font-family', /Google Sans Code/);
+  const originalHeight = (await block.locator('.rich-blog-code-line').first().boundingBox())!.height;
+  const wrap = block.getByRole('button', { name: 'Wrap lines', exact: true });
+  await expect(wrap).toHaveAttribute('aria-pressed', 'false'); await wrap.click(); await expect(wrap).toHaveAttribute('aria-pressed', 'true');
+  expect((await block.locator('.rich-blog-code-line').first().boundingBox())!.height).toBeGreaterThan(originalHeight);
+  expect(await block.locator('pre').evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  await block.getByRole('button', { name: 'Copy code' }).click(); expect(await page.locator('html').getAttribute('data-copied')).toContain('export function renderWidget');
+  await wrap.click(); await expect(wrap).toHaveAttribute('aria-pressed', 'false');
   const token = block.locator('.rich-blog-code-token').first(); const colour = await token.evaluate(element => getComputedStyle(element).color);
   await page.getByRole('button', { name: 'Toggle theme' }).click(); await expect.poll(() => token.evaluate(element => getComputedStyle(element).color)).not.toBe(colour);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -194,6 +211,12 @@ test('admin authors code blocks with keyboard tabs and preserves them on save', 
 
 test('site accordions reuse SESL rows and support keyboard focus and expansion', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 900 }); await fixture(page, 'accordion-site');
+  const heading = page.getByRole('heading', { name: 'How this works', level: 2 });
+  const reference = page.getByRole('heading', { name: 'Reference category', level: 2 });
+  for (const property of ['font', 'padding', 'margin']) await expect(heading).toHaveCSS(property, await reference.evaluate((element, key) => getComputedStyle(element).getPropertyValue(key), property));
+  await page.locator('body').evaluate(element => element.classList.add('post-reading-compact'));
+  for (const property of ['font', 'padding', 'margin']) await expect(heading).toHaveCSS(property, await reference.evaluate((element, key) => getComputedStyle(element).getPropertyValue(key), property));
+  await page.locator('body').evaluate(element => element.classList.remove('post-reading-compact'));
   const first = page.getByRole('button', { name: 'Methodology' }), second = page.getByRole('button', { name: 'Additional detail' });
   await expect(first).toHaveClass(/ui-row-interactive/); await expect(first).toHaveAttribute('data-row-kind', 'action');
   await first.focus(); await page.keyboard.press('Enter'); await expect(first).toHaveAttribute('aria-expanded', 'true');
@@ -218,7 +241,13 @@ test('native and preserved article tables use shadcn and retain headings and lin
   await expect(native.locator('thead')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(native.locator('tbody tr').first()).toHaveCSS('border-bottom-width', '1px');
   await expect(native.locator('tbody td').first()).toHaveCSS('padding', '12px 16px');
-  const scroll = native.locator('..'); await scroll.focus(); await expect(scroll).toBeFocused();
+  const nativeCaption = page.getByText('All three editors share the same document fields.', { exact: true });
+  await expect(nativeCaption).toHaveCSS('text-align', 'center');
+  expect(await nativeCaption.evaluate(element => element.getBoundingClientRect().width <= element.parentElement!.getBoundingClientRect().width - 20)).toBe(true);
+  await expect(native).toHaveAttribute('aria-describedby', await nativeCaption.getAttribute('id') as string);
+  const caption = page.getByText('Example legacy caption', { exact: true });
+  await expect(caption).toHaveCSS('text-align', 'center'); expect(await caption.evaluate(element => element.getBoundingClientRect().width <= element.parentElement!.getBoundingClientRect().width - 20)).toBe(true);
+  const scroll = native.locator('..'); await expect(scroll).toHaveCSS('border-radius', '28px'); await expect(legacy.locator('..')).toHaveCSS('border-radius', '28px'); await scroll.focus(); await expect(scroll).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 

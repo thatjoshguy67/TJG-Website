@@ -7,6 +7,7 @@ import { BodyEditor } from 'tjg-admin-body-editor';
 import BlogContent from '../../../app/blog/BlogContent';
 import { normalizeBlogTables } from '../../../lib/normalizeBlogTables';
 import SiteRichBlogBlock from '../../../app/blog/SiteRichBlogBlock';
+import { CategoryHeader } from '../../../app/components/ui/Rows';
 import { ThemeProvider } from '../../../app/components/ThemeProvider';
 import '../../../lib/richBlog/rich-blog.css';
 
@@ -29,7 +30,7 @@ function Fixture() {
   const [saved, setSaved] = useState('');
   const isAdmin = location.pathname === '/admin';
   if (location.pathname === '/bar-chart') return <main className="body-text" style={{ maxWidth: 1000, margin: '0 auto', padding: 16 }}><h1>Interactive chart</h1><RichBlogBlock block={{ _type: 'chart', title: 'Visitors', caption: 'Synthetic daily visitors in April', chartType: 'bar', data: 'Day,Desktop,Mobile\n' + Array.from({ length: 30 }, (_, index) => `2026-04-${String(index + 1).padStart(2, '0')},${100 + index * 5},${80 + index * 7}`).join('\n') }} images={{ projectId: 'test123', dataset: 'production' }} /></main>;
-  if (location.pathname === '/accordion-site') return <ThemeProvider seslRedesign><main style={{ maxWidth: 800, margin: '20px auto', padding: 16 }}><SiteRichBlogBlock block={samples.find(block => block._type === 'accordion')!} images={{ projectId: 'test123', dataset: 'production' }} /></main></ThemeProvider>;
+  if (location.pathname === '/accordion-site') return <ThemeProvider seslRedesign><main style={{ maxWidth: 800, margin: '20px auto', padding: 16 }}><CategoryHeader>Reference category</CategoryHeader><article className="body-text"><SiteRichBlogBlock block={samples.find(block => block._type === 'accordion')!} images={{ projectId: 'test123', dataset: 'production' }} /></article></main></ThemeProvider>;
   return <main style={{ maxWidth: 920, margin: '0 auto', padding: 16 }}>
     <button type="button" onClick={() => { document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; }}>Toggle theme</button>
     <h1>{isAdmin ? 'Blog composer' : 'Rich blog blocks'}</h1>
@@ -38,7 +39,7 @@ function Fixture() {
       <BodyEditor initialBodyJson={JSON.stringify([...originals, ...samples])} initialLegacyHtml="" />
       <button type="submit">Save post fixture</button>
     </form><output data-testid="saved-json">{saved}</output><div data-testid="saved-reader">{saved && (JSON.parse(saved) as Block[]).filter(isRichBlogBlock).map(block => <RichBlogBlock key={block._key} block={block} images={{ projectId: 'test123', dataset: 'production' }} />)}</div></>
-      : <article className="body-text">{samples.map(block => <RichBlogBlock key={block._key} block={block} images={{ projectId: 'test123', dataset: 'production' }} />)}<BlogContent content={normalizeBlogTables('<figure class="wp-block-table"><table><caption>Preserved article table</caption><thead><tr><th scope="col">Feature</th><th scope="col">Details</th></tr></thead><tbody><tr><th scope="row">Legacy HTML</th><td><a href="https://example.com">Preserved link</a></td></tr></tbody></table></figure>')} /></article>}
+      : <article className="body-text">{samples.map(block => <RichBlogBlock key={block._key} block={block} images={{ projectId: 'test123', dataset: 'production' }} />)}<BlogContent content={normalizeBlogTables('<figure class="wp-block-table"><table><caption>Preserved article table</caption><thead><tr><th scope="col">Feature</th><th scope="col">Details</th></tr></thead><tbody><tr><th scope="row">Legacy HTML</th><td><a href="https://example.com">Preserved link</a></td></tr></tbody></table><figcaption>Example legacy caption</figcaption></figure>')} /></article>}
   </main>;
 }
 createRoot(document.getElementById('fixture')!).render(<Fixture />);

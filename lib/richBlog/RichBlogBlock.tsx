@@ -73,10 +73,11 @@ function InteractiveHtml({ block, images }: { block: InteractiveHtmlBlock; image
 }
 
 export function RichBlogBlock({ block, images, accordionUi }: { block: Block; images: ImageConfig; accordionUi?: AccordionUi }) {
+  const captionId = useId();
   if (block._type === 'accordion') return <Accordion block={block} ui={accordionUi} />;
-  return <figure className={`rich-blog rb-shadcn rich-blog--${block._type}`} data-rich-block={block._type} aria-label={block.title}>
+  return <figure className={`rich-blog rb-shadcn rich-blog--${block._type}`} data-rich-block={block._type} aria-label={block.title} aria-describedby={block.caption && block._type !== 'chart' ? captionId : undefined}>
     {block._type === 'dataTable' && block.title && <div className="rich-blog-title">{block.title}</div>}
-    {block._type === 'imageComparison' ? <ImageComparison block={block} images={images} /> : block._type === 'chart' ? <Suspense fallback={<p className="rich-blog-note">Loading chart…</p>}><Chart block={block} /></Suspense> : block._type === 'codeBlock' ? <CodeBlock block={block} /> : block._type === 'dataTable' ? <DataTable block={block} /> : <InteractiveHtml block={block} images={images} />}
-    {block.caption && block._type !== 'dataTable' && block._type !== 'chart' && <figcaption className="rich-blog-caption">{block.caption}</figcaption>}
+    {block._type === 'imageComparison' ? <ImageComparison block={block} images={images} /> : block._type === 'chart' ? <Suspense fallback={<p className="rich-blog-note">Loading chart…</p>}><Chart block={block} /></Suspense> : block._type === 'codeBlock' ? <CodeBlock block={block} /> : block._type === 'dataTable' ? <DataTable block={block} captionId={captionId} /> : <InteractiveHtml block={block} images={images} />}
+    {block.caption && block._type !== 'chart' && <figcaption id={captionId} className="rich-blog-caption">{block.caption}</figcaption>}
   </figure>;
 }

@@ -35,8 +35,8 @@ Expandable sections support up to 30 sections. Add a heading and content, choose
 Use the language selector for accurate highlighting. Supported languages include
 TypeScript/TSX, JavaScript/JSX, JSON, HTML, CSS, shell, Python, Java, Kotlin, SQL,
 YAML, Markdown, diff and plain text. Set a filename for the header and enter line
-ranges such as `1,3-5` to emphasise important code. The Copy action copies the
-original source without line numbers. Source is always rendered as escaped text.
+ranges such as `1,3-5` to emphasise important code. The Wrap button switches long lines between horizontal scrolling and wrapping. Copy always copies the
+original source without line numbers or inserted wrapping. Source is always rendered as escaped text.
 
 Shiki and the chosen grammar load when a block approaches the viewport. Both
 light and dark token colours are generated together, so theme switching does not
