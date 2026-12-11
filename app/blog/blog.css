@@ -1705,7 +1705,7 @@ body.post-reading-compact .body-text.portable-text { row-gap: 12px; }
   .post-outline-markers > [data-current=true] { width: 16px; opacity: 1; color: var(--primary); }
   .post-outline-trigger:hover { background: color-mix(in srgb, var(--primary) 5%, transparent); }
   .post-outline-panel {
-    --outline-radius: 28px;
+    --outline-radius: 20px;
     --outline-inset: 8px;
     --outline-group-inset: 3px;
     --outline-group-radius: calc(var(--outline-radius) - var(--outline-inset));

@@ -43,7 +43,7 @@ test('desktop rail opens on hover, indents nested headings and excludes block la
   await nav.getByRole('button', { name: 'Expand First section' }).click(); await expect(nav.getByRole('link', { name: 'Detail', exact: true })).toBeVisible();
   await page.getByRole('heading', { name: 'Outline test' }).click(); await trigger.hover();
   await expect(trigger).toHaveCSS('opacity', '0'); await expect(nav).toHaveCSS('opacity', '1');
-  await expect(nav).toHaveCSS('border-radius', '28px');
+  await expect(nav).toHaveCSS('border-radius', '20px');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/post-outline-desktop.png' });
   await page.mouse.move(300, 300); await expect(nav).toHaveCount(0);
