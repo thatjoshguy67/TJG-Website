@@ -30,6 +30,11 @@ html[dir="rtl"]::view-transition-old(.sesl-close-exit) { animation-name: sesl-sl
 @keyframes sesl-slide-to-end-third { from { translate: 0 0; } to { translate: 33.3% 0; } }
 @keyframes sesl-slide-from-end-third { from { translate: 33.3% 0; } to { translate: 0 0; } }
 
+/* The app bar is portaled outside the page, so it would sit under the sliding pages and pop in
+ * when they finish. Its own layer above them crossfades the outgoing and incoming bars in place. */
+html:active-view-transition-type(sesl-open, sesl-close) .top-app-bar { view-transition-name: sesl-app-bar; }
+::view-transition-group(sesl-app-bar) { z-index: 3; animation-duration: var(--sesl-duration-short); }
+
 /* The legacy page entrance would otherwise play inside the sliding snapshot. */
 html:active-view-transition-type(sesl-open, sesl-close) .main-content { animation-duration: 0s !important; }
 

@@ -1087,6 +1087,7 @@ button.media-card:hover {
   pointer-events: none;
   transition: left 0.18s ease, right 0.18s ease, padding 0.18s ease;
 }
+.top-app-bar:not([data-layout-ready]) { transition: none; }
 
 .top-app-bar-title {
   flex: 1 1 auto;

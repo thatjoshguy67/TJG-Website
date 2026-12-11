@@ -10,10 +10,13 @@ import {
   useLayoutEffect,
   useRef,
   useState,
+  useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+
+const subscribeNever = () => () => {};
 
 const SCROLL_RANGE = 530;
 const PULL_EXPAND_DISTANCE = 130;
@@ -87,7 +90,9 @@ export default function TopAppBar({
   const touchStartY = useRef(0);
   const pullProgressRef = useRef(0);
   const isPullingRef = useRef(false);
-  const [mounted, setMounted] = useState(false);
+  // True from the first render after a client navigation, so the portaled bar exists when a
+  // page transition snapshots the incoming page; false only for the server render and hydration.
+  const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
   const [progress, setProgress] = useState(defaultCollapsed ? 1 : 0);
   const [headingReveal, setHeadingReveal] = useState(0);
   const [pullProgress, setPullProgress] = useState(0);
@@ -98,41 +103,45 @@ export default function TopAppBar({
     paddingLeft: 20,
     paddingRight: 20,
   });
+  const [layoutReady, setLayoutReady] = useState(false);
 
   useLayoutEffect(() => {
-    setMounted(true);
-
     const mainContent = anchorRef.current?.closest<HTMLElement>(".main-content");
     if (!mainContent) return;
 
     let frame = 0;
+    const applyInsets = () => {
+      const rect = mainContent.getBoundingClientRect();
+      const styles = window.getComputedStyle(mainContent);
+      const paddingLeft = Number.parseFloat(styles.paddingLeft) || 0;
+      const paddingRight = Number.parseFloat(styles.paddingRight) || 0;
+      const overlaysPageHero = Boolean(collapseTarget && progress < 1);
+      const left = rect.left + (overlaysPageHero ? paddingLeft : 0);
+      const right = window.innerWidth - rect.right + (overlaysPageHero ? paddingRight : 0);
+
+      const nextLayout = {
+        left: Math.max(0, left),
+        right: Math.max(0, right),
+        paddingLeft: overlaysPageHero ? 10 : paddingLeft,
+        paddingRight: overlaysPageHero ? 10 : paddingRight,
+      };
+      setBarLayout((current) => (
+        Math.abs(current.left - nextLayout.left) < 0.5 &&
+        Math.abs(current.right - nextLayout.right) < 0.5 &&
+        Math.abs(current.paddingLeft - nextLayout.paddingLeft) < 0.5 &&
+        Math.abs(current.paddingRight - nextLayout.paddingRight) < 0.5
+          ? current
+          : nextLayout
+      ));
+    };
     const updateInsets = () => {
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const rect = mainContent.getBoundingClientRect();
-        const styles = window.getComputedStyle(mainContent);
-        const paddingLeft = Number.parseFloat(styles.paddingLeft) || 0;
-        const paddingRight = Number.parseFloat(styles.paddingRight) || 0;
-        const overlaysPageHero = Boolean(collapseTarget && progress < 1);
-        const left = rect.left + (overlaysPageHero ? paddingLeft : 0);
-        const right = window.innerWidth - rect.right + (overlaysPageHero ? paddingRight : 0);
-
-        const nextLayout = {
-          left: Math.max(0, left),
-          right: Math.max(0, right),
-          paddingLeft: overlaysPageHero ? 10 : paddingLeft,
-          paddingRight: overlaysPageHero ? 10 : paddingRight,
-        };
-        setBarLayout((current) => (
-          Math.abs(current.left - nextLayout.left) < 0.5 &&
-          Math.abs(current.right - nextLayout.right) < 0.5 &&
-          Math.abs(current.paddingLeft - nextLayout.paddingLeft) < 0.5 &&
-          Math.abs(current.paddingRight - nextLayout.paddingRight) < 0.5
-            ? current
-            : nextLayout
-        ));
-      });
+      frame = requestAnimationFrame(applyInsets);
     };
+    // Measure before the first paint so a freshly mounted bar starts in place rather than
+    // sliding in from the fallback inset; its position transition is enabled a frame later.
+    applyInsets();
+    const readyFrame = requestAnimationFrame(() => setLayoutReady(true));
 
     const resizeObserver = new ResizeObserver(updateInsets);
     const bodyObserver = new MutationObserver(updateInsets);
@@ -143,6 +152,7 @@ export default function TopAppBar({
 
     return () => {
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(readyFrame);
       resizeObserver.disconnect();
       bodyObserver.disconnect();
       window.removeEventListener("resize", updateInsets);
@@ -297,6 +307,7 @@ export default function TopAppBar({
           role="navigation"
           aria-label="Page controls"
           data-appbar-phase={phase}
+          data-layout-ready={layoutReady || undefined}
           style={{
             "--top-app-bar-left": `${barLayout.left}px`,
             "--top-app-bar-right": `${barLayout.right}px`,
