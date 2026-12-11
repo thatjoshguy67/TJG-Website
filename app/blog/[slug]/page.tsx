@@ -1,3 +1,4 @@
+import PostOutline from '../PostOutline';
 import { canonicalContentHref } from '../../../lib/contentUrls';
 import { extractPostSections } from '../../../lib/fmpSections';
 import type { Metadata } from "next";
@@ -121,7 +122,7 @@ export default async function BlogPost(props: PageProps) {
     <PageTransition>
     <div className="page">
       <div className="page-body">
-        <div className="main-content">
+        <div className="main-content post-reader">
           <Suspense fallback={
             <div className="page-loading-spinner">
               <LoadingDots />
@@ -244,6 +245,7 @@ async function BlogPostBody({ slug }: { slug: string }) {
           <BlogContent content={processContentWithEmbeds(legacyHtml)} />
         </div>
       )}
+      <PostOutline />
       <PostSearchBar enabledByDefault={searchBarEnabled || (searchBarFmpEnabled && slug === FMP_SLUG)} />
     </>
   );

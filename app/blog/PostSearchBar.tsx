@@ -3,6 +3,7 @@
 import SearchShortcutChip from '../components/SearchShortcutChip';
 
 import { rankPostSections, searchWords } from '../../lib/postSearch';
+import { postHeadingOffset, scrollToPostHeading } from '../../lib/postNavigation';
 import { isKeyboardInput } from '../../lib/keyboard';
 import { useReadingPreferences } from './useReadingPreferences';
 import { useSesl } from '../components/ThemeProvider';
@@ -14,17 +15,6 @@ const MOBILE_QUERY = '(max-width: 699px)';
 const subscribeMobile = (onChange: () => void) => { const query = window.matchMedia(MOBILE_QUERY); query.addEventListener('change', onChange); return () => query.removeEventListener('change', onChange); };
 /** Matches the plate's width spring, so the nav FAB takes over once the plate is FAB-sized again. */
 const FAB_HANDOFF_MS = 450;
-
-// Include the fading edge of the toolbar blur, not just the buttons.
-function headingJumpOffset() {
-  let bottom = 80;
-  document.querySelectorAll<HTMLElement>('.top-app-bar, .progressive-blur-overlay--top').forEach(element => {
-    if (!element.getClientRects().length) return;
-    const rect = element.getBoundingClientRect();
-    if (rect.top <= 80) bottom = Math.max(bottom, rect.bottom);
-  });
-  return bottom + 24;
-}
 
 // The original H1 sections are rendered as H2s for the page hierarchy.
 // Search every content block: combined/portable posts can mount them later.
@@ -52,41 +42,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
 
   function scrollToHeading(target: HTMLElement | null, fallback = 0) {
     cancelJump.current?.();
-    let timer = 0;
-    let frame = 0;
-    let corrections = 0;
-    const destination = () => Math.max(0, Math.min(
-      document.documentElement.scrollHeight - window.innerHeight,
-      target ? target.getBoundingClientRect().top + window.scrollY - headingJumpOffset() : fallback
-    ));
-    const stop = () => {
-      clearTimeout(timer);
-      cancelAnimationFrame(frame);
-      window.removeEventListener('scroll', schedule);
-      window.removeEventListener('scrollend', settle);
-      for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.removeEventListener(event, stop);
-      cancelJump.current = null;
-    };
-    const settle = () => {
-      clearTimeout(timer);
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        // Offscreen media may replace estimated heights during the smooth scroll.
-        // Re-align the same heading, never a newly detected intermediate section.
-        const top = destination();
-        if ((!target || target.isConnected) && Math.abs(top - window.scrollY) > 1 && corrections++ < 4) {
-          window.scrollTo({ top, behavior: 'instant' });
-          settle();
-        } else stop();
-      });
-    };
-    const schedule = () => { clearTimeout(timer); timer = window.setTimeout(settle, 140); };
-    cancelJump.current = stop;
-    window.addEventListener('scroll', schedule, { passive: true });
-    window.addEventListener('scrollend', settle);
-    for (const event of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(event, stop, { passive: true });
-    window.scrollTo({ top: destination(), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-    schedule();
+    cancelJump.current = scrollToPostHeading(target, fallback);
   }
   function goToResult(index: number) {
     const result = results[index];
@@ -126,7 +82,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
       if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || isKeyboardInput(event.target)) return;
       if (event.key !== '[' && event.key !== ']') return;
       const headings = postHeadings();
-      const offset = headingJumpOffset();
+      const offset = postHeadingOffset();
       const heading = event.key === ']'
         ? headings.find(el => el.getBoundingClientRect().top > offset + 12)
         : headings.reverse().find(el => el.getBoundingClientRect().top < offset - 12);

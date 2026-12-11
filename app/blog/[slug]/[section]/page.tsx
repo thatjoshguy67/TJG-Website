@@ -1,3 +1,4 @@
+import PostOutline from '../../PostOutline';
 import { routeMetadata } from '../../../../lib/routeMetadata';
 import PortableTextContent from '../../PortableTextContent';
 import type { Metadata } from "next";
@@ -44,7 +45,7 @@ export default async function SectionPage(props: PageProps) {
     <PageTransition>
     <div className="page">
       <div className="page-body">
-        <div className="main-content">
+        <div className="main-content post-reader">
           <Suspense fallback={
             <div className="page-loading-spinner">
               <LoadingDots />
@@ -132,6 +133,7 @@ async function SectionBody({ slug, section }: { slug: string; section: string })
       <div className="panel settings" style={{ padding: '0', marginBottom: '0', maxWidth: '100%' }}>
         {matched.blocks ? <PortableTextContent blocks={matched.blocks} /> : <BlogContent content={sectionContent} />}
       </div>
+      <PostOutline />
       <PostSearchBar />
     </>
   );

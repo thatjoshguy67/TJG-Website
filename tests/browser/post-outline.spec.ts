@@ -1,0 +1,123 @@
+import { test, expect, type Page } from '@playwright/test';
+import { build } from 'esbuild';
+import fs from 'node:fs';
+import path from 'node:path';
+
+let script: string, styles: string;
+test.beforeAll(async () => {
+  const bundle = await build({ entryPoints: ['tests/browser/fixtures/post-outline.tsx'], bundle: true, write: false, outdir: 'outline-fixture', jsx: 'automatic', platform: 'browser',
+    define: { 'process.env.NODE_ENV': '"production"' }, alias: { 'next/navigation': path.resolve('tests/browser/fixtures/navigation.ts') }, loader: { '.woff2': 'dataurl' } });
+  script = bundle.outputFiles.find(file => file.path.endsWith('.js'))!.text;
+  styles = bundle.outputFiles.find(file => file.path.endsWith('.css'))?.text || '';
+});
+async function fixture(page: Page, query = '', theme = 'dark') {
+  await page.route('https://outline.test/**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html data-theme="dark" data-sesl-redesign><body class="nav-collapsed"><div id="fixture"></div></body></html>' }));
+  await page.goto(`https://outline.test/article${query}`);
+  await page.evaluate(value => localStorage.setItem('theme', value), theme);
+  for (const file of ['app/styles/shared.css', 'app/globals.css', 'app/styles/sesl-tokens.css', 'app/styles/sesl-typography.css', 'app/styles/ui.css', 'app/blog/blog.css']) await page.addStyleTag({ content: fs.readFileSync(file, 'utf8').replace(/@import[^;]+;/g, '') });
+  await page.addStyleTag({ content: styles + `@font-face{font-family:'One UI Sans';src:url(data:font/woff2;base64,${fs.readFileSync('lib/richBlog/one-ui-sans.woff2').toString('base64')}) format('woff2');font-weight:100 900}body{margin:0;background:var(--background);color:var(--primary);font-family:'One UI Sans',sans-serif}` });
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (value: string) => { (window as unknown as { copied: string }).copied = value; } } }));
+  await page.addScriptTag({ content: script });
+  await expect(page.getByRole('heading', { name: 'Outline test' })).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+}
+
+test('desktop rail opens on hover, indents nested headings and excludes block labels', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 }); await fixture(page);
+  const trigger = page.getByRole('button', { name: 'Table of contents', exact: true }), nav = page.getByRole('navigation', { name: 'Table of contents' });
+  await expect(trigger).toBeVisible(); await expect(nav).toHaveCount(0);
+  await trigger.hover(); await expect(nav).toBeVisible();
+  await expect(trigger).toHaveCSS('opacity', '0');
+  await expect(nav.getByRole('link')).toHaveCount(21);
+  await expect(nav.getByRole('link', { name: 'First section', exact: true })).toHaveAttribute('aria-current', 'location');
+  await expect(nav.getByRole('link', { name: /Table label|Embedded label|Hidden heading/ })).toHaveCount(0);
+  const padding = async (name: string) => nav.getByRole('link', { name, exact: true }).evaluate(element => parseFloat(getComputedStyle(element).paddingLeft));
+  expect(await padding('Detail')).toBeGreaterThan(await padding('First section'));
+  const bounds = (await nav.boundingBox())!; expect(bounds.y + bounds.height).toBeLessThanOrEqual(900);
+  await expect(nav).toHaveCSS('border-radius', '28px');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'test-results/post-outline-desktop.png' });
+  await page.mouse.move(300, 300); await expect(nav).toHaveCount(0);
+});
+
+test('the outline stays inside a small desktop viewport in light mode', async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 600 }); await fixture(page, '', 'light');
+  await page.getByRole('button', { name: 'Table of contents', exact: true }).focus();
+  const nav = page.getByRole('navigation', { name: 'Table of contents' });
+  await expect(nav).toBeVisible();
+  const bounds = (await nav.boundingBox())!;
+  expect(bounds.x).toBeGreaterThan(0); expect(bounds.y + bounds.height).toBeLessThanOrEqual(600);
+  await page.keyboard.press('ArrowDown'); await expect(nav.getByRole('link', { name: 'First section', exact: true })).toBeFocused(); await page.keyboard.press('End');
+  await expect(nav.getByRole('link', { name: 'Later section 17', exact: true })).toBeFocused();
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  await expect(nav).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+});
+
+test('section jumps update anchors, clear the toolbar, focus the heading and track scrolling', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' }); await page.setViewportSize({ width: 1024, height: 900 }); await fixture(page);
+  await page.getByRole('button', { name: 'Table of contents', exact: true }).hover();
+  await page.getByRole('link', { name: 'Later section 8', exact: true }).evaluate(link => link.addEventListener('click', () => {
+    setTimeout(() => { const media = document.createElement('div'); media.style.height = '240px'; media.dataset.lateMedia = 'true'; document.getElementById('later-8')!.before(media); }, 80);
+  }, { once: true }));
+  await page.getByRole('navigation', { name: 'Table of contents' }).getByRole('link', { name: 'Later section 8', exact: true }).click();
+  await expect(page).toHaveURL(/#later-8$/); await expect(page.locator('#later-8')).toBeFocused();
+  await expect(page.getByRole('navigation', { name: 'Table of contents' })).toHaveCount(0);
+  await expect(page.locator('[data-late-media]')).toHaveCount(1);
+  await expect.poll(() => page.locator('#later-8').evaluate(element => Math.round(element.getBoundingClientRect().top))).toBe(104);
+  // User scrolling takes over immediately from the brief layout-settling guard.
+  await page.mouse.wheel(0, 40);
+  await page.evaluate(() => window.scrollTo({ top: document.getElementById('later-9')!.getBoundingClientRect().top + scrollY - 104, behavior: 'instant' }));
+  await page.getByRole('button', { name: 'Table of contents', exact: true }).hover();
+  await expect(page.getByRole('link', { name: 'Later section 9', exact: true })).toHaveAttribute('aria-current', 'location');
+  const marker = page.locator('.post-outline-markers [data-current=true]');
+  expect(await marker.evaluate(element => { const bounds = element.getBoundingClientRect(), parent = element.parentElement!.getBoundingClientRect(); return bounds.top >= parent.top && bounds.bottom <= parent.bottom; })).toBe(true);
+});
+
+test('keyboard opening, Escape, outside dismissal and dynamic article views work', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 }); await fixture(page);
+  const trigger = page.getByRole('button', { name: 'Table of contents', exact: true }), nav = page.getByRole('navigation', { name: 'Table of contents' });
+  await trigger.focus(); await expect(nav).toBeVisible(); await page.keyboard.press('ArrowDown');
+  await expect(nav.getByRole('link', { name: 'First section', exact: true })).toBeFocused();
+  await page.keyboard.press('End'); await expect(nav.getByRole('link', { name: 'Later section 17', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape'); await expect(trigger).toBeFocused(); await expect(nav).toHaveCount(0);
+  await trigger.click(); await expect(nav).toBeVisible(); await page.getByRole('heading', { name: 'Outline test' }).click(); await expect(nav).toHaveCount(0);
+  await page.getByRole('button', { name: 'Toggle combined view' }).click(); await expect(trigger).toHaveCount(0);
+  await page.getByRole('button', { name: 'Toggle combined view' }).click(); await expect(trigger).toBeVisible();
+});
+
+test('the outline is absent on mobile and posts with only one heading', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 }); await fixture(page);
+  await expect(page.locator('.post-outline')).toHaveCount(0);
+  await expect(page.locator('.main-content')).toHaveCSS('padding-right', '20px');
+  await page.setViewportSize({ width: 1024, height: 900 }); await expect(page.locator('.post-outline')).toBeVisible();
+  await page.locator('.post-outline-trigger').click();
+  await page.mouse.move(200, 100);
+  await page.setViewportSize({ width: 699, height: 900 }); await expect(page.locator('.post-outline')).toHaveCount(0);
+  await page.setViewportSize({ width: 1024, height: 900 }); await expect(page.getByRole('navigation', { name: 'Table of contents' })).toHaveCount(0);
+  await fixture(page, '?single'); await expect(page.locator('.post-outline')).toHaveCount(0);
+});
+
+test('heading copy controls appear on hover or focus and preserve the article URL', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 }); await fixture(page, '?edition=beta');
+  const heading = page.locator('#first'), copy = page.getByRole('button', { name: 'Copy link to First section', exact: true });
+  await expect(copy).toHaveCSS('opacity', '0'); await heading.hover(); await expect(copy).toHaveCSS('opacity', '1');
+  await copy.click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe('https://outline.test/article?edition=beta#first');
+  await expect(page.getByRole('status').filter({ hasText: 'Heading link copied' })).toBeVisible();
+  await expect(page).toHaveURL('https://outline.test/article?edition=beta');
+  await page.mouse.move(10, 10); await copy.focus(); await expect(copy).toHaveCSS('opacity', '1');
+});
+
+test('Studio and Admin actions follow developer mode changes', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 900 }); await fixture(page);
+  const more = page.getByRole('button', { name: 'More post options' });
+  await more.click(); await expect(page.getByRole('menuitem', { name: /^Open in/ })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { localStorage.setItem('developer-options-enabled', 'true'); dispatchEvent(new Event('developer-options-changed')); });
+  await more.click();
+  await expect(page.getByRole('menuitem', { name: 'Open in Sanity Studio' })).toHaveAttribute('href', 'https://studio.tjg.gg/intent/edit/id=post-test-123;type=post');
+  await expect(page.getByRole('menuitem', { name: 'Open in TJG Admin' })).toHaveAttribute('href', 'https://admin.tjg.gg/content/posts/post-test-123');
+  await expect(page.getByRole('menuitem', { name: 'Edit', exact: true })).toHaveCount(0);
+  await page.evaluate(() => { localStorage.setItem('developer-options-enabled', 'false'); dispatchEvent(new Event('developer-options-changed')); });
+  await expect(page.getByRole('menuitem', { name: /^Open in/ })).toHaveCount(0);
+});

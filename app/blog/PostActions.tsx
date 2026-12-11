@@ -1,6 +1,6 @@
 "use client";
 
-import { More, Copy, Edit } from '@thatjoshguy/oneui-icons';
+import { More, Copy, Open } from '@thatjoshguy/oneui-icons';
 import { useEffect, useState } from 'react';
 import ForceRefreshButton from './[slug]/ForceRefreshButton';
 import Menu, { type MenuItem } from '../components/ui/Menu';
@@ -55,7 +55,13 @@ export default function PostActions({ slug, postId, preview = false }: { slug: s
     onSelect: () => { setCombined(!showingCombined); if (pathname !== `/blog/${slug}`) router.push(`/blog/${slug}`); } });
   items.push({ id: 'copy', label: 'Copy link', icon: <Copy size={20} color="currentColor" />, section: true, keepOpen: true,
     onSelect: async () => setNotice(await copyArticleLink()) });
-  if (!preview && devOptionsEnabled && postId) items.push({ id: 'edit', label: 'Edit', icon: <Edit size={20} color="currentColor" />, href: `https://admin.tjg.gg/content/posts/${encodeURIComponent(postId)}`, onSelect: () => {} });
+  if (!preview && devOptionsEnabled && postId) {
+    const documentId = encodeURIComponent(postId.replace(/^drafts\./, ''));
+    items.push(
+      { id: 'open-studio', label: 'Open in Sanity Studio', icon: <Open size={20} color="currentColor" />, href: `https://studio.tjg.gg/intent/edit/id=${documentId};type=post`, onSelect: () => {} },
+      { id: 'open-admin', label: 'Open in TJG Admin', icon: <Open size={20} color="currentColor" />, href: `https://admin.tjg.gg/content/posts/${documentId}`, onSelect: () => {} },
+    );
+  }
 
   return <div className="top-app-bar-action-group" role="group" aria-label="Post actions">
     {!preview && <ForceRefreshButton slug={slug} />}
