@@ -160,6 +160,14 @@ export default function PortableTextContent({ blocks }: PortableTextContentProps
   }
   while (index < blocks.length) {
     const block = blocks[index];
+    if (block._type === 'blogButton' && blocks[index + 1]?._type === 'blogButton') {
+      const buttons: React.ReactNode[] = [];
+      const start = index;
+      while (index < blocks.length && blocks[index]._type === 'blogButton') {
+        buttons.push(renderBlock(blocks[index], index, false)); index++;
+      }
+      renderedBlocks.push(<div className="blog-button-group" key={`buttons-${start}`}>{buttons}</div>); continue;
+    }
     if (block.listItem) { renderedBlocks.push(list(Math.max(1, Math.min(6, block.level || 1)), block.listItem)); continue; }
     let heading: { id: string; level: number } | undefined;
     if (/^h[1-6]$/.test(block.style || '')) {

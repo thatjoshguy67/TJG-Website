@@ -67,10 +67,12 @@ JavaScript. The document provides `--background`, `--foreground`, `--surface`,
 `--primary`, `--outline`, and `--radius` variables; it follows the site's theme.
 Use these variables when designing a demo to match the surrounding SESL card.
 
+HTML defaults to the site’s typography, with an embedded One UI Sans font; author CSS can override it. A subtle outline appears when the frame background is too close to the page background. Frames add no padding to authored content.
+
 Code loads automatically in a lazy-loaded frame, inside `sandbox="allow-scripts"` without
 same-origin permission. The frame has its own CSP: external scripts, fetch/XHR,
 workers, forms and nested frames are blocked. Images can use data URLs or Sanity's
-CDN. Do not rely on CDN libraries or site/global JavaScript. Theme changes preserve the running demo's state.
+CDN. Fonts are embedded data URLs; external font requests remain blocked. Do not rely on CDN libraries or site/global JavaScript. Theme changes preserve the running demo's state.
 
 Provide a text explanation; an optional image is displayed before loading.
 Printing displays that fallback instead of the running frame. Images, HTML, code and tables render directly in the article. Charts use shadcn's interactive chart panel, with selectable summaries in the header.

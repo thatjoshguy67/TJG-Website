@@ -6,8 +6,11 @@ import type { AccordionBlock } from './types';
 
 type RowProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'value'> & { label: ReactNode; trailing?: ReactNode };
 export type AccordionUi = { Group: ComponentType<HTMLAttributes<HTMLDivElement>>; Row: ComponentType<RowProps>; Header: ComponentType<{ children?: ReactNode; id?: string }> };
+export function SectionHeader({ children, id }: { children?: ReactNode; id?: string }) {
+  return <h2 className="ui-subheader" id={id}>{children}</h2>;
+}
 const previewUi: AccordionUi = {
-  Header: ({ children, id }) => <h2 className="ui-subheader" id={id}>{children}</h2>,
+  Header: SectionHeader,
   Group: ({ className = '', ...props }) => <div {...props} className={`ui-group ${className}`} />,
   Row: ({ label, trailing, className = '', ...props }) => <button type="button" {...props} className={`ui-row ui-row-interactive ${className}`}><span className="ui-row-inner"><span className="ui-row-content"><span className="ui-row-title">{label}</span></span><span className="ui-row-trailing">{trailing}</span></span></button>,
 };

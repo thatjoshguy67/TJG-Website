@@ -296,8 +296,8 @@
 /* --- Headings --- */
 
 .body-text h1 { font-size: 32px !important; margin: 14px 10px 8px 10px !important; }
-.body-text h2:not(.ui-subheader):not(.rich-blog-accordion .title) { font-size: 28px !important; margin: 12px 10px 6px 10px !important; }
-.body-text h3:not(.ui-subheader):not(.rich-blog-accordion .title) { font-size: 24px !important; margin: 10px 10px 6px 10px !important; }
+.body-text h2:where(:not(.ui-subheader):not(.rich-blog-accordion .title)) { font-size: 28px !important; margin: 12px 10px 6px 10px !important; }
+.body-text h3:where(:not(.ui-subheader):not(.rich-blog-accordion .title)) { font-size: 24px !important; margin: 10px 10px 6px 10px !important; }
 .body-text h4 { font-size: 20px !important; margin: 8px 10px 4px 10px !important; }
 .body-text h5 { font-size: 18px !important; margin: 8px 10px 4px 10px !important; }
 .body-text h6 { font-size: 16px !important; margin: 6px 10px 4px 10px !important; }
@@ -1534,13 +1534,13 @@ body.post-reading-compact .body-text :is(p, li, td, th, blockquote) {
 body.post-reading-compact .body-text p { margin-block: 6px !important; }
 body.post-reading-compact .body-text :is(ul, ol) { margin-block: 6px !important; }
 body.post-reading-compact .body-text li { margin-block: 2px !important; }
-body.post-reading-compact .body-text :is(h1, h2, h3, h4, h5, h6):not(.ui-subheader):not(.rich-blog-accordion .title) {
+body.post-reading-compact .body-text :is(h1, h2, h3, h4, h5, h6):where(:not(.ui-subheader):not(.rich-blog-accordion .title)) {
   line-height: 1.2 !important;
   margin-block: 10px 5px !important;
 }
 body.post-reading-compact .body-text h1 { font-size: 25px !important; }
-body.post-reading-compact .body-text h2:not(.ui-subheader):not(.rich-blog-accordion .title) { font-size: 22px !important; }
-body.post-reading-compact .body-text h3:not(.ui-subheader):not(.rich-blog-accordion .title) { font-size: 20px !important; }
+body.post-reading-compact .body-text h2:where(:not(.ui-subheader):not(.rich-blog-accordion .title)) { font-size: 22px !important; }
+body.post-reading-compact .body-text h3:where(:not(.ui-subheader):not(.rich-blog-accordion .title)) { font-size: 20px !important; }
 body.post-reading-compact .body-text h4 { font-size: 18px !important; }
 body.post-reading-compact .body-text h5 { font-size: 16px !important; }
 body.post-reading-compact .body-text h6 { font-size: 15px !important; }
@@ -1619,3 +1619,34 @@ body .body-text .blog-callout :is(p, .blog-callout-body) {
 }
 body.post-reading-active:not(.post-reading-compact) .body-text .blog-callout { font-size: 18px; line-height: 1.65; }
 body.post-reading-compact .body-text .blog-callout { font-size: 15px; }
+
+.body-text .blog-button-group{display:flex;gap:12px;align-items:stretch;margin:20px 10px}
+.body-text .blog-button-group .blog-button-wrapper{display:flex;flex:1;min-width:0;margin:0;padding:0}
+.body-text .blog-button-group a{display:flex;align-items:center;justify-content:center;flex:1;min-width:0;white-space:normal;text-align:center}
+
+/* The article owns block spacing. Flex child margins add together rather than
+   collapse, so individual prose and rich-block margins must not stack here. */
+.body-text.portable-text {
+  display: flex;
+  flex-direction: column;
+  row-gap: 18px;
+}
+body .body-text.portable-text > *,
+body.post-reading-active .body-text.portable-text > p,
+body.post-reading-compact .body-text.portable-text > * {
+  margin-block: 0 !important;
+}
+body .body-text.portable-text > :is(h2, h3, h4, h5, h6),
+body.post-reading-compact .body-text.portable-text > :is(h2, h3, h4, h5, h6) {
+  margin-top: 6px !important;
+}
+body .body-text.portable-text > :first-child,
+body.post-reading-compact .body-text.portable-text > :first-child {
+  margin-top: 0 !important;
+}
+/* CategoryHeader keeps its native typography and inset; the article gap
+   already supplies its leading space. */
+.body-text.portable-text > :is(.rich-blog, .rich-blog-accordion) > .ui-subheader {
+  padding-top: 0;
+}
+body.post-reading-compact .body-text.portable-text { row-gap: 12px; }

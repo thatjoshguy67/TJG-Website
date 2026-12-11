@@ -23,8 +23,8 @@ a:not(:any-link) {
 }
 
 /* Inline hyperlinks in prose / WordPress only — not list rows (list/media-card) */
-.body-text a:any-link:not(.list):not(.media-card):not(.blog-button),
-.body-text a:not(:any-link):not(.list):not(.media-card):not(.blog-button) {
+.body-text a:any-link:not(.list):not(.media-card):not(.blog-button):not(.ui-button),
+.body-text a:not(:any-link):not(.list):not(.media-card):not(.blog-button):not(.ui-button) {
   color: var(--accent-link);
 }
 

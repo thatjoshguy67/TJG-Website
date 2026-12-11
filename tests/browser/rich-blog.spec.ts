@@ -49,7 +49,7 @@ for (const width of [390, 1440]) for (const theme of ['light', 'dark']) {
     expect((await compare.locator('figcaption').boundingBox())!.width).toBeLessThanOrEqual((await compare.boundingBox())!.width - 20);
     await expect(range).toHaveCSS('touch-action', 'none');
     await expect(viewport).toHaveCSS('border-radius', '28px');
-    expect((await range.boundingBox())!.width).toBe(44);
+    expect((await range.boundingBox())!.height).toBeGreaterThan((await range.boundingBox())!.width);
     const chart = page.locator('[data-rich-block="chart"]');
     await chart.getByRole('button', { name: 'Before', exact: true }).click(); await expect(chart.getByRole('button', { name: 'Before', exact: true })).toHaveAttribute('aria-pressed', 'false');
     await expect(chart.getByText('View data', { exact: true })).toHaveCount(0); await expect(chart.getByText(/^Source:/)).toHaveCount(0); await expect(chart.getByRole('table')).toHaveCount(0);
@@ -152,11 +152,7 @@ test('chart kinds render negative values and gaps without invalid SVG geometry',
     await dialog.getByLabel('Chart type').selectOption(kind); await dialog.getByRole('tab', { name: 'Preview', exact: true }).click();
     await expect(dialog.locator('.rich-blog-chart')).toBeVisible();
     expect(await dialog.locator('.rich-blog-chart').evaluate(svg => /NaN|Infinity/.test(svg.innerHTML))).toBe(false);
-    if (kind === 'bar' || kind === 'stackedBar') {
-      await expect(dialog.locator('[data-rounded-end=top]').first()).toBeVisible(); await expect(dialog.locator('[data-rounded-end=bottom]').first()).toBeVisible();
-      expect(await dialog.locator('[data-rounded-end=top]').first().getAttribute('d')).toMatch(/A/);
-      if (kind === 'stackedBar') await expect(dialog.locator('[data-rounded-end=none]').first()).toBeVisible();
-    }
+    if (kind === 'bar' || kind === 'stackedBar') expect(await dialog.locator('.recharts-bar-rectangle path').first().getAttribute('d')).not.toMatch(/A/);
     if (kind === 'line') expect(await dialog.locator('.recharts-area-curve').first().getAttribute('d')).toMatch(/M[^M]+M/);
     await dialog.getByRole('tab', { name: 'Edit', exact: true }).click();
   }
@@ -182,6 +178,11 @@ test('code blocks highlight safely, copy raw code, follow the theme and scroll l
   expect(await page.locator('html').getAttribute('data-copied')).toContain('export function renderWidget');
   expect(await page.locator('html').getAttribute('data-copied')).not.toContain('1export');
   await expect(block.locator('pre')).toHaveCSS('font-family', /Google Sans Code/);
+  expect(await block.locator('pre').evaluate(element => {
+    const longest = Math.max(...[...element.querySelectorAll('.rich-blog-code-content')].map(content => content.getBoundingClientRect().width));
+    const number = element.querySelector('.rich-blog-code-number')?.getBoundingClientRect().width || 0;
+    return element.scrollWidth <= Math.max(element.clientWidth, Math.ceil(longest + number + 40)) + 1;
+  })).toBe(true);
   const originalHeight = (await block.locator('.rich-blog-code-line').first().boundingBox())!.height;
   const wrap = block.getByRole('button', { name: 'Wrap lines', exact: true });
   await expect(wrap).toHaveAttribute('aria-pressed', 'false'); await wrap.click(); await expect(wrap).toHaveAttribute('aria-pressed', 'true');
@@ -207,6 +208,18 @@ test('admin authors code blocks with keyboard tabs and preserves them on save', 
   await expect(dialog.getByRole('region', { name: 'Main.kt' })).toContainText('<script> is text'); await expect(dialog.locator('.rich-blog-code script')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Save block' }).click(); await page.getByRole('button', { name: 'Save post fixture' }).click();
   const blocks = JSON.parse((await page.getByTestId('saved-json').textContent())!); expect(blocks.find((block: { filename: string }) => block.filename === 'Main.kt')).toMatchObject({ _type: 'codeBlock', language: 'kotlin', highlightLines: '2' });
+});
+
+test('article spacing does not stack prose margins, block margins and category padding', async ({ page }) => {
+  await page.setViewportSize({ width: 539, height: 1038 }); await fixture(page, 'article-spacing');
+  for (const compact of [false, true]) {
+    await page.locator('body').evaluate((element, enabled) => { element.classList.add('post-reading-active'); element.classList.toggle('post-reading-compact', enabled); }, compact);
+    await expect.poll(() => page.locator('.portable-text').evaluate(root => [...root.children].slice(1).map(element => element.getBoundingClientRect().top - element.previousElementSibling!.getBoundingClientRect().bottom))).toEqual(compact ? [12, 18, 12, 12] : [18, 24, 18, 18]);
+    for (const heading of await page.locator('.portable-text .ui-subheader').all()) await expect(heading).toHaveCSS('padding-top', '0px');
+    const table = page.locator('[data-rich-block=dataTable]');
+    const caption = table.locator('figcaption');
+    expect((await caption.boundingBox())!.y - ((await table.locator('[data-slot=table-container]').boundingBox())!.y + (await table.locator('[data-slot=table-container]').boundingBox())!.height)).toBe(8);
+  }
 });
 
 test('site accordions reuse SESL rows and support keyboard focus and expansion', async ({ page }) => {
@@ -315,4 +328,19 @@ test('admin annotates selected text with a hint and preserves edits on save', as
   const blocks = JSON.parse((await page.getByTestId('saved-json').textContent())!); const intro = blocks.find((block: { _key: string }) => block._key === 'intro');
   const hint = intro.markDefs.find((definition: { _type: string }) => definition._type === 'hint'); expect(hint).toMatchObject({ title: 'More context', text: 'Updated explanation', footer: 'Source notes' });
   expect(intro.children[0].marks).toContain(hint._key); expect(intro.markDefs.find((definition: { _key: string }) => definition._key === 'research').note).toBe('Keep annotation');
+});
+
+test('HTML inherits the site font, keeps author overrides and outlines only similar backgrounds', async ({ page }) => {
+  await fixture(page, 'reader', 'light');
+  const iframe = page.locator('iframe'); const frame = page.frameLocator('iframe');
+  await iframe.scrollIntoViewIfNeeded();
+  await expect(frame.locator('body')).toHaveCSS('font-family', /One UI Sans/);
+  await expect(frame.locator('body')).toHaveCSS('padding', '0px');
+  await expect(iframe).toHaveAttribute('data-outline', 'true'); await expect(iframe).toHaveCSS('outline-width', '1px');
+  await expect.poll(() => frame.locator('body').evaluate(async () => { await document.fonts.ready; return [...document.fonts].some(font => font.family.includes('One UI Sans') && font.status === 'loaded'); })).toBe(true);
+  await frame.locator('body').evaluate(element => { element.style.backgroundColor = '#003c80'; element.style.fontFamily = 'monospace'; });
+  await expect(iframe).toHaveAttribute('data-outline', 'false'); await expect(frame.locator('body')).toHaveCSS('font-family', 'monospace');
+  const pageColour = await page.locator('html').evaluate(element => getComputedStyle(element).backgroundColor);
+  await frame.locator('body').evaluate((element, colour) => { element.style.backgroundColor = colour; }, pageColour);
+  await expect(iframe).toHaveAttribute('data-outline', 'true');
 });

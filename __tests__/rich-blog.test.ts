@@ -1,3 +1,4 @@
+import { similarBackground } from '../lib/richBlog/interactiveAppearance';
 import { hintError } from '../lib/richBlog/hintData';
 import { parseChartData, chartDataError, chartSummaries } from '../lib/richBlog/chartData';
 import { buildInteractiveDocument, INTERACTIVE_CSP } from '../lib/richBlog/interactiveDocument';
@@ -69,4 +70,11 @@ it('requires readable hint information and bounds optional metadata', () => {
   expect(hintError({ _type: 'hint', text: 'A useful explanation.' })).toBeNull();
   expect(hintError({ _type: 'hint', text: '  ' })).toMatch(/information/);
   expect(hintError({ _type: 'hint', text: 'Text', title: 'x'.repeat(201) })).toMatch(/title/);
+});
+
+it('outlines subtle frame backgrounds while leaving distinct backgrounds unframed', () => {
+  expect(similarBackground([0, 0, 0], [0, 0, 0])).toBe(true);
+  expect(similarBackground([255, 255, 255], [248, 248, 250])).toBe(true);
+  expect(similarBackground([0, 0, 0], [255, 255, 255])).toBe(false);
+  expect(similarBackground([255, 255, 255], [0, 60, 128])).toBe(false);
 });
