@@ -1,18 +1,22 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { Bar, BarChart, CartesianGrid, Line, LineChart, Scatter, ScatterChart, XAxis, YAxis } from 'recharts';
-import { ArrowDown } from '@thatjoshguy/oneui-icons';
-import { chartDataError, parseChartData } from './chartData';
+import { useId, useMemo, useState } from 'react';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Scatter, ScatterChart, XAxis, YAxis } from 'recharts';
+import { chartDataError, chartSummaries, parseChartData } from './chartData';
 import type { ChartBlock } from './types';
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from './shadcn/chart';
-import { Button } from './shadcn/button';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from './shadcn/collapsible';
-import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from './shadcn/table';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './shadcn/card';
 
 const format = (value: number) => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 3, notation: Math.abs(value) >= 10000 ? 'compact' : 'standard' }).format(value);
+const formatLabel = (value: unknown) => {
+  const label = String(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(label) && Number.isFinite(Date.parse(label))) return new Date(label).toLocaleDateString('en-GB', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return label.length > 12 ? `${label.slice(0, 10)}…` : label;
+};
 export function Chart({ block }: { block: ChartBlock }) {
+  const gradientId = `chart-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [hidden, setHidden] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string | null>(null);
   const { data, error } = useMemo(() => {
     const error = chartDataError(block.data || '', block.chartType);
     return { error, data: error ? null : parseChartData(block.data || '') };
@@ -21,21 +25,42 @@ export function Chart({ block }: { block: ChartBlock }) {
   const kind = block.chartType || 'line';
   const config: ChartConfig = Object.fromEntries(data.series.map((name, index) => [`s${index}`, { label: name, color: `var(--chart-${index + 1})` }]));
   const rows = data.rows.map(row => ({ label: row.label, ...Object.fromEntries(row.values.map((value, index) => [`s${index}`, value])) }));
-  const visible = data.series.map((name, index) => ({ name, index })).filter(({ name }) => !hidden.includes(name));
+  const active = data.series.includes(selected || '') ? selected : data.series[0];
+  const visible = data.series.map((name, index) => ({ name, index })).filter(({ name }) => kind === 'bar' ? name === active : !hidden.includes(name));
+  const summaries = chartSummaries(data, block.summary);
+  const summaryLabel = block.summary === 'mean' ? 'Mean' : block.summary === 'latest' ? 'Latest' : 'Total';
   const grid = <CartesianGrid vertical={false} />;
-  const xAxis = <XAxis dataKey="label" axisLine={false} tickLine={false} tickMargin={10} minTickGap={24} tickFormatter={value => String(value).length > 12 ? `${String(value).slice(0, 10)}…` : String(value)} />;
-  const yAxis = <YAxis axisLine={false} tickLine={false} tickMargin={8} width={52} tickFormatter={format} />;
+  const xAxis = <XAxis dataKey="label" axisLine={false} tickLine={false} tickMargin={10} minTickGap={24} tickFormatter={formatLabel} />;
+  const yAxis = <YAxis hide={kind === 'bar'} axisLine={false} tickLine={false} tickMargin={8} width={52} tickFormatter={format} />;
   const tooltip = <ChartTooltip cursor={kind !== 'line'} content={<ChartTooltipContent indicator={kind === 'line' ? 'line' : 'dot'} />} />;
-  return <>
-    <div className="rich-blog-legend" aria-label="Chart series">{data.series.map((name, index) => <Button key={name} variant={hidden.includes(name) ? 'ghost' : 'outline'} size="sm" aria-pressed={!hidden.includes(name)} onClick={() => setHidden(current => current.includes(name) ? current.filter(item => item !== name) : [...current, name])}><span className="rich-blog-swatch" style={{ background: `var(--chart-${index + 1})` }} />{name}</Button>)}</div>
-    {(block.yLabel || block.unit) && <p className="rich-blog-axis-heading">{[block.yLabel, block.unit].filter(Boolean).join(' · ')}</p>}
+  const gradients = <defs>{data.series.map((name, index) => <g key={name}>
+    <linearGradient id={`${gradientId}-fill-${index}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={`var(--chart-${index + 1})`} /><stop offset="100%" stopColor={`var(--chart-${index + 1}-end)`} /></linearGradient>
+    <linearGradient id={`${gradientId}-line-${index}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100%" y2="0"><stop offset="0%" stopColor={`var(--chart-${index + 1})`} /><stop offset="100%" stopColor={`var(--chart-${index + 1}-end)`} /></linearGradient>
+    <linearGradient id={`${gradientId}-area-${index}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={`var(--chart-${index + 1})`} stopOpacity={0.24} /><stop offset="100%" stopColor={`var(--chart-${index + 1}-end)`} stopOpacity={0.02} /></linearGradient>
+  </g>)}</defs>;
+  // Adapted from shadcn/ui chart-bar-interactive (MIT); data comes from Portable Text.
+  return <Card className="rich-blog-chart-card">
+    <CardHeader className="rich-blog-chart-header">
+      <div className="rich-blog-chart-intro"><CardTitle className="rich-blog-title">{block.title || 'Chart'}</CardTitle>{block.caption && <CardDescription>{block.caption}</CardDescription>}</div>
+      <div className="rich-blog-chart-metrics" style={{ gridTemplateColumns: `repeat(${Math.min(data.series.length, 3)}, minmax(0, 1fr))` }} aria-label="Chart series">
+        {data.series.map((name, index) => {
+          const enabled = visible.some(series => series.index === index);
+          return <button key={name} type="button" className="rich-blog-chart-metric" aria-label={name} aria-pressed={enabled} data-active={enabled} onClick={() => kind === 'bar' ? setSelected(name) : setHidden(current => current.includes(name) ? current.filter(item => item !== name) : [...current, name])}>
+            <span className="rich-blog-chart-metric-label"><i className="rich-blog-swatch" style={{ background: `linear-gradient(135deg, var(--chart-${index + 1}), var(--chart-${index + 1}-end))` }} />{name}</span>
+            <strong>{summaries[index] === null ? '—' : summaries[index].toLocaleString('en-GB', { maximumFractionDigits: 1 })}</strong>
+            <span className="rich-blog-chart-metric-detail">{summaryLabel}{block.unit ? ` · ${block.unit}` : ''}</span>
+          </button>;
+        })}
+      </div>
+    </CardHeader>
+    <CardContent className="rich-blog-chart-content">
     <ChartContainer config={config} className="rb:h-[280px] rb:w-full rb:aspect-auto rich-blog-chart" aria-label={block.title || 'Chart'}>
-      {kind === 'line' ? <LineChart accessibilityLayer data={rows} margin={{ top: 16, right: 12, bottom: 8, left: 0 }}>{grid}{xAxis}{yAxis}{tooltip}{visible.map(({ name, index }) => <Line key={name} name={name} dataKey={`s${index}`} stroke={`var(--color-s${index})`} strokeWidth={2} dot={data.rows.length <= 50 ? { r: 3, fill: `var(--color-s${index})` } : false} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />)}</LineChart>
-        : kind === 'scatter' ? <ScatterChart accessibilityLayer margin={{ top: 16, right: 12, bottom: 8, left: 0 }}>{grid}<XAxis type="number" dataKey="x" name={block.xLabel || 'X'} axisLine={false} tickLine={false} tickFormatter={format} /><YAxis type="number" dataKey="value" name={block.yLabel || 'Value'} width={52} axisLine={false} tickLine={false} tickFormatter={format} />{tooltip}{visible.map(({ name, index }) => <Scatter key={name} name={name} data={data.rows.filter(row => row.values[index] !== null).map(row => ({ x: Number(row.label), value: row.values[index], label: row.label }))} fill={`var(--color-s${index})`} isAnimationActive={false} />)}</ScatterChart>
-          : <BarChart accessibilityLayer data={rows} stackOffset="sign" margin={{ top: 16, right: 12, bottom: 8, left: 0 }}>{grid}{xAxis}{yAxis}{tooltip}{visible.map(({ name, index }) => <Bar key={name} name={name} dataKey={`s${index}`} fill={`var(--color-s${index})`} radius={4} stackId={kind === 'stackedBar' ? 'series' : undefined} isAnimationActive={false} />)}</BarChart>}
+      {kind === 'line' ? <AreaChart accessibilityLayer data={rows} margin={{ top: 16, right: 12, bottom: 8, left: 0 }}>{gradients}{grid}{xAxis}{yAxis}{tooltip}{visible.map(({ name, index }) => <Area type="linear" key={name} name={name} dataKey={`s${index}`} stroke={`url(#${gradientId}-line-${index})`} fill={`url(#${gradientId}-area-${index})`} fillOpacity={1} strokeWidth={2} dot={data.rows.length <= 50 ? { r: 3, fill: `var(--color-s${index})` } : false} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />)}</AreaChart>
+        : kind === 'scatter' ? <ScatterChart accessibilityLayer margin={{ top: 16, right: 12, bottom: 8, left: 0 }}>{gradients}{grid}<XAxis type="number" dataKey="x" name={block.xLabel || 'X'} axisLine={false} tickLine={false} tickFormatter={format} /><YAxis type="number" dataKey="value" name={block.yLabel || 'Value'} width={52} axisLine={false} tickLine={false} tickFormatter={format} />{tooltip}{visible.map(({ name, index }) => <Scatter key={name} name={name} data={data.rows.filter(row => row.values[index] !== null).map(row => ({ x: Number(row.label), value: row.values[index], label: row.label }))} fill={`url(#${gradientId}-fill-${index})`} isAnimationActive={false} />)}</ScatterChart>
+          : <BarChart accessibilityLayer data={rows} stackOffset="sign" margin={{ top: 16, right: 12, bottom: 8, left: 0 }}>{gradients}{grid}{xAxis}{yAxis}{tooltip}{visible.map(({ name, index }) => <Bar key={name} name={name} dataKey={`s${index}`} fill={`url(#${gradientId}-fill-${index})`} radius={kind === 'stackedBar' ? 3 : 0} stackId={kind === 'stackedBar' ? 'series' : undefined} isAnimationActive={false} />)}</BarChart>}
     </ChartContainer>
     {block.xLabel && <p className="rich-blog-x-label">{block.xLabel}</p>}
-    <Collapsible className="rich-blog-data"><CollapsibleTrigger asChild><Button variant="ghost" size="sm" className="rb:mt-4 rb:gap-2">View data<ArrowDown size={16} color="currentColor" aria-hidden="true" /></Button></CollapsibleTrigger><CollapsibleContent><Table><TableCaption>{block.title || 'Chart data'}{block.unit ? ` (${block.unit})` : ''}</TableCaption><TableHeader><TableRow><TableHead>{block.xLabel || 'Label'}</TableHead>{data.series.map(name => <TableHead key={name}>{name}</TableHead>)}</TableRow></TableHeader><TableBody>{data.rows.map((row, index) => <TableRow key={index}><TableHead scope="row">{row.label}</TableHead>{row.values.map((value, series) => <TableCell key={series}>{value === null ? '—' : value.toLocaleString('en-GB', { maximumFractionDigits: 8 })}</TableCell>)}</TableRow>)}</TableBody></Table></CollapsibleContent></Collapsible>
     {block.source && <p className="rich-blog-note">Source: {/^https?:\/\//i.test(block.sourceUrl || '') ? <a href={block.sourceUrl} target="_blank" rel="noopener noreferrer">{block.source}</a> : block.source}</p>}
-  </>;
+    </CardContent>
+  </Card>;
 }

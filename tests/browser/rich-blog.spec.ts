@@ -35,31 +35,38 @@ for (const width of [390, 1440]) for (const theme of ['light', 'dark']) {
     const range = compare.getByRole('slider');
     await range.focus(); await page.keyboard.press('ArrowRight'); await expect(range).toHaveAttribute('aria-valuenow', '51');
     const viewport = compare.locator('.rich-blog-compare'), rect = (await viewport.boundingBox())!;
-    await page.mouse.move(rect.x + rect.width * .2, rect.y + rect.height / 2); await page.mouse.down(); await page.mouse.move(rect.x + rect.width * .8, rect.y + rect.height / 2); await page.mouse.up();
+    const knob = (await range.boundingBox())!;
+    expect(knob.y).toBeGreaterThan(rect.y); expect(knob.y + knob.height).toBeLessThan(rect.y + rect.height);
+    await page.mouse.move(knob.x + knob.width / 2, knob.y + knob.height / 2); await page.mouse.down(); await page.mouse.move(rect.x + rect.width * .8, rect.y + rect.height / 2); await page.mouse.up();
     expect(Number(await range.getAttribute('aria-valuenow'))).toBeGreaterThan(75);
-    await compare.getByRole('button', { name: 'Reset position' }).click(); await expect(range).toHaveAttribute('aria-valuenow', '50');
-    await compare.getByRole('button', { name: 'Side by side' }).click(); await expect(range).toHaveAttribute('data-disabled', '');
-    await compare.getByRole('button', { name: 'Side by side' }).click();
-    await expect(compare.locator('[data-slot=card]')).toHaveCSS('border-radius', '14px');
-    await expect(compare.locator('[data-slot=card]')).toHaveCSS('background-color', theme === 'dark' ? 'rgb(23, 23, 26)' : 'rgb(252, 252, 255)');
-    expect((await compare.locator('.rich-blog-compare-divider span').boundingBox())!.width).toBe(32);
+    await range.focus(); await page.keyboard.press('Home'); await expect(range).toHaveAttribute('aria-valuenow', '0');
+    await page.keyboard.press('End'); await expect(range).toHaveAttribute('aria-valuenow', '100');
+    await expect(compare.locator('[data-slot=card]')).toHaveCount(0);
+    await expect(compare.locator('.rich-blog-compare-range')).toHaveCount(0);
+    const captionColour = await compare.locator('figcaption').evaluate(element => { const sample = document.createElement('span'); sample.style.color = 'var(--muted-foreground)'; element.append(sample); const colour = getComputedStyle(sample).color; sample.remove(); return colour; });
+    await expect(compare.locator('figcaption')).toHaveCSS('color', captionColour);
+    await expect(range).toHaveCSS('touch-action', 'none');
+    expect((await range.boundingBox())!.width).toBe(44);
     const chart = page.locator('[data-rich-block="chart"]');
     await chart.getByRole('button', { name: 'Before', exact: true }).click(); await expect(chart.getByRole('button', { name: 'Before', exact: true })).toHaveAttribute('aria-pressed', 'false');
-    await chart.getByText('View data', { exact: true }).click(); await expect(chart.getByRole('cell', { name: '120', exact: true })).toBeVisible();
+    await expect(chart.getByText('View data', { exact: true })).toHaveCount(0); await expect(chart.getByRole('table')).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     expect((await chart.locator('.recharts-surface').boundingBox())!.width).toBeGreaterThan(250);
-    await expect(chart.locator('.recharts-line-curve')).toHaveCount(1);
-    const loadButton = page.getByRole('button', { name: 'Load interactive' });
-    expect(await loadButton.evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
-    await expect(chart.locator('.recharts-line-curve')).toHaveCSS('stroke', theme === 'dark' ? 'rgb(255, 178, 101)' : 'rgb(239, 139, 45)');
+    await expect(chart.locator('.recharts-area-curve')).toHaveCount(1);
+    await expect(page.getByRole('button', { name: /Load interactive|Close interactive|Fullscreen/ })).toHaveCount(0);
+    await expect(chart.locator('.recharts-area-curve')).toHaveAttribute('stroke', /^url\(#chart-/);
+    await expect(chart.locator('linearGradient[id$="-fill-1"] stop').first()).toHaveCSS('stop-color', 'rgb(230, 91, 23)');
+    await expect(chart.locator('linearGradient[id$="-fill-1"] stop').last()).toHaveCSS('stop-color', 'rgb(243, 166, 128)');
+    await expect(chart.locator('.recharts-area-area')).toHaveAttribute('fill', /^url\(#chart-/);
     await page.screenshot({ path: `test-results/rich-blog-${theme}-${width}.png`, fullPage: true });
   });
 }
 
 test('interactive code stays isolated, respects theme changes, and has a print fallback', async ({ page }) => {
   await fixture(page);
-  await expect(page.locator('iframe')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Load interactive' }).click();
+  await expect(page.locator('iframe')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: /Load interactive|Close interactive|Fullscreen/ })).toHaveCount(0);
+  await expect(page.locator('iframe')).toHaveCSS('border-width', '0px');
   const frame = page.frameLocator('iframe');
   await expect(frame.getByText('Isolated', { exact: true })).toBeVisible();
   await expect(page.locator('body')).not.toHaveAttribute('data-escaped');
@@ -69,7 +76,7 @@ test('interactive code stays isolated, respects theme changes, and has a print f
   await page.getByRole('button', { name: 'Toggle theme' }).click(); await expect(frame.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('.rich-blog-interactive-fallback')).toBeVisible(); await expect(page.locator('iframe')).toBeHidden();
-  await page.emulateMedia({ media: 'screen' }); await page.getByRole('button', { name: 'Close interactive' }).click(); await expect(page.locator('iframe')).toHaveCount(0);
+  await page.emulateMedia({ media: 'screen' }); await expect(frame.locator('#result')).toHaveText('75');
 });
 
 test('admin saves retain unfamiliar objects, crops, annotations and rich blocks', async ({ page }) => {
@@ -115,17 +122,17 @@ test('admin authors comparisons and HTML demos, then edits and saves them again'
   await dialog.getByRole('button', { name: 'Save block' }).click();
   await page.getByRole('button', { name: 'Interactive HTML', exact: true }).click();
   dialog = page.getByRole('dialog'); await dialog.getByLabel('Title', { exact: true }).fill('New simulation'); await dialog.getByLabel('Text explanation / fallback').fill('Explore the value with the slider.');
-  await dialog.getByRole('tab', { name: 'Preview', exact: true }).click(); await dialog.getByRole('button', { name: 'Load interactive' }).click();
+  await dialog.getByRole('tab', { name: 'Preview', exact: true }).click();
   await expect(dialog.frameLocator('iframe').getByRole('slider')).toBeVisible();
   await dialog.getByRole('button', { name: 'Save block' }).click();
-  const compareCard = page.locator('.admin-rich-object').filter({ has: page.getByText('New comparison', { exact: true }) });
+  const compareCard = page.locator('.admin-rich-object').filter({ has: page.getByRole('figure', { name: 'New comparison', exact: true }) });
   await compareCard.getByRole('button', { name: 'Edit image comparison' }).click();
   dialog = page.getByRole('dialog'); await expect(dialog.getByLabel('Initial position (%)')).toHaveValue('35'); await dialog.getByLabel('Initial position (%)').fill('60'); await dialog.getByRole('button', { name: 'Save block' }).click();
   await page.getByRole('button', { name: 'Save post fixture' }).click();
   const blocks = JSON.parse((await page.getByTestId('saved-json').textContent())!);
   const compare = blocks.find((block: { title: string }) => block.title === 'New comparison'); expect(compare.initialPosition).toBe(60); expect(compare.orientation).toBe('vertical');
   expect(blocks.find((block: { title: string }) => block.title === 'New simulation').fallbackText).toContain('Explore');
-  const saved = page.getByTestId('saved-reader').locator('[data-rich-block="imageComparison"]').filter({ hasText: 'New comparison' });
+  const saved = page.getByTestId('saved-reader').getByRole('figure', { name: 'New comparison', exact: true });
   await expect(saved.getByRole('slider')).toHaveAttribute('aria-valuenow', '60');
   await saved.locator('.rich-blog-compare').scrollIntoViewIfNeeded();
   const viewport = (await saved.locator('.rich-blog-compare').boundingBox())!;
@@ -142,7 +149,7 @@ test('chart kinds render negative values and gaps without invalid SVG geometry',
     await dialog.getByLabel('Chart type').selectOption(kind); await dialog.getByRole('tab', { name: 'Preview', exact: true }).click();
     await expect(dialog.locator('.rich-blog-chart')).toBeVisible();
     expect(await dialog.locator('.rich-blog-chart').evaluate(svg => /NaN|Infinity/.test(svg.innerHTML))).toBe(false);
-    if (kind === 'line') expect(await dialog.locator('.recharts-line-curve').first().getAttribute('d')).toMatch(/M[^M]+M/);
+    if (kind === 'line') expect(await dialog.locator('.recharts-area-curve').first().getAttribute('d')).toMatch(/M[^M]+M/);
     await dialog.getByRole('tab', { name: 'Edit', exact: true }).click();
   }
 });
@@ -191,6 +198,10 @@ test('site accordions reuse SESL rows and support keyboard focus and expansion',
   await expect(first).toHaveClass(/ui-row-interactive/); await expect(first).toHaveAttribute('data-row-kind', 'action');
   await first.focus(); await page.keyboard.press('Enter'); await expect(first).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByRole('region', { name: 'Methodology' })).toContainText('example workload');
+  await page.getByRole('region', { name: 'Methodology' }).hover();
+  const wholeSection = first.locator('..');
+  expect(await wholeSection.evaluate(element => getComputedStyle(element).backgroundColor)).not.toBe('rgba(0, 0, 0, 0)');
+  await expect(first).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await page.keyboard.press('ArrowDown'); await expect(second).toBeFocused(); await page.keyboard.press('Space');
   await expect(second).toHaveAttribute('aria-expanded', 'true'); await expect(first).toHaveAttribute('aria-expanded', 'false');
   await page.screenshot({ path: 'test-results/sesl-blog-accordion.png', fullPage: true });
@@ -203,6 +214,10 @@ test('native and preserved article tables use shadcn and retain headings and lin
   const legacy = page.getByRole('table', { name: 'Preserved article table' }); await expect(legacy).toHaveAttribute('data-slot', 'table');
   await expect(legacy.getByRole('link', { name: 'Preserved link' })).toHaveAttribute('href', 'https://example.com');
   await expect(legacy.locator('th').first()).toHaveAttribute('scope', 'col');
+  await expect(native).toHaveCSS('border-collapse', 'collapse');
+  await expect(native.locator('thead')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(native.locator('tbody tr').first()).toHaveCSS('border-bottom-width', '1px');
+  await expect(native.locator('tbody td').first()).toHaveCSS('padding', '12px 16px');
   const scroll = native.locator('..'); await scroll.focus(); await expect(scroll).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
@@ -227,4 +242,48 @@ test('admin authors tables and expandable sections and preserves them on save', 
   expect(blocks.find((block: { title: string }) => block.title === 'New FAQ').items).toHaveLength(2);
   expect(blocks.find((block: { title: string }) => block.title === 'New FAQ').items.every((item: { _type: string }) => item._type === 'accordionItem')).toBe(true);
   expect(blocks.find((block: { title: string }) => block.title === 'New compatibility table').data).toContain('Tables,Available');
+});
+
+test('interactive shadcn bar chart switches series through its totals', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 }); await fixture(page, 'bar-chart', 'dark');
+  const chart = page.locator('[data-rich-block="chart"]');
+  const desktop = chart.getByRole('button', { name: 'Desktop', exact: true }), mobile = chart.getByRole('button', { name: 'Mobile', exact: true });
+  await expect(desktop).toHaveAttribute('aria-pressed', 'true'); await expect(desktop).toContainText('5,175'); await expect(mobile).toContainText('5,445');
+  await expect(chart.locator('.recharts-bar')).toHaveCount(1);
+  const initialFill = await chart.locator('.recharts-bar-rectangle path').first().getAttribute('fill');
+  await mobile.click(); await expect(mobile).toHaveAttribute('aria-pressed', 'true'); await expect(desktop).toHaveAttribute('aria-pressed', 'false');
+  await expect(chart.locator('.recharts-bar')).toHaveCount(1);
+  expect(await chart.locator('.recharts-bar-rectangle path').first().getAttribute('fill')).not.toBe(initialFill);
+  await expect(chart.getByRole('table')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.screenshot({ path: 'test-results/interactive-chart-dark-mobile.png', fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 1000 }); await page.screenshot({ path: 'test-results/interactive-chart-dark-desktop.png', fullPage: true });
+});
+
+test('text hints support hover, focus, Escape and tap without exposing markup', async ({ page }) => {
+  await fixture(page, 'reader', 'dark');
+  const trigger = page.getByRole('button', { name: 'annotated text', exact: true });
+  await trigger.hover(); const content = page.locator('[data-slot="hover-card-content"]');
+  await expect(content).toContainText('A useful detail'); await expect(content).toContainText('Editable in Admin and Studio');
+  await trigger.focus(); await page.keyboard.press('Escape'); await expect(content).toHaveCount(0);
+  await page.keyboard.press('Tab'); await trigger.focus(); await expect(content).toBeVisible();
+  await page.keyboard.press('Escape'); await page.mouse.move(0, 0); await trigger.click(); await expect(content).toBeVisible();
+  await page.getByRole('heading', { level: 1 }).click(); await expect(content).toHaveCount(0);
+});
+
+test('admin annotates selected text with a hint and preserves edits on save', async ({ page }) => {
+  test.skip(!hasAdmin, 'Requires the sibling TJG-Admin checkout and dependencies.');
+  await fixture(page, 'admin'); await expect(page.locator('.tiptap')).toBeVisible();
+  const paragraph = page.locator('.tiptap p').filter({ hasText: 'A retained introduction.' }).first();
+  await paragraph.click({ clickCount: 3 });
+  await page.getByRole('button', { name: 'Hint', exact: true }).click();
+  let dialog = page.getByRole('dialog'); await dialog.getByLabel('Hint title').fill('More context'); await dialog.getByLabel('Hint information').fill('Helpful information <script> stays text.'); await dialog.getByLabel('Hint footer').fill('Source notes');
+  await dialog.getByRole('button', { name: 'Save hint', exact: true }).click(); await expect(dialog).toHaveCount(0);
+  await paragraph.locator('[data-inline-hint]').hover(); await expect(page.locator('[data-slot=hover-card-content]')).toContainText('Helpful information <script> stays text.');
+  await paragraph.locator('[data-inline-hint]').click(); await page.getByRole('button', { name: 'Hint', exact: true }).click();
+  dialog = page.getByRole('dialog'); await expect(dialog.getByLabel('Hint information')).toHaveValue('Helpful information <script> stays text.'); await dialog.getByLabel('Hint information').fill('Updated explanation'); await dialog.getByRole('button', { name: 'Save hint', exact: true }).click();
+  await page.getByRole('button', { name: 'Save post fixture' }).click();
+  const blocks = JSON.parse((await page.getByTestId('saved-json').textContent())!); const intro = blocks.find((block: { _key: string }) => block._key === 'intro');
+  const hint = intro.markDefs.find((definition: { _type: string }) => definition._type === 'hint'); expect(hint).toMatchObject({ title: 'More context', text: 'Updated explanation', footer: 'Source notes' });
+  expect(intro.children[0].marks).toContain(hint._key); expect(intro.markDefs.find((definition: { _key: string }) => definition._key === 'research').note).toBe('Keep annotation');
 });

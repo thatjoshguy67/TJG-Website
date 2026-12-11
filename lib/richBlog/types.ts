@@ -14,7 +14,7 @@ export type ImageComparisonBlock = Base & {
 };
 export type ChartKind = 'line' | 'bar' | 'stackedBar' | 'scatter';
 export type ChartBlock = Base & {
-  _type: 'chart'; chartType?: ChartKind; data?: string;
+  _type: 'chart'; chartType?: ChartKind; data?: string; summary?: 'total' | 'mean' | 'latest';
   xLabel?: string; yLabel?: string; unit?: string; source?: string; sourceUrl?: string;
 };
 export type InteractiveHtmlBlock = Base & {

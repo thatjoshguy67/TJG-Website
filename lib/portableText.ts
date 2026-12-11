@@ -4,6 +4,9 @@ export type PortableTextMarkDef = {
   _key: string;
   _type: string;
   href?: string;
+  title?: string;
+  text?: string;
+  footer?: string;
 };
 
 export type PortableTextSpan = {

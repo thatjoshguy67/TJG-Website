@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const runtime = ['types.ts', 'chartData.ts', 'code.ts', 'highlightCode.ts', 'CodeBlock.tsx', 'validation.ts', 'interactiveDocument.ts', 'images.ts', 'Chart.tsx', 'RichBlogBlock.tsx', 'rich-blog.css', 'google-sans-code.ttf', 'google-sans-code-OFL.txt'];
-runtime.push('one-ui-sans.woff2', 'csv.ts', 'tableData.ts', 'DataTable.tsx', 'Accordion.tsx');
+runtime.push('hintData.ts', 'Hint.tsx', 'one-ui-sans.woff2', 'csv.ts', 'tableData.ts', 'DataTable.tsx', 'Accordion.tsx');
 runtime.push(...(await readdir(path.join(root, 'lib/richBlog/shadcn'))).map(file => `shadcn/${file}`));
 const targets = [
   { directory: path.resolve(root, '../TJG-Admin/src/lib/richBlog'), files: runtime },

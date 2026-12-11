@@ -14,6 +14,7 @@ import SiteRichBlogBlock from './SiteRichBlogBlock';
 import { isRichBlogBlock } from '../../lib/richBlog/types';
 import { sanityConfig } from '../../lib/sanity.config';
 import '../../lib/richBlog/rich-blog.css';
+import { Hint } from '../../lib/richBlog/Hint';
 
 interface PortableTextContentProps {
   blocks: PortableTextBlock[];
@@ -28,7 +29,9 @@ function renderSpan(span: PortableTextSpan, markDefs: PortableTextMarkDef[] | un
 
   for (const mark of span.marks || []) {
     const def = getMarkDef(markDefs, mark);
-    if (def?._type === 'link' && def.href) {
+    if (def?._type === 'hint' && def.text) {
+      node = <Hint key={`${span._key || index}-${mark}`} definition={{ ...def, _type: 'hint', text: def.text }}>{node}</Hint>;
+    } else if (def?._type === 'link' && def.href) {
       node = (
         <a key={`${span._key || index}-${mark}`} href={safeContentHref(def.href) || undefined} target="_blank" rel="noopener noreferrer">
           {node}

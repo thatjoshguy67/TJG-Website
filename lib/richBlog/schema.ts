@@ -1,8 +1,11 @@
-import { defineArrayMember, defineField } from 'sanity';
+import { defineArrayMember, defineField, type BlockAnnotationProps } from 'sanity';
 import { chartDataError } from './chartData';
 import { ChartDataInput, TableDataInput, CodeTextInput, RichBlockPreview } from './StudioPreview';
-import type { RichBlogBlock } from './types';
 import { CODE_LANGUAGES } from './code';
+import { Hint } from './Hint';
+import type { HintDefinition } from './hintData';
+import { hintError } from './hintData';
+import { createElement } from 'react';
 import { validateRichBlogBlock } from './validation';
 
 const title = () => defineField({ name: 'title', type: 'string', validation: rule => rule.required().max(200) });
@@ -65,25 +68,41 @@ export const richBlogBlocks = [
     defineField({ name: 'data', title: 'Data (CSV)', type: 'text', rows: 10, components: { input: ChartDataInput },
       description: 'First row: category or x-axis label, then series names. Remaining rows: label followed by numeric values. Leave missing observations blank. Up to 500 rows and 8 series.',
       validation: rule => rule.required().max(200000).custom((value, context) => chartDataError(value || '', (context.parent as { chartType?: string })?.chartType) || true) }),
+    defineField({ name: 'summary', title: 'Header summary', type: 'string', initialValue: 'total', options: { list: [{ title: 'Total', value: 'total' }, { title: 'Mean', value: 'mean' }, { title: 'Latest value', value: 'latest' }] }, description: 'Use Total for counts, Mean for measurements such as latency, or Latest for the last available observation.', validation: rule => rule.custom(value => !value || ['total', 'mean', 'latest'].includes(value) ? true : 'Choose Total, Mean or Latest.') }),
     defineField({ name: 'xLabel', title: 'X-axis label', type: 'string' }), defineField({ name: 'yLabel', title: 'Y-axis label', type: 'string' }),
     defineField({ name: 'unit', type: 'string' }), defineField({ name: 'source', type: 'string' }),
     defineField({ name: 'sourceUrl', title: 'Source URL', type: 'url', validation: rule => rule.uri({ scheme: ['https', 'http'] }) }), caption()],
-    validation: rule => rule.custom(value => { const block = value as RichBlogBlock | undefined; return block?._type === 'chart' ? chartDataError(block.data || '', block.chartType) || true : true; }),
+    validation: rule => rule.custom(value => validateRichBlogBlock({ ...value as object, _type: 'chart' }) || true),
     components: { preview: RichBlockPreview },
-    preview: { select: { title: 'title', chartType: 'chartType', data: 'data', xLabel: 'xLabel', yLabel: 'yLabel', unit: 'unit', source: 'source', sourceUrl: 'sourceUrl', caption: 'caption' },
+    preview: { select: { title: 'title', chartType: 'chartType', summary: 'summary', data: 'data', xLabel: 'xLabel', yLabel: 'yLabel', unit: 'unit', source: 'source', sourceUrl: 'sourceUrl', caption: 'caption' },
       prepare: value => ({ title: value.title || 'Chart', subtitle: `${value.chartType || 'line'} chart`, richBlock: { ...value, _type: 'chart' } }) },
   }),
   defineArrayMember({ name: 'interactiveHtml', type: 'object', title: 'Interactive HTML',
-    description: 'A self-contained HTML/CSS/JavaScript demo. Runs after the reader chooses Load interactive, isolated from the site. External scripts, fetch requests and nested frames are blocked. Use the supplied theme variables: --background, --foreground, --surface, --primary, --outline and --radius.',
+    description: 'A self-contained HTML/CSS/JavaScript demo. Loads automatically, isolated from the site. External scripts, fetch requests and nested frames are blocked. Use the supplied theme variables: --background, --foreground, --surface, --primary, --outline and --radius.',
     initialValue: { height: 480 }, fields: [title(),
       defineField({ name: 'html', title: 'HTML', type: 'text', rows: 12, components: { input: CodeTextInput }, validation: rule => rule.required().max(100000) }),
       defineField({ name: 'css', title: 'CSS', type: 'text', rows: 10, components: { input: CodeTextInput }, validation: rule => rule.max(100000) }),
       defineField({ name: 'javascript', title: 'JavaScript', type: 'text', rows: 12, components: { input: CodeTextInput }, validation: rule => rule.max(100000) }),
       defineField({ name: 'height', title: 'Frame height (px)', type: 'number', initialValue: 480, validation: rule => rule.required().integer().min(240).max(1200) }),
-      defineField({ name: 'fallbackText', title: 'Text explanation / fallback', type: 'text', rows: 3, description: 'Shown before loading and when printing. Explain the visualisation without requiring interaction.', validation: rule => rule.required().max(5000) }),
+      defineField({ name: 'fallbackText', title: 'Text explanation / fallback', type: 'text', rows: 3, description: 'Shown while loading, without JavaScript and when printing. Explain the visualisation without requiring interaction.', validation: rule => rule.required().max(5000) }),
       image('fallbackImage'), caption()],
     components: { preview: RichBlockPreview },
     preview: { select: { title: 'title', html: 'html', css: 'css', javascript: 'javascript', height: 'height', fallbackText: 'fallbackText', fallbackImage: 'fallbackImage', caption: 'caption' },
       prepare: value => ({ title: value.title || 'Interactive HTML', subtitle: 'Interactive visualisation', richBlock: { ...value, _type: 'interactiveHtml' } }) },
   }),
 ];
+
+function HintAnnotation(props: BlockAnnotationProps) {
+  return createElement(Hint, { definition: props.value as HintDefinition, editable: true, children: props.renderDefault(props) });
+}
+export const hintAnnotation = defineField({
+  name: 'hint', title: 'Hint', type: 'object',
+  description: 'Select text and add information shown on hover, keyboard focus or tap.',
+  fields: [
+    defineField({ name: 'title', title: 'Title (optional)', type: 'string', validation: rule => rule.max(200) }),
+    defineField({ name: 'text', title: 'Information', type: 'text', rows: 4, validation: rule => rule.required().max(2000) }),
+    defineField({ name: 'footer', title: 'Footer (optional)', type: 'string', validation: rule => rule.max(200) }),
+  ],
+  validation: rule => rule.custom(value => hintError(value) || true),
+  components: { annotation: HintAnnotation },
+});

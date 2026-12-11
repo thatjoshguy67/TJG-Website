@@ -434,7 +434,7 @@
   text-align: center !important;
   margin-top: 6px !important;
 }
-.body-text figcaption {
+.body-text figcaption:not(.rich-blog-caption) {
   text-align: center !important;
   color: var(--secondary) !important;
 }

@@ -5,9 +5,9 @@ Text object types. Existing posts require no migration.
 
 | Type | Authoring | Reader experience |
 | --- | --- | --- |
-| `imageComparison` | Before/after Sanity images and alternative text, labels, direction and initial percentage | Pointer/touch dragging, keyboard range input, reset and side-by-side view |
-| `chart` | Line, bar, stacked bar or scatter; CSV, axis labels, units, caption and source | Series toggles, focus/hover values and a complete data table |
-| `interactiveHtml` | HTML, CSS, JavaScript, frame height, text explanation and optional fallback image | Load/close controls, fullscreen, theme-aware isolated frame, print fallback |
+| `imageComparison` | Before/after Sanity images and alternative text, labels, direction and initial percentage | Direct pointer/touch dragging on the image handle and keyboard slider control |
+| `chart` | Line, bar, stacked bar or scatter; CSV, axis labels, units, caption and source | Selectable series summaries, focus/hover values and Twidget gradients |
+| `interactiveHtml` | HTML, CSS, JavaScript, frame height, text explanation and optional fallback image | Automatic loading, theme-aware isolated frame and print fallback |
 | `accordion` | Section headings, content, initial state and single/multiple expansion | Existing SESL list rows, keyboard navigation and accessible expand/collapse |
 | `dataTable` | Text CSV, editable cells, caption and row headings | Shadcn table with keyboard accessible horizontal scrolling |
 | `codeBlock` | Language, filename, source, optional line numbers and highlighted line ranges | On-demand syntax highlighting, copy action and horizontally scrolling code |
@@ -19,16 +19,16 @@ asset references. Chart data supports CSV import and editable table cells.
 Studio exposes the same fields and renderer previews; its CSV field also imports
 files. Changing an editor does not convert the document to HTML.
 
-The cards, buttons, slider, editing dialog/tabs, fields, chart tooltip and tables use the actual vendored shadcn/ui components from
+Buttons, code headers, editing dialog/tabs, fields, chart tooltip and tables use the actual vendored shadcn/ui components from
 [shadcn Tabs](https://ui.shadcn.com/docs/components/tabs) and
-[Code Block](https://ui.shadcn.com/docs/components/code-block). Their semantic colour variables map to SESL tokens. Chart series use Twidget’s light/dark compare and interaction palettes. The controls use One UI icons and One UI Sans. Code and code inputs use
+[Code Block](https://ui.shadcn.com/docs/components/code-block). Their semantic colour variables map to SESL tokens. Charts use the gradient pairs from Twidget’s InteractionCharts and MetricChartView, with fading area fills for line charts. The controls use One UI icons and One UI Sans. Code and code inputs use
 Google Sans Code. The font and its OFL licence are included with the shared files.
 
 ## Tables and expandable sections
 
 Use Table for ordinary text data, with up to 20 columns and 500 rows. CSV preserves quoted commas and line breaks. Enable first-column headings when those cells identify a row. Existing HTML tables retain their links, cells and spans while gaining shadcn styling.
 
-Expandable sections support up to 30 sections. Add a heading and content, choose initially open sections and whether multiple may stay open. The site uses its existing SESL ActionRow and ItemGroup components.
+Expandable sections support up to 30 sections. Add a heading and content, choose initially open sections and whether multiple may stay open. The site uses its existing SESL ActionRow and ItemGroup components; hover and keyboard focus highlight the whole section, including expanded content.
 
 ## Code blocks
 
@@ -58,7 +58,7 @@ Empty numeric cells represent missing observations; they never become zero and
 line charts leave gaps. Use up to 500 rows, 8 series and 200,000 characters.
 Numbers use a decimal point and no thousands separators. Values and numeric
 scatter positions must be within ±10¹⁵. Stacked bars support negative values.
-Charts resize to the available width using shadcn’s ChartContainer and Recharts. The tooltip and data table retain the complete values.
+Charts resize to the available width using shadcn’s ChartContainer and Recharts. The header summary can show Total, Mean or Latest. Use Mean for measurements such as latency, and Total for additive counts. Bar charts select one series at a time from the header, matching shadcn’s interactive bar example; other styles let readers toggle series. The tooltip retains complete values; the reader does not expose a CSV data view.
 
 ## Interactive HTML
 
@@ -67,14 +67,13 @@ JavaScript. The document provides `--background`, `--foreground`, `--surface`,
 `--primary`, `--outline`, and `--radius` variables; it follows the site's theme.
 Use these variables when designing a demo to match the surrounding SESL card.
 
-Code runs only after Load interactive, inside `sandbox="allow-scripts"` without
+Code loads automatically in a lazy-loaded frame, inside `sandbox="allow-scripts"` without
 same-origin permission. The frame has its own CSP: external scripts, fetch/XHR,
 workers, forms and nested frames are blocked. Images can use data URLs or Sanity's
-CDN. Do not rely on CDN libraries or site/global JavaScript. Closing a demo unloads
-its frame. Theme changes preserve the running demo's state.
+CDN. Do not rely on CDN libraries or site/global JavaScript. Theme changes preserve the running demo's state.
 
 Provide a text explanation; an optional image is displayed before loading.
-Printing displays that fallback instead of the running frame. The surrounding card and controls use shadcn geometry with SESL semantic colours and focus roles.
+Printing displays that fallback instead of the running frame. Images, HTML, code and tables render directly in the article. Charts use shadcn's interactive chart panel, with selectable summaries in the header.
 Author CSS applies only inside the frame.
 
 ## Editor compatibility and maintenance
@@ -109,3 +108,16 @@ Studio retains its schema compatibility tests and Node 22 build requirement.
 Deploy the public renderer before making new blocks available to published
 articles. Deploy both editor applications and their local schemas together.
 No production content is changed by adding these definitions.
+
+## Text hints
+
+Select text in Admin and choose **Hint** in the toolbar or command palette.
+Enter the information and optional title/footer, then Save hint and save the
+post. To edit or remove it, place the cursor in the marked text and choose
+Hint again. Studio exposes **Hint** in the selected text's annotation menu.
+Both editors preview the information when hovering the annotated text.
+
+Hints use `_type: 'hint'` in the text block's `markDefs`; spans reference their
+annotation key. They remain structured Portable Text across both editors.
+Readers can hover, focus with Tab or tap the marked text. Escape or an outside
+tap dismisses the card. Information is plain text, limited to 2,000 characters.

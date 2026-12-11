@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { Hint } from '../../../lib/richBlog/Hint';
 import { RichBlogBlock } from '../../../lib/richBlog/RichBlogBlock';
 import { isRichBlogBlock, type RichBlogBlock as Block } from '../../../lib/richBlog/types';
 import { BodyEditor } from 'tjg-admin-body-editor';
@@ -27,10 +28,12 @@ const originals = [
 function Fixture() {
   const [saved, setSaved] = useState('');
   const isAdmin = location.pathname === '/admin';
+  if (location.pathname === '/bar-chart') return <main className="body-text" style={{ maxWidth: 1000, margin: '0 auto', padding: 16 }}><h1>Interactive chart</h1><RichBlogBlock block={{ _type: 'chart', title: 'Visitors', caption: 'Synthetic daily visitors in April', chartType: 'bar', data: 'Day,Desktop,Mobile\n' + Array.from({ length: 30 }, (_, index) => `2026-04-${String(index + 1).padStart(2, '0')},${100 + index * 5},${80 + index * 7}`).join('\n') }} images={{ projectId: 'test123', dataset: 'production' }} /></main>;
   if (location.pathname === '/accordion-site') return <ThemeProvider seslRedesign><main style={{ maxWidth: 800, margin: '20px auto', padding: 16 }}><SiteRichBlogBlock block={samples.find(block => block._type === 'accordion')!} images={{ projectId: 'test123', dataset: 'production' }} /></main></ThemeProvider>;
   return <main style={{ maxWidth: 920, margin: '0 auto', padding: 16 }}>
     <button type="button" onClick={() => { document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; }}>Toggle theme</button>
     <h1>{isAdmin ? 'Blog composer' : 'Rich blog blocks'}</h1>
+    {!isAdmin && <p>Explore <Hint definition={{ _type: 'hint', title: 'A useful detail', text: 'This explanation appears on hover, keyboard focus or tap.', footer: 'Editable in Admin and Studio' }}>annotated text</Hint>.</p>}
     {isAdmin ? <><div id="post-editor-options-slot" /><form id="post-editor-form" onSubmit={event => { event.preventDefault(); setSaved(String(new FormData(event.currentTarget).get('body'))); }}>
       <BodyEditor initialBodyJson={JSON.stringify([...originals, ...samples])} initialLegacyHtml="" />
       <button type="submit">Save post fixture</button>

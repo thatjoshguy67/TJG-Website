@@ -34,6 +34,7 @@ export function validateRichBlogBlock(block: { _type: string }): string | null {
     if (block.orientation && !['horizontal', 'vertical'].includes(block.orientation)) return 'Choose a comparison direction.';
     if (block.initialPosition !== undefined && (!Number.isFinite(block.initialPosition) || block.initialPosition < 0 || block.initialPosition > 100)) return 'Choose an initial position from 0 to 100.';
   } else if (block._type === 'chart') {
+    if (block.summary && !['total', 'mean', 'latest'].includes(block.summary)) return 'Choose Total, Mean or Latest for the chart summary.';
     if (block.chartType && !['line', 'bar', 'stackedBar', 'scatter'].includes(block.chartType)) return 'Choose a chart type.';
     if (typeof block.data !== 'string') return 'Add CSV chart data.';
     const error = chartDataError(block.data, block.chartType);

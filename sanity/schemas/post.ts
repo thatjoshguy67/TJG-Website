@@ -1,5 +1,5 @@
 import { defineType, defineField } from 'sanity';
-import { richBlogBlocks } from '../../lib/richBlog/schema';
+import { hintAnnotation, richBlogBlocks } from '../../lib/richBlog/schema';
 
 export default defineType({
   name: 'post',
@@ -123,7 +123,7 @@ export default defineType({
           preview: { select: { title: 'title', text: 'text', tone: 'tone' },
             prepare: ({ title, text, tone }) => ({ title: title || 'Callout', subtitle: `${tone || 'info'} — ${text || 'No message'}` }) },
         }),
-        { type: 'block' },
+        { type: 'block', marks: { annotations: [{ name: 'link', title: 'Link', type: 'object', fields: [{ name: 'href', title: 'URL', type: 'url' }] }, hintAnnotation] } },
         {
           type: 'image',
           options: { hotspot: true },

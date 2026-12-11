@@ -36,3 +36,14 @@ export function chartDataError(csv: string, kind?: string): string | null {
     return null;
   } catch (error) { return error instanceof Error ? error.message : 'Invalid chart data.'; }
 }
+
+/** Summaries ignore missing observations, including when finding the latest value. */
+export function chartSummaries(data: ChartData, mode: 'total' | 'mean' | 'latest' = 'total'): (number | null)[] {
+  return data.series.map((_, index) => {
+    const values = data.rows.map(row => row.values[index]).filter((value): value is number => value !== null);
+    if (!values.length) return null;
+    if (mode === 'latest') return values[values.length - 1];
+    const total = values.reduce((sum, value) => sum + value, 0);
+    return mode === 'mean' ? total / values.length : total;
+  });
+}

@@ -1,4 +1,5 @@
-import { parseChartData, chartDataError } from '../lib/richBlog/chartData';
+import { hintError } from '../lib/richBlog/hintData';
+import { parseChartData, chartDataError, chartSummaries } from '../lib/richBlog/chartData';
 import { buildInteractiveDocument, INTERACTIVE_CSP } from '../lib/richBlog/interactiveDocument';
 import { richImageSource } from '../lib/richBlog/images';
 import { validateRichBlogBlock } from '../lib/richBlog/validation';
@@ -55,4 +56,17 @@ describe('rich blog content contracts', () => {
     expect(validateRichBlogBlock({ _type: 'codeBlock', code: 'const value = 1;', language: 'typescript', highlightLines: '1' } as Parameters<typeof validateRichBlogBlock>[0])).toBeNull();
     expect(validateRichBlogBlock({ _type: 'codeBlock', code: 'const value = 1;', highlightLines: '2' } as Parameters<typeof validateRichBlogBlock>[0])).toMatch(/between 1 and 1/);
   });
+});
+
+it('summarises only observed chart values and distinguishes totals, means and latest readings', () => {
+  const data = parseChartData('Day,A,B,Empty\n1,0,10,\n2,,20,\n3,6,,');
+  expect(chartSummaries(data)).toEqual([6, 30, null]);
+  expect(chartSummaries(data, 'mean')).toEqual([3, 15, null]);
+  expect(chartSummaries(data, 'latest')).toEqual([6, 20, null]);
+});
+
+it('requires readable hint information and bounds optional metadata', () => {
+  expect(hintError({ _type: 'hint', text: 'A useful explanation.' })).toBeNull();
+  expect(hintError({ _type: 'hint', text: '  ' })).toMatch(/information/);
+  expect(hintError({ _type: 'hint', text: 'Text', title: 'x'.repeat(201) })).toMatch(/title/);
 });
