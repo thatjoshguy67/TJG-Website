@@ -36,7 +36,7 @@ jobs:
         run: npm audit --audit-level=moderate
         continue-on-error: true
       - run: npm run build
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:browser
       - uses: actions/upload-artifact@v4
         if: failure()

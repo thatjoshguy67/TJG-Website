@@ -48,7 +48,7 @@ test('launch text and gradient reveal progress gradually without hydration', asy
   expect(textDone.text).toBe(1);
   expect(done.mesh).toBe(1);
   expect(done.radius).toBe(105);
-  await expect(page.locator('.hero-mesh svg')).toHaveCount(6);
+  await expect(page.locator('.hero-mesh img')).toHaveCount(6);
 });
 
 test('reduced motion shows the complete intro immediately', async ({ page }) => {
