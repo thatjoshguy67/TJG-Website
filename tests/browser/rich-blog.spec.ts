@@ -225,5 +225,6 @@ test('admin authors tables and expandable sections and preserves them on save', 
   await dialog.getByRole('button', { name: 'Save block' }).click(); await page.getByRole('button', { name: 'Save post fixture' }).click();
   const blocks = JSON.parse((await page.getByTestId('saved-json').textContent())!);
   expect(blocks.find((block: { title: string }) => block.title === 'New FAQ').items).toHaveLength(2);
+  expect(blocks.find((block: { title: string }) => block.title === 'New FAQ').items.every((item: { _type: string }) => item._type === 'accordionItem')).toBe(true);
   expect(blocks.find((block: { title: string }) => block.title === 'New compatibility table').data).toContain('Tables,Available');
 });
