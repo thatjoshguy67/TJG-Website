@@ -147,6 +147,10 @@ export default async function RootLayout({
                   if (themeColorMeta) {
                     themeColorMeta.setAttribute('content', currentTheme === 'dark' ? '#000' : '#f1f1f3');
                   }
+                  // Samsung Internet draws scrolled content behind its own status-bar scrim.
+                  if (/SamsungBrowser/.test(navigator.userAgent)) {
+                    document.documentElement.dataset.browser = 'samsung';
+                  }
                   var progressiveBlur = localStorage.getItem('progressiveBlur');
                   if (progressiveBlur) {
                     document.documentElement.dataset.progressiveBlur = progressiveBlur;

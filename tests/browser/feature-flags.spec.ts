@@ -19,10 +19,14 @@ test('flag overrides persist, affect the home page, and reset to the baseline', 
   await expect(toggle).toBeChecked({ checked: baseline });
   expect((await context.cookies()).some(cookie => cookie.name === 'ff-misc-section-enabled')).toBe(false);
   await expect(page.locator('#flag-string-blog-content-source')).toHaveCount(0);
-  await page.locator('#flag-string-blog-content-edition').selectOption('college');
+  const edition = page.getByRole('button', { name: /^Blog content/ });
+  await expect(edition).toContainText('Default');
+  await edition.click();
+  await page.getByRole('menuitemradio', { name: 'College' }).click();
+  await expect.poll(async () => (await context.cookies()).find(cookie => cookie.name === 'ff-blog-content-edition')?.value).toBe('college');
   await page.reload();
-  await expect(page.locator('#flag-string-blog-content-edition')).toHaveValue('college');
+  await expect(edition).toContainText('College');
   await page.getByRole('button', { name: 'Reset all overrides' }).click();
-  await expect(page.locator('#flag-string-blog-content-edition')).toHaveValue('auto');
+  await expect(edition).toContainText('Default');
   expect(errors).toEqual([]);
 });

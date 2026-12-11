@@ -1,0 +1,67 @@
+import { test, expect } from '@playwright/test';
+
+for (const width of [320, 390, 600, 699]) {
+  test(`navigation and both search plates share the mobile row cap at ${width}px`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await context.addCookies([
+      { name: 'ff-sesl-redesign-enabled', value: 'true', url: baseURL! },
+      { name: 'ff-blog-enabled', value: 'true', url: baseURL! },
+    ]);
+    await page.goto('/');
+    await expect(page.locator('html')).toHaveAttribute('data-sesl-redesign');
+    const row = page.locator('.mobile-nav-bar');
+    const expected = Math.min(width - 32, 480);
+    await expect.poll(async () => (await row.boundingBox())!.width).toBeCloseTo(expected, 0);
+    await expect.poll(async () => (await row.boundingBox())!.x).toBeCloseTo((width - expected) / 2, 0);
+
+    await page.goto('/blog');
+    await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
+    await expect.poll(async () => (await row.boundingBox())!.width).toBeCloseTo(expected, 0);
+    await expect(page.locator('.floating-search-anchor')).toHaveAttribute('data-fab-state', 'closed');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.getByRole('textbox', { name: 'Search blog', exact: true })).toBeFocused();
+    const plate = page.locator('.floating-search-bar');
+    await expect.poll(async () => (await plate.boundingBox())!.width).toBeCloseTo(expected, 0);
+    await expect.poll(async () => (await page.locator('.mobile-nav-tabs').boundingBox())!.width).toBeCloseTo(expected, 0);
+    expect((await plate.boundingBox())!.x).toBeCloseTo((width - expected) / 2, 0);
+    await expect(page.locator('.progressive-blur-overlay--bottom')).toHaveCSS('display', 'none');
+
+    await page.goto('/blog/oneui-design-kit');
+    await expect(page.locator('.post-search-anchor')).toHaveAttribute('data-fab-handoff', 'closed');
+    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await expect(page.getByRole('combobox', { name: 'Search in post', exact: true })).toBeFocused();
+    await expect.poll(async () => (await page.locator('.post-search-bar').boundingBox())!.width).toBeCloseTo(expected, 0);
+    expect((await page.locator('.post-search-bar').boundingBox())!.x).toBeCloseTo((width - expected) / 2, 0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(page.locator('.progressive-blur-overlay--bottom')).toHaveCSS('display', 'none');
+  });
+}
+
+for (const redesign of [false, true]) {
+  test(`mobile hides the bottom fade but retains the top fade with redesign ${redesign}`, async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await context.addCookies([
+      { name: 'ff-sesl-redesign-enabled', value: String(redesign), url: baseURL! },
+      { name: 'ff-blog-enabled', value: 'true', url: baseURL! },
+    ]);
+    await page.goto('/blog/oneui-design-kit');
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await expect(page.locator('.progressive-blur-overlay--bottom')).toHaveCSS('display', 'none');
+    await expect(page.locator('.progressive-blur-overlay--top')).toHaveCSS('opacity', '1');
+    await expect(page.locator('.progressive-blur-overlay--top .progressive-blur-gradient')).not.toHaveCSS('background-image', 'none');
+    expect(await page.locator('html').evaluate(el => getComputedStyle(el).getPropertyValue('--edge-fade-strength').trim())).toBe('1');
+  });
+}
+
+test.describe('Samsung Internet compatibility', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Linux; Android 17; SM-F971B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile Safari/537.36' });
+  test('uses a softer top fade while preserving its gradient', async ({ page, context, baseURL }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await context.addCookies([{ name: 'ff-sesl-redesign-enabled', value: 'true', url: baseURL! }]);
+    await page.goto('/settings');
+    await expect(page.locator('html')).toHaveAttribute('data-browser', 'samsung');
+    expect(await page.locator('html').evaluate(el => getComputedStyle(el).getPropertyValue('--edge-fade-strength').trim())).toBe('.55');
+    await expect(page.locator('.progressive-blur-overlay--top .progressive-blur-gradient')).not.toHaveCSS('background-image', 'none');
+  });
+});

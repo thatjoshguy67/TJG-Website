@@ -262,7 +262,8 @@
 :root[data-sesl-redesign] {
   --sesl-main-tab-height: 56px;
   --sesl-main-tab-inset: 4px;
-  --sesl-main-tab-max-width: 430px;
+  /* One row on mobile: the tab bar (plus the search FAB lane) and the search plates share its cap. */
+  --sesl-mobile-row-max-width: 480px;
   --sesl-main-tab-fill: var(--sesl-sys-surface-brightest);
   --sesl-main-tab-selected: var(--sesl-state-selected-on-surface);
   --sesl-ease-recoil-fade: cubic-bezier(.17, .17, .67, 1);
@@ -270,7 +271,7 @@
 @media screen and (max-width: 699px) {
   :root[data-sesl-redesign] .mobile-nav-tabs {
     --mobile-nav-rail-padding: var(--sesl-main-tab-inset);
-    min-height: var(--sesl-main-tab-height); border-radius: var(--sesl-radius-full); max-width: var(--sesl-main-tab-max-width);
+    min-height: var(--sesl-main-tab-height); border-radius: var(--sesl-radius-full); max-width: none;
     background: color-mix(in srgb, var(--sesl-main-tab-fill) var(--sesl-non-blur-alpha), transparent) !important;
   }
   :root[data-sesl-redesign] .mobile-nav-indicator { display: none; }
@@ -394,13 +395,15 @@
 :root[data-sesl-redesign] .progressive-blur-overlay--top .progressive-blur-layer { display: none; }
 :root[data-sesl-redesign] .progressive-blur-overlay--top { height: 116px; }
 :root[data-sesl-redesign] .progressive-blur-overlay--top .progressive-blur-gradient {
-  background: linear-gradient(to bottom, var(--background), color-mix(in srgb, var(--background) 87.843%, transparent) 16%,
-    color-mix(in srgb, var(--background) 63.922%, transparent) 65%, transparent) !important;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--background) calc(100% * var(--edge-fade-strength)), transparent),
+    color-mix(in srgb, var(--background) calc(87.843% * var(--edge-fade-strength)), transparent) 16%,
+    color-mix(in srgb, var(--background) calc(63.922% * var(--edge-fade-strength)), transparent) 65%, transparent) !important;
 }
 @media (min-width: 700px) {
   :root[data-sesl-redesign] body:not(:has(.top-app-bar-anchor[data-desktop-buttons])):not(:has(.top-app-bar-anchor[data-desktop-heading])) .progressive-blur-overlay--top { height: 48px; }
   :root[data-sesl-redesign] body:not(:has(.top-app-bar-anchor[data-desktop-buttons])):not(:has(.top-app-bar-anchor[data-desktop-heading])) .progressive-blur-overlay--top .progressive-blur-gradient {
-    background: linear-gradient(to bottom, var(--background), color-mix(in srgb, var(--background) 87.843%, transparent) 28%, transparent) !important;
+    background: linear-gradient(to bottom, color-mix(in srgb, var(--background) calc(100% * var(--edge-fade-strength)), transparent),
+      color-mix(in srgb, var(--background) calc(87.843% * var(--edge-fade-strength)), transparent) 28%, transparent) !important;
   }
 }
 
@@ -456,7 +459,7 @@
   }
 }
 
-/* Mobile main tabs: full-width capsule up to 430dp with equal tabs. */
+/* Mobile main tabs fill the capped navigation row with equal tabs. */
 @media screen and (max-width: 699px) {
   :root[data-sesl-redesign] .mobile-nav-tabs { width: 100%; grid-auto-columns: 1fr; }
 }
@@ -526,10 +529,10 @@
   }
   /* The bar and FAB share one centred row; the tab capsule gives up the FAB lane. */
   :root[data-sesl-redesign] .mobile-nav-bar {
-    box-sizing: border-box; max-width: var(--sesl-main-tab-max-width); padding-inline-end: 0;
+    box-sizing: border-box; max-width: var(--sesl-mobile-row-max-width); padding-inline-end: 0;
     transition: max-width 450ms var(--sesl-spring-search-margin), padding 450ms var(--sesl-spring-search-margin), transform 520ms cubic-bezier(.22, 1.35, .36, 1), opacity 120ms ease-out, visibility 0ms linear;
   }
-  :root[data-sesl-redesign] .mobile-nav-bar[data-search-fab] { max-width: calc(var(--sesl-main-tab-max-width) + var(--sesl-fab-lane)); padding-inline-end: var(--sesl-fab-lane); }
+  :root[data-sesl-redesign] .mobile-nav-bar[data-search-fab] { padding-inline-end: var(--sesl-fab-lane); }
   :root[data-sesl-redesign] .mobile-search-fab {
     position: absolute; inset-block-start: 0; inset-inline-end: 0;
     display: grid; place-items: center; width: var(--sesl-fab-size); height: var(--sesl-fab-size); padding: 0; border: 0; border-radius: var(--sesl-radius-full);
@@ -564,7 +567,7 @@
   :root[data-sesl-redesign] .mobile-search-fab[data-state="away"] { opacity: 0; scale: .6; pointer-events: none; visibility: hidden; animation: none; transition: opacity 200ms linear, scale 350ms var(--sesl-ease-standard), visibility 0ms linear 350ms; }
 
   /* The plate sits 12dp above the tab row and spans the whole row. */
-  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state] { width: calc(100% - 32px); max-width: calc(var(--sesl-main-tab-max-width) + var(--sesl-fab-lane)) !important; }
+  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state] { width: calc(100% - 32px); max-width: var(--sesl-mobile-row-max-width) !important; }
   :root[data-sesl-redesign] .floating-search-anchor[data-fab-state] .floating-search-positioner { display: flex; justify-content: flex-end; }
   :root[data-sesl-redesign] .floating-search-anchor[data-fab-state] .floating-search-bar { border-radius: var(--sesl-radius-full); }
   :root[data-sesl-redesign] .floating-search-anchor[data-fab-state="closed"] .floating-search-bar { opacity: 0; pointer-events: none; }
@@ -624,7 +627,7 @@
 @media screen and (max-width: 699px) {
   :root[data-sesl-redesign] .post-search-anchor {
     bottom: max(calc(16px + env(safe-area-inset-bottom, 0px)), calc(var(--post-search-viewport-bottom, 0px) + 12px));
-    max-width: calc(var(--sesl-main-tab-max-width) + var(--sesl-fab-lane));
+    width: calc(100% - 32px); max-width: var(--sesl-mobile-row-max-width);
   }
   :root[data-sesl-redesign] .post-search-positioner { justify-content: flex-end; }
   :root[data-sesl-redesign] .post-search-field { display: flex; justify-content: flex-end; }

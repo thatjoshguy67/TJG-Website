@@ -2319,6 +2319,14 @@ contain: layout paint style;
 top: 0;
 }
 
+/* Samsung Internet shows content scrolled past the top behind a dimmed status bar that the page
+ * cannot paint over. Starting the top fade near that dimness avoids a hard seam beneath it. */
+:root { --edge-fade-strength: 1; }
+:root[data-browser="samsung"] { --edge-fade-strength: .55; }
+:root[data-browser="samsung"]:not([data-sesl-redesign]) .progressive-blur-overlay--top .progressive-blur-gradient {
+  background: linear-gradient(color-mix(in srgb, var(--background) calc(100% * var(--edge-fade-strength)), transparent), transparent) !important;
+}
+
 .progressive-blur-overlay--bottom {
 bottom: 0;
 }
@@ -2352,8 +2360,9 @@ body:not(:has(.top-app-bar-anchor[data-mobile-buttons])):not(:has(.top-app-bar-a
   height: 48px;
 }
 
+/* Mobile browsers draw their own bottom toolbars, and a fade here clashes with them. */
 .progressive-blur-overlay--bottom {
-  display: none;
+  display: none !important;
 }
 }
 
