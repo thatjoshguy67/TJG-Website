@@ -28,7 +28,6 @@ const ADDITIONAL_SURFACE_SELECTOR = [
   '.post-search-bar', '.post-search-clear', '.post-search-jump',
   '.post-search-results', '.post-search-results button',
   '.floating-search-clear', '.floating-search-filter-btn',
-  '.floating-search-filter-menu', '.floating-search-filter-item',
 ].join(', ');
 
 function inlineRadiusSignature(element: HTMLElement): string {

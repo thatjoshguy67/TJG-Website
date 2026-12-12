@@ -21,7 +21,7 @@ export default async function BlogIndexContent() {
 
   return (
     <BlogSearchProvider initialPage={result}>
-      <BlogDynamicHeader categories={sortedCategories} />
+      <BlogDynamicHeader showLayout />
       <BlogPostsWithSearch categoryMap={categoryMapObj} />
       <FloatingSearchBar categories={sortedCategories} />
     </BlogSearchProvider>

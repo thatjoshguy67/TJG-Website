@@ -406,6 +406,12 @@
   --plate-tint: var(--ui-blur-tint);
   --plate-solid: var(--ui-floating-fill);
 }
+/* Keep text readable if WebKit accepts the filter but skips painting the backdrop. */
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  :root[data-sesl-redesign] :is(.ui-menu, .floating-search-bar) {
+    --plate-tint: color-mix(in srgb, var(--plate-solid) var(--sesl-non-blur-alpha-md), transparent);
+  }
+}
 :root[data-sesl-redesign] .top-app-bar {
   --plate-blur: var(--sesl-blur-toolbar);
   --plate-solid: var(--sesl-toolbar-floating-fill);

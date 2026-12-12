@@ -18,6 +18,7 @@ import EmptyState from '../components/ui/EmptyState';
 import GoToTop from '../components/ui/GoToTop';
 import ColorSwatch from "./ColorSwatch";
 import { ContentCardsDemo, MenusDemo, PopoverDemo } from "./AdditionalDemos";
+import type { BlogSort } from "../../lib/blogSort";
 import { BlogSearchControl } from "../blog/FloatingSearchBar";
 import { NotificationOutline, MessageOutline } from '@thatjoshguy/oneui-icons';
 
@@ -121,6 +122,7 @@ function DemoRadioGroup() {
 function DemoSearchInput() {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState<string | null>(null);
+  const [sort, setSort] = useState<BlogSort>("newest");
 
   return (
     <BlogSearchControl
@@ -129,7 +131,8 @@ function DemoSearchInput() {
       searchQuery={query}
       setSearchQuery={setQuery}
       activeCategory={category}
-      setActiveCategory={setCategory}
+      sort={sort}
+      applyFilters={(category, order) => { setCategory(category); setSort(order); }}
     />
   );
 }

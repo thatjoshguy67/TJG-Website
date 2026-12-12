@@ -1032,33 +1032,7 @@ html[data-progressive-blur="false"] body:has(.post-reader) .top-app-bar:has(.top
   }
 }
 
-/* Blog options and compact article rows */
-.ui-dialog-body:has(> .blog-filter-options) {
-  padding-inline: var(--sesl-space-sm-50);
-  overscroll-behavior: contain;
-}
-.blog-filter-options {
-  --option-inset: var(--sesl-space-sm-70);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  text-align: start;
-}
-.blog-filter-options legend {
-  padding: 10px var(--option-inset) 4px;
-  color: var(--sesl-text4, var(--secondary));
-  font: var(--sesl-type-subheader);
-}
-.blog-filter-options [data-row-kind="radio"] {
-  /* Centre the 20px radio in the rounded end of a 48px row. */
-  min-height: var(--sesl-space-lg-600);
-  padding-inline: var(--option-inset);
-  background: transparent;
-}
-.blog-filter-options input { margin-inline: 0 var(--option-inset); }
-.blog-filter-options .ui-row-content { padding-inline: 0; }
-.dialogue-body:has(.blog-filter-options) { max-height: 60dvh; overflow-y: auto; }
+/* Compact article rows */
 .blog-post-list {
   container-type: inline-size;
   --blog-row-inset: 12px;

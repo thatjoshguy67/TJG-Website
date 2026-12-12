@@ -373,16 +373,19 @@ test('Blog options switch layouts without reloading articles and remember the ch
     if (new URL(request.url()).pathname === '/api/blog/posts') requests.push(request.url());
   });
   await page.goto('/blog');
-  const more = page.getByRole('button', { name: 'More blog options' });
+  const layout = page.getByRole('button', { name: 'Change blog layout' });
   const settings = page.locator('.top-app-bar-settings');
-  await expect(more).toBeVisible();
+  await expect(layout).toBeVisible();
   await expect(settings).toBeVisible();
-  expect((await more.boundingBox())!.x).toBeLessThan((await settings.boundingBox())!.x);
+  expect((await layout.boundingBox())!.x).toBeLessThan((await settings.boundingBox())!.x);
   const cards = page.locator('.blog-index-card');
   const rows = page.locator('.blog-list-row');
   await expect(cards.first()).toBeVisible();
   const firstHref = await cards.first().getAttribute('href');
-  await more.click();
+  await layout.click();
+  const menu = page.getByRole('menu', { name: 'Blog layout' });
+  await expect(menu.getByRole('menuitemradio')).toHaveCount(2);
+  await expect(menu.getByRole('menuitem')).toHaveCount(0);
   const grid = page.getByRole('menuitemradio', { name: 'Grid' });
   const list = page.getByRole('menuitemradio', { name: 'List' });
   await expect(grid).toBeChecked();
@@ -405,7 +408,7 @@ test('Blog options switch layouts without reloading articles and remember the ch
   await expect.poll(async () => (await rows.first().boundingBox())?.width ?? 0).toBeGreaterThan(500);
   await page.reload();
   await expect(rows.first()).toBeVisible();
-  await more.click();
+  await layout.click();
   await expect(list).toBeChecked();
   await grid.click();
   await expect(cards.first()).toHaveAttribute('href', firstHref!);
@@ -429,11 +432,16 @@ test('Blog options apply category and sort together across pages and article Bac
     } });
   });
   await page.goto('/blog');
-  const more = page.getByRole('button', { name: 'More blog options' });
+  const layout = page.getByRole('button', { name: 'Change blog layout' });
+  const search = page.getByRole('button', { name: 'Search', exact: true });
+  const filter = page.getByRole('button', { name: /^Filter and sort/ });
   const edit = async () => {
-    await more.click();
-    await page.getByRole('menuitem', { name: 'Filter and sort' }).click();
+    await filter.click();
+    await expect(page.getByRole('dialog', { name: 'Filter and sort' })).toBeVisible();
   };
+  await expect(search).toBeEnabled();
+  await expect(filter).toHaveCount(0);
+  await search.click();
   const oldest = page.getByRole('radio', { name: 'Oldest first' });
   const category = page.locator('input[name="blog-category"]').nth(1);
   await edit();
@@ -456,7 +464,7 @@ test('Blog options apply category and sort together across pages and article Bac
   expect(queries).toHaveLength(0);
   await page.getByRole('button', { name: 'Apply' }).click();
   await expect(page.locator('.blog-index-card').first()).toContainText('First result');
-  await more.click();
+  await layout.click();
   await page.getByRole('menuitemradio', { name: 'List' }).click();
   await page.getByRole('button', { name: 'Load more articles' }).click();
   const rows = page.locator('.blog-list-row');
@@ -468,18 +476,36 @@ test('Blog options apply category and sort together across pages and article Bac
   await rows.first().click();
   await page.locator('.top-app-bar a[aria-label="Back"]').click();
   await expect(rows).toHaveCount(2);
+  await search.click();
   await edit();
   await expect(oldest).toBeChecked();
   await expect(category).toBeChecked();
   expect(queries).toHaveLength(2);
 
   await page.getByRole('button', { name: 'Cancel' }).click();
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Change category filter' })).toBeVisible();
+  await expect(filter).toBeFocused();
   await page.getByRole('button', { name: 'Clear category filter' }).click();
   await expect(rows).toHaveCount(1);
   expect(queries[2].get('sort')).toBe('oldest');
   expect(queries[2].has('category')).toBe(false);
+});
+
+test('Desktop blog search opens the same filter and sort dialog and keeps typed text', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 840 });
+  await page.goto('/blog');
+  const input = page.getByRole('textbox', { name: 'Search blog' });
+  await input.fill('design');
+  const filter = page.getByRole('button', { name: 'Filter and sort' });
+  await filter.click();
+  await page.getByRole('radio', { name: 'Title (A–Z)' }).check();
+  const sorted = page.waitForRequest(request => {
+    const url = new URL(request.url());
+    return url.pathname === '/api/blog/posts' && url.searchParams.get('sort') === 'title';
+  });
+  await page.getByRole('button', { name: 'Apply' }).click();
+  expect(new URL((await sorted).url()).searchParams.get('q')).toBe('design');
+  await expect(input).toHaveValue('design');
+  await expect(filter).toHaveAttribute('data-sorted', 'true');
 });
 
 test('Blog grid aligns mixed-length cards and reserves 16:9 for missing or broken artwork', async ({ page }) => {

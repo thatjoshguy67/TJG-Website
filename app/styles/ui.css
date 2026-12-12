@@ -382,4 +382,3 @@ a.ui-menu-item:any-link { color: var(--sesl-text1); }
 /*  Site-specific bridges                                             */
 /* ------------------------------------------------------------------ */
 .theme-card:has(.ui-radio:focus-visible) { outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: 4px; border-radius: var(--br-lg); }
-.ui-chip.floating-search-filter-chip-label { flex: 0 1 auto; min-height: 0; padding: 6px 0; border: 0; background: transparent; color: var(--on-accent); font-size: .8125rem; }
