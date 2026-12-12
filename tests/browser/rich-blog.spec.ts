@@ -218,6 +218,17 @@ test('article spacing does not stack prose margins, block margins and category p
   await page.setViewportSize({ width: 539, height: 1038 }); await fixture(page, 'article-spacing');
   for (const compact of [false, true]) {
     await page.locator('body').evaluate((element, enabled) => { element.classList.add('post-reading-active'); element.classList.toggle('post-reading-compact', enabled); }, compact);
+    for (const width of [1440, 390, 539]) {
+      await page.setViewportSize({ width, height:1038 });
+      const insets = await page.locator('.portable-text').evaluate(root => {
+        const rect = root.getBoundingClientRect();
+        return Array.from(root.querySelectorAll(':scope > :is(p,h3)'), node => {
+          const text = node.getBoundingClientRect();
+          return [Math.round(text.left - rect.left), Math.round(rect.right - text.right)];
+        });
+      });
+      expect(insets).toEqual([[10,10],[10,10],[10,10]]);
+    }
     await expect.poll(() => page.locator('.portable-text').evaluate(root => [...root.children].slice(1).map(element => element.getBoundingClientRect().top - element.previousElementSibling!.getBoundingClientRect().bottom))).toEqual(compact ? [12, 18, 12, 12] : [18, 24, 18, 18]);
     for (const heading of await page.locator('.portable-text .ui-subheader').all()) await expect(heading).toHaveCSS('padding-top', '0px');
     const table = page.locator('[data-rich-block=dataTable]');
@@ -410,7 +421,10 @@ test('shared draft preview keeps media within the canvas and isolates legacy mar
     await page.setViewportSize({width,height:900});
     await expect(page.locator('.rich-blog-chart-metric')).toHaveCount(2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    await expect(page.locator('p:has(s)')).toHaveCSS('text-align','center');
+    const paragraph = page.locator('p:has(s)');
+    await expect(paragraph).toHaveCSS('text-align','center');
+    expect((await paragraph.boundingBox())!.x).toBe((await page.getByText('Draft heading',{exact:true}).boundingBox())!.x);
+    expect((await paragraph.boundingBox())!.width).toBe((await page.locator('.rb-article-preview').boundingBox())!.width);
     await expect(page.frameLocator('iframe[title="HTML preview"]').locator('p')).toHaveText('Backup');
   }
 });

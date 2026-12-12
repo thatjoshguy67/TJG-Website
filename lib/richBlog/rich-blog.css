@@ -142,7 +142,7 @@ html[data-theme=dark] .rich-blog .rich-blog-frame{color-scheme:dark}
 
 .rb-article-preview { display:flex;flex-direction:column;gap:18px;max-width:920px;margin:auto;min-width:0;font:18px/1.65 'One UI Sans',system-ui,sans-serif;overflow-wrap:anywhere }
 .rb-article-preview > * { margin-block:0; min-width:0 }
-.rb-article-preview > :is(p,h2,h3,h4,h5,h6,blockquote,ol,ul,aside) {width:100%;max-width:70ch;margin-inline:auto;box-sizing:border-box;white-space:pre-wrap}
+.rb-article-preview > :is(p,h2,h3,h4,h5,h6,blockquote,ol,ul,aside) {width:100%;margin-inline:0;box-sizing:border-box;white-space:pre-wrap}
 .rb-article-preview > :is(h2,h3,h4,h5,h6){margin-top:6px;line-height:1.35}
 .rb-article-preview > figure {margin-inline:0}
 .rb-article-preview > figure > img {display:block;max-width:100%;width:auto;height:auto;max-height:70vh;margin:auto;border-radius:28px}

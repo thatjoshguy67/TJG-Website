@@ -46,12 +46,12 @@ function Fixture() {
   if (location.pathname === '/list') return <BlogSearchProvider initialPage={{posts:[],hasMore:true}}>
     <h1>List</h1><ListProbe/>
   </BlogSearchProvider>;
-  if (location.pathname === '/preview') return <ArticlePreview post={{title:'Draft', body:[...samples,
+  if (location.pathname === '/preview') return <ArticlePreview post={{title:'Draft', body:[{_type:'block',style:'h2',children:[{text:'Draft heading'}]}, ...samples,
     {_type:'block',alignment:'center',children:[{text:'Centred',marks:['strike-through']}]},
     {_type:'legacyHtml',html:'<p>Backup</p><script>document.body.innerHTML="ran"</script>'}
   ]}} images={{projectId:'test123',dataset:'production'}}/>;
   const isAdmin = location.pathname === '/admin';
-  if (location.pathname === '/article-spacing') return <ThemeProvider seslRedesign><main style={{ maxWidth: 800, margin: '20px auto', padding: 16 }}><h1>Article spacing</h1><article className="body-text portable-text"><p>A paragraph introducing the table.</p><SiteRichBlogBlock block={samples.find(block => block._type === 'dataTable')!} images={{ projectId: 'test123', dataset: 'production' }} /><h3 className="content-heading-h2">Expandable sections</h3><p>A paragraph introducing the accordion.</p><SiteRichBlogBlock block={samples.find(block => block._type === 'accordion')!} images={{ projectId: 'test123', dataset: 'production' }} /></article></main></ThemeProvider>;
+  if (location.pathname === '/article-spacing') return <ThemeProvider seslRedesign><main className="post-reader" style={{ maxWidth: 1200, margin: '20px auto', padding: 16 }}><h1>Article spacing</h1><article className="body-text portable-text"><p>A paragraph introducing the table.</p><SiteRichBlogBlock block={samples.find(block => block._type === 'dataTable')!} images={{ projectId: 'test123', dataset: 'production' }} /><h3 className="content-heading-h2">Expandable sections</h3><p>A paragraph introducing the accordion.</p><SiteRichBlogBlock block={samples.find(block => block._type === 'accordion')!} images={{ projectId: 'test123', dataset: 'production' }} /></article></main></ThemeProvider>;
   if (location.pathname === '/search-article') return <ThemeProvider seslRedesign><main><h1>Search</h1><PostSearchBar/><article className="body-text">
     <div hidden>workload</div><SiteRichBlogBlock block={samples.find(block => block._type === 'accordion')!} images={{ projectId: 'test123', dataset: 'production' }} />
   </article></main></ThemeProvider>;

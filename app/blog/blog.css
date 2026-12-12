@@ -1803,14 +1803,13 @@ body.post-reading-compact .body-text.portable-text { row-gap: 12px; }
 @media (prefers-reduced-motion: reduce) { .post-heading-link { transition: none; } .post-reader .post-linkable-heading:target { animation: none; background: color-mix(in srgb, var(--accent-control) 10%, transparent); } }
 @media print { .post-heading-link { display: none; } }
 
-/* Give prose a consistent measure while keeping media at the column width. */
+/* Use the same inset at every font size. Media keeps the full column width. */
 .post-reader .body-text { --article-gap:18px; }
 body.post-reading-compact .post-reader .body-text { --article-gap:12px; }
 .post-reader .body-text > :is(p,blockquote,ul,ol,[class*="content-heading-"]):not(:has(img,video,iframe)) {
   box-sizing:border-box;
   width:calc(100% - 20px);
-  max-width:70ch !important;
-  margin-inline:auto !important;
+  margin-inline:10px !important;
 }
 .post-reader .body-text:not(.portable-text) > :is(p,blockquote,ul,ol,figure,[class*="content-heading-"]) {
   margin-block:0 var(--article-gap) !important;
