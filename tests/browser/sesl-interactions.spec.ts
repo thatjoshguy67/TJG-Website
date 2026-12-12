@@ -83,6 +83,50 @@ test('Settings and Feature Flags slide once without a second fade on open or bac
   }
 });
 
+test('search slides between the tabs and the article edge without stretching the tabs', async ({ page }) => {
+  await page.setViewportSize({ width: 510, height: 640 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/blog');
+  await expect(page.locator('.floating-search-anchor')).toHaveAttribute('data-fab-state', 'closed');
+  const fab = page.locator('.mobile-search-fab');
+  const tabs = page.locator('.mobile-nav-tabs');
+  const start = (await fab.boundingBox())!.x;
+  const tabWidth = (await tabs.boundingBox())!.width;
+  const end = 510 - 16 - 56;
+
+  for (const [link, destination] of [
+    [page.locator('.blog-index-card').first(), end],
+    [page.locator('.top-app-bar a[aria-label="Back"]'), start],
+  ] as const) {
+    // The live button is already at its destination while the snapshot moves.
+    const samples = await page.evaluateHandle(() => {
+      const root = document.documentElement;
+      const frames: { x: number; tabs?: number }[] = [];
+      function sample() {
+        const group = getComputedStyle(root, '::view-transition-group(sesl-search-fab)');
+        if (group.transform !== 'none') {
+          frames.push({
+            x: new DOMMatrix(group.transform).m41,
+            tabs: document.querySelector('.mobile-nav-tabs')?.getBoundingClientRect().width,
+          });
+        } else if (frames.length) return;
+        requestAnimationFrame(sample);
+      }
+      requestAnimationFrame(sample);
+      return frames;
+    });
+    await link.click();
+    await expect.poll(async () => (await fab.boundingBox())?.x).toBeCloseTo(destination, 0);
+    await page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'));
+    const frames = await samples.jsonValue();
+    await samples.dispose();
+    expect(frames.some(({ x }) => x > start + 1 && x < end - 1)).toBe(true);
+    for (const frame of frames) {
+      if (frame.tabs) expect(frame.tabs).toBeCloseTo(tabWidth, 0);
+    }
+  }
+});
+
 test('article Back reuses the filtered list without a spinner or another request', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   let searches = 0;
@@ -290,8 +334,14 @@ test('glass is opt-in and respects site and system overrides', async ({ page, br
   await expect(surfaces).toHaveCount(3);
   const filters = () => surfaces.evaluateAll(nodes => nodes.map(el => getComputedStyle(el).backdropFilter));
   await expect.poll(filters).toEqual(Array(3).fill(expect.stringContaining('blur(')));
+  // A near-opaque fill can hide a working filter. WebKit's still screenshots
+  // omit the composited backdrop, so use video for visual comparisons.
+  const fills = () => surfaces.evaluateAll(nodes => nodes.map(el => getComputedStyle(el).backgroundColor));
+  const transparent = 'rgba(0, 0, 0, 0)';
+  await expect.poll(fills).toEqual(Array(3).fill(transparent));
   await page.evaluate(() => { document.documentElement.dataset.progressiveBlur = 'false'; });
   await expect.poll(filters).toEqual(['none', 'none', 'none']);
+  await expect.poll(fills).not.toContain(transparent);
   if (browserName === 'chromium') {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });

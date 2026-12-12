@@ -410,15 +410,6 @@
   --plate-blur: var(--sesl-blur-toolbar);
   --plate-solid: var(--sesl-toolbar-floating-fill);
 }
-/* WebKit can composite fixed controls without their backdrop. Keep the
- * labels legible over artwork even when that layer drops out. */
-@supports (-webkit-backdrop-filter: blur(1px)) {
-  @media (max-width: 699px) {
-    :root[data-sesl-redesign] :is(.mobile-nav-tabs, .mobile-search-fab, .floating-search-bar, .post-search-bar, .post-search-results, .top-app-bar) {
-      --plate-tint: color-mix(in srgb, var(--sesl-sys-surface-bright) 90%, transparent);
-    }
-  }
-}
 /* A toolbar snapshot cannot blur the page beneath it. Match the projected
  * button surface while the page slides, keeping expanded controls clear. */
 :root[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) .top-app-bar {
@@ -596,7 +587,8 @@
     box-sizing: border-box; max-width: var(--sesl-tab-width); padding-inline-end: 0;
     transition: max-width 450ms var(--sesl-spring-search-margin), padding 450ms var(--sesl-spring-search-margin), transform 520ms cubic-bezier(.22, 1.35, .36, 1), opacity 120ms ease-out, visibility 0ms linear;
   }
-  :root[data-sesl-redesign] .mobile-nav-bar[data-search-fab=""]:not([data-fab-only]) {
+  /* Keep the same padding on posts so the tabs never grow under the FAB on Back. */
+  :root[data-sesl-redesign] .mobile-nav-bar[data-search-fab=""] {
     max-width: var(--sesl-tab-fab-width); padding-inline-end: var(--sesl-fab-lane);
   }
   :root[data-sesl-redesign] .mobile-search-fab {
@@ -609,9 +601,13 @@
   /* Shown and hidden share this animation so swapping between them never restarts it: the FAB only
    * animates in when it arrives from "away", and hands off to the plate in a single frame. */
   :root[data-sesl-redesign] .mobile-search-fab[data-arrive] { animation: sesl-fab-arrive 350ms var(--sesl-ease-standard) both; }
-  /* Routes without tabs keep the nav just to hold the FAB, on the same row. */
+  /* Keep the same centred container when the tabs disappear. Moving its
+   * origin too makes WebKit shift the outgoing tabs for one frame. */
   :root[data-sesl-redesign] .mobile-nav-bar[data-fab-only] { height: var(--sesl-fab-size); pointer-events: none; }
-  :root[data-sesl-redesign] .mobile-nav-bar[data-fab-only] .mobile-search-fab { pointer-events: auto; }
+  :root[data-sesl-redesign] .mobile-nav-bar[data-fab-only] .mobile-search-fab {
+    pointer-events: auto;
+    inset-inline-end: calc(50% - 50vw + var(--post-search-end));
+  }
   :root[data-sesl-redesign] body.post-reading-hide-search .mobile-nav-bar[data-fab-only] { display: none; }
   /* The post plate grows out of the nav FAB instead of drawing its own. */
   :root[data-sesl-redesign] .post-search-anchor[data-fab-handoff] .post-search-open { display: none; }
@@ -652,26 +648,41 @@
   :root[data-sesl-redesign] .floating-search-anchor[data-fab-state="closing"] .floating-search-bar > :not(.floating-search-icon) { animation: ui-fade-out 100ms var(--sesl-ease-standard) both; }
 }
 @keyframes sesl-fab-arrive { from { opacity: 0; scale: .6; } }
-/* During fragment slides the tab bar and FAB get their own layers so they stay above the sliding
- * pages (z-index 2). Only then: a snapshot loses the blur, and other transitions (tab switches)
- * are better served by the live, blurred elements in the root. */
+/* Capture the final layout on both sides of a page slide. The shared button
+ * travels between those positions while the tabs fade in or out in place. */
 @media screen and (max-width: 699px) {
+  html[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) .mobile-nav-bar { transition: none; }
   html[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) .mobile-nav-tabs { view-transition-name: sesl-nav-tabs; }
-  html[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) .mobile-search-fab { view-transition-name: sesl-search-fab; }
+  html[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) .mobile-search-fab[data-state="shown"] { view-transition-name: sesl-search-fab; }
+  /* Paint the rounded controls before capture. The snapshot also includes
+   * shadow bounds, so filling it directly flashes a rectangular background. */
+  html[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) :is(.mobile-search-fab, .mobile-nav-tabs) {
+    --plate-blur: none;
+    --plate-tint: var(--sesl-sys-surface-bright);
+    box-shadow: none !important;
+  }
 }
 ::view-transition-group(sesl-search-fab), ::view-transition-group(sesl-nav-tabs) { z-index: 3; animation-duration: 0s; }
 ::view-transition-old(sesl-search-fab), ::view-transition-new(sesl-search-fab),
-::view-transition-old(sesl-nav-tabs), ::view-transition-new(sesl-nav-tabs) { border-radius: var(--sesl-radius-full); }
+::view-transition-old(sesl-nav-tabs), ::view-transition-new(sesl-nav-tabs) {
+  border-radius: var(--sesl-radius-full);
+  box-shadow: var(--sesl-elevation-md);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:active-view-transition-type(sesl-open)::view-transition-group(sesl-search-fab) {
+    animation-duration: var(--sesl-duration-fragment-open);
+    animation-timing-function: var(--sesl-ease-open);
+  }
+  html:active-view-transition-type(sesl-close)::view-transition-group(sesl-search-fab) {
+    animation-duration: var(--sesl-duration-fragment-close);
+    animation-timing-function: var(--sesl-ease-standard);
+  }
+  /* A single moving glyph stays sharp throughout the slide. */
+  ::view-transition-old(sesl-search-fab):not(:only-child) { display: none; }
+  ::view-transition-new(sesl-search-fab):not(:only-child) { animation: none; mix-blend-mode: normal; }
+}
 ::view-transition-old(sesl-search-fab):only-child, ::view-transition-old(sesl-nav-tabs):only-child { animation: ui-fade-out 150ms linear both; }
 ::view-transition-new(sesl-search-fab):only-child, ::view-transition-new(sesl-nav-tabs):only-child { animation: ui-fade-in 150ms linear both; }
-/* backdrop-filter does not render on transition pseudo-elements, so the snapshots carry the
- * non-blur fill instead of turning see-through over the sliding pages. */
-::view-transition-old(sesl-search-fab), ::view-transition-new(sesl-search-fab) {
-  background: color-mix(in srgb, var(--sesl-search-surface) var(--sesl-non-blur-alpha), transparent);
-}
-::view-transition-old(sesl-nav-tabs), ::view-transition-new(sesl-nav-tabs) {
-  background: color-mix(in srgb, var(--sesl-sys-surface-bright) var(--sesl-non-blur-alpha), transparent);
-}
 @keyframes sesl-fab-glyph { to { color: var(--sesl-sys-on-surface-container-high); } }
 @keyframes sesl-fab-lift { from { translate: 0 var(--sesl-fab-lift); } }
 @keyframes sesl-fab-grow { from { width: var(--sesl-fab-size); height: var(--sesl-fab-size); min-height: var(--sesl-fab-size); } }
@@ -696,16 +707,24 @@
   }
 }
 
-/* Post search on mobile: the same SESL FAB, on the bottom row (no tab bar
- * below), expanding in place from the trailing edge into the plate. */
+/* Without tabs, the button and the expanding field share the same screen edge. */
 @media screen and (max-width: 699px) {
+  :root[data-sesl-redesign] {
+    --post-search-start: max(16px, env(safe-area-inset-left, 0px));
+    --post-search-end: max(16px, env(safe-area-inset-right, 0px));
+  }
+  :root[data-sesl-redesign][dir="rtl"] {
+    --post-search-start: max(16px, env(safe-area-inset-right, 0px));
+    --post-search-end: max(16px, env(safe-area-inset-left, 0px));
+  }
   :root[data-sesl-redesign] .post-search-anchor {
+    inset-inline: var(--post-search-start) var(--post-search-end);
     bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    width: calc(100% - 32px); max-width: var(--sesl-mobile-row-max-width);
+    width: auto; max-width: none; margin-inline: 0;
   }
   :root[data-sesl-redesign] .post-search-positioner { justify-content: flex-end; }
   :root[data-sesl-redesign] .post-search-field { display: flex; justify-content: flex-end; }
-  :root[data-sesl-redesign] .post-search-open { left: auto; right: 0; }
+  :root[data-sesl-redesign] .post-search-open { inset-inline: auto 0; }
 }
 @media screen and (max-width: 699px) {
   /* One element plays both FAB and plate here, so its glyph eases between their colours. */

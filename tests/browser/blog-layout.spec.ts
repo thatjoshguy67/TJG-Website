@@ -327,11 +327,21 @@ for (const mode of ['index', 'post']) {
       await expect.poll(() => anchor.evaluate(el => Math.round(el.getBoundingClientRect().bottom)))
         .toBe(height + offsetTop - 8);
     }
+    // Chrome's bottom toolbar retracts after the keyboard resize. Simulate
+    // the late change to the fixed bottom edge without another resize event.
+    await anchor.evaluate(control => { control.style.marginBottom = '48px'; });
+    expect(await anchor.evaluate(el => Math.round(el.getBoundingClientRect().bottom))).toBe(416);
+    await anchor.evaluate(control => {
+      control.style.removeProperty('margin-bottom');
+      Object.assign(window.visualViewport!, { height: 472 });
+    });
+    await expect.poll(() => anchor.evaluate(el => Math.round(el.getBoundingClientRect().bottom))).toBe(464);
     await page.evaluate(() => {
       Object.assign(window.visualViewport!, {height:innerHeight, offsetTop:0});
       window.visualViewport!.dispatchEvent(new Event('resize'));
     });
     await expect.poll(() => anchor.evaluate(el => el.style.bottom)).toBe('');
+    await expect.poll(() => anchor.evaluate(el => el.style.top)).toBe('');
   });
 }
 

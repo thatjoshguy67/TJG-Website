@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 for (const width of [320, 390, 475, 600, 699]) {
-  test(`navigation and both search plates share the mobile row cap at ${width}px`, async ({ page, context, baseURL }) => {
+  test(`blog search matches the tabs and post search spans the mobile gutters at ${width}px`, async ({ page, context, baseURL }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await context.addCookies([
@@ -39,11 +39,18 @@ for (const width of [320, 390, 475, 600, 699]) {
     // WebKit can still have a hidden copy of the streamed article during hydration.
     const search = page.locator('.post-search-anchor[data-fab-handoff]');
     await expect(search).toHaveAttribute('data-fab-handoff', 'closed');
-    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    const postFab = page.locator('.mobile-nav-bar[data-fab-only] .mobile-search-fab');
+    await expect(postFab).toBeVisible();
+    await expect.poll(async () => (await postFab.boundingBox())!.x).toBeCloseTo(width - 16 - 56, 0);
+    await postFab.click();
     await expect(page.getByRole('combobox', { name: 'Search in post', exact: true })).toBeFocused();
     const postPlate = search.locator('.post-search-bar');
-    await expect.poll(async () => (await postPlate.boundingBox())!.width).toBeCloseTo(expected, 0);
-    expect((await postPlate.boundingBox())!.x).toBeCloseTo((width - expected) / 2, 0);
+    await expect.poll(async () => (await postPlate.boundingBox())!.width).toBeCloseTo(width - 32, 0);
+    expect((await postPlate.boundingBox())!.x).toBeCloseTo(16, 0);
+    await page.keyboard.press('Escape');
+    await expect(search).toHaveAttribute('data-fab-handoff', 'closed');
+    await expect(postFab).toHaveAttribute('data-state', 'shown');
+    expect((await postFab.boundingBox())!.x).toBeCloseTo(width - 16 - 56, 0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(page.locator('.progressive-blur-overlay--bottom')).toHaveCSS('display', 'none');
   });
