@@ -1,4 +1,5 @@
 import 'server-only';
+import type { BlogSort } from './blogSort';
 import { trustedWordpressOrigin } from './wordpressOrigins';
 import { collectWordpressPages } from './wpPagination';
 import { readBoundedJson, UpstreamError } from './upstream';
@@ -94,12 +95,14 @@ function ensureConfigured(base: string): void {
   }
 }
 
-export type PostQuery = { page?: number; perPage?: number; categoryId?: number; tagId?: number; excludeTagId?: number; search?: string; apiBaseUrl?: string; summary?: boolean };
+export type PostQuery = { page?: number; perPage?: number; categoryId?: number; tagId?: number; excludeTagId?: number; search?: string; apiBaseUrl?: string; summary?: boolean; sort?: BlogSort };
 export async function fetchPostPage(params: PostQuery = {}) {
   const { page = 1, perPage = 12, categoryId, tagId, excludeTagId, search, apiBaseUrl, summary = true } = params;
   const query = new URLSearchParams({
     _fields: `id,date,slug,link,title,excerpt,${summary ? '' : 'content,'}categories,tags,featured_media,jetpack_featured_media_url,_embedded`,
-    _embed: 'wp:featuredmedia', page: String(page), per_page: String(perPage), orderby: 'date', order: 'desc',
+    _embed: 'wp:featuredmedia', page: String(page), per_page: String(perPage),
+    orderby: params.sort === 'title' ? 'title' : 'date',
+    order: params.sort === 'oldest' || params.sort === 'title' ? 'asc' : 'desc',
   });
   if (categoryId) query.set('categories', String(categoryId));
   if (tagId) query.set('tags', String(tagId));

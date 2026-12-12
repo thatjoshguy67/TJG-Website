@@ -256,6 +256,12 @@ html[data-theme="dark"] .ui-switch:has(input:disabled) .ui-switch-thumb { backgr
   background: color-mix(in srgb, var(--ui-floating-fill) var(--sesl-non-blur-alpha), transparent);
 }
 .ui-dialog.ui-surface-floating { --ui-blur: var(--sesl-blur-dialog); --ui-blur-tint: var(--sesl-blur-dialog-tint); --sesl-non-blur-alpha: var(--sesl-non-blur-alpha-lg); box-shadow: var(--sesl-elevation-lg); }
+/* WebKit can report a working backdrop filter but leave modal dialogs transparent. */
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  .ui-dialog.ui-surface-floating {
+    --ui-blur-tint: color-mix(in srgb, var(--ui-floating-fill) var(--sesl-non-blur-alpha-lg), transparent);
+  }
+}
 
 
 /* ------------------------------------------------------------------ */

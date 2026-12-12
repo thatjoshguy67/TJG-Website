@@ -1,4 +1,5 @@
 import 'server-only';
+import type { BlogSort } from './blogSort';
 import { getBlogContentSource, getWordpressSourceUrl } from './blogSourceConfig';
 import * as wp from './wordpress';
 import * as sanity from './sanity';
@@ -184,7 +185,7 @@ function summary(post: BlogPost): BlogSummary {
     excerpt: { rendered: stripHtmlAndDecode(post.excerpt.rendered).slice(0, 400) },
   };
 }
-export async function fetchBlogPage(options: { page?: number; perPage?: number; category?: string; search?: string } = {}): Promise<BlogPage> {
+export async function fetchBlogPage(options: { page?: number; perPage?: number; category?: string; search?: string; sort?: BlogSort } = {}): Promise<BlogPage> {
   const page = Math.max(1, Math.min(1000, Math.trunc(options.page || 1)));
   const perPage = Math.max(1, Math.min(100, Math.trunc(options.perPage || 12)));
   const [source, edition] = await Promise.all([getBlogContentSource(), getBlogEdition()]);
@@ -197,7 +198,7 @@ export async function fetchBlogPage(options: { page?: number; perPage?: number; 
   const collegeId = tags.find(t => t.slug === 'college')?.id;
   const categoryId = options.category ? cats.find(c => c.slug === options.category)?.id : undefined;
   if ((edition === 'college' && !collegeId) || (options.category && !categoryId)) return { posts: [], hasMore: false };
-  const result = await wp.fetchPostPage({ page, perPage, apiBaseUrl, categoryId, search: options.search,
+  const result = await wp.fetchPostPage({ page, perPage, apiBaseUrl, categoryId, search: options.search, sort: options.sort,
     tagId: edition === 'college' ? collegeId : undefined, excludeTagId: edition === 'college' ? undefined : collegeId,
   });
   return { posts: dedupeBlogPostsBySlug(result.items.map(p => wpPostToBlogPost(p, catMap, tagMap)))

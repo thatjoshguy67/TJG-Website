@@ -8,21 +8,22 @@ export const revalidate = 300;
 export default function BlogIndex() {
   return (
     <PageTransition>
-    <div className="page blog-page">
-      <div className="page-body">
-        <div className="main-content">
-          <BlogDynamicHeader />
-
-          <Suspense fallback={
-            <div className="page-loading-spinner">
-              <LoadingDots />
-            </div>
-          }>
-            <BlogIndexContent />
-          </Suspense>
+      <div className="page blog-page">
+        <div className="page-body">
+          <div className="main-content">
+            <Suspense fallback={
+              <>
+                <BlogDynamicHeader />
+                <div className="page-loading-spinner">
+                  <LoadingDots />
+                </div>
+              </>
+            }>
+              <BlogIndexContent />
+            </Suspense>
+          </div>
         </div>
       </div>
-    </div>
     </PageTransition>
   );
 }

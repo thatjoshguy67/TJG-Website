@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import BlogThumbnail from './BlogThumbnail';
 import { bypassShopImageOptimization } from '../../lib/shopImages';
 import Link from 'next/link';
 import { OPEN_TRANSITION } from './ui/transitionTypes';
@@ -85,18 +86,13 @@ export function BlogContentCard({ post, categories = [], preload = false }: { po
   return (
     <Link href={`/blog/${post.slug}`} prefetch transitionTypes={OPEN_TRANSITION} className="list blog-index-card">
       <div className={`blog-card-container${featuredImageUrl ? ' blog-card-container--image' : ' blog-card-container--fallback'}`}>
-        {featuredImageUrl && (
-          <div className="blog-card-background" aria-hidden="true">
-            <Image
-              src={featuredImageUrl}
-              alt=""
-              fill
-              sizes="(max-width: 699px) calc(100vw - 56px), (max-width: 1200px) calc((100vw - 220px) / 2), 520px"
-              preload={preload}
-              style={{ objectFit: 'cover' }}
-            />
-          </div>
-        )}
+        <div className="blog-card-background" aria-hidden="true">
+          <BlogThumbnail
+            src={featuredImageUrl}
+            sizes="(max-width: 699px) calc(100vw - 40px), (max-width: 1200px) calc((100vw - 120px) / 2), 680px"
+            preload={preload}
+          />
+        </div>
         <div className="blog-card-gradient" aria-hidden="true" />
         <div className="blog-card-text-content">
           <div className="body-text-blog-title" >{stripHtmlAndDecode(post.title.rendered)}</div>

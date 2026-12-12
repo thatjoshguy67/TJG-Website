@@ -99,6 +99,13 @@ export function BlogSearchControl({ categories, searchQuery, setSearchQuery, act
         <div className="floating-search-positioner" ref={filterRef} aria-hidden={fabState === 'closed' || undefined}>
           <div
             className="floating-search-bar"
+            onMouseDown={event => {
+              // WebKit blurs the input without a relatedTarget when pressing a
+              // button. Keep it focused until the click can clear or open the filter.
+              if (document.activeElement === inputRef.current && (event.target as Element).closest('button')) {
+                event.preventDefault();
+              }
+            }}
           >
             <SearchIcon className="floating-search-icon" />
 
@@ -106,7 +113,7 @@ export function BlogSearchControl({ categories, searchQuery, setSearchQuery, act
               ref={inputRef}
               type="text"
               className="floating-search-input"
-              placeholder="What are you looking for?"
+              placeholder={activeCategoryName ? "Search" : "What are you looking for?"}
               aria-label="Search blog"
               aria-keyshortcuts="Meta+k Control+k"
               tabIndex={fabState === 'closed' ? -1 : undefined}

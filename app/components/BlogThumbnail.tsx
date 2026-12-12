@@ -1,0 +1,19 @@
+'use client';
+
+import Image from 'next/image';
+import { useState } from 'react';
+import { Document } from '@thatjoshguy/oneui-icons';
+
+export default function BlogThumbnail({ src, sizes, preload = false }: {
+  src: string | null;
+  sizes: string;
+  preload?: boolean;
+}) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  if (!src || failedSrc === src) return <Document size={28} color="currentColor" />;
+
+  return (
+    <Image src={src} alt="" fill sizes={sizes} preload={preload}
+      style={{ objectFit: 'cover' }} onError={() => setFailedSrc(src)} />
+  );
+}

@@ -1,7 +1,8 @@
 .list-group > a.blog-index-card,
 a.blog-index-card {
   position: relative;
-  display: block;
+  display: flex;
+  align-items: stretch;
   padding: 0;
   border-radius: var(--br-9xl);
   overflow: hidden;
@@ -38,6 +39,14 @@ a.blog-index-card:hover {
   position: absolute;
   inset: 0;
   z-index: 0;
+  display: grid;
+  place-items: center;
+}
+
+.blog-card-background > svg {
+  width: clamp(40px, 12%, 64px);
+  height: auto;
+  color: var(--sesl-text4, var(--secondary));
 }
 
 .blog-card-gradient {
@@ -238,7 +247,11 @@ html[data-theme="dark"] .blog-card-pill-muted {
 }
 :root[data-sesl-redesign] .blog-index-card .blog-card-background {
   position: relative;
+  flex: none;
+  width: 100%;
   aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--sesl-sys-tone-on-tone);
 }
 :root[data-sesl-redesign] .blog-index-card .blog-card-gradient { display: none; }
 :root[data-sesl-redesign] .blog-index-card .blog-card-text-content {
@@ -246,6 +259,10 @@ html[data-theme="dark"] .blog-card-pill-muted {
   box-sizing: border-box;
   gap: 6px;
 }
+:root[data-sesl-redesign] .blog-index-card :is(.blog-card-text-content, .information-wrapper) {
+  flex-grow: 1;
+}
+:root[data-sesl-redesign] .blog-index-card .blog-card-meta { margin-top: auto; }
 :root[data-sesl-redesign] .blog-index-card .body-text-blog-title {
   color: var(--sesl-text1);
   font: var(--sesl-type-toolbar-title);

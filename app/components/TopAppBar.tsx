@@ -383,7 +383,7 @@ export default function TopAppBar({
             )}
 
             {(actions || mobileSettingsHref) && (
-              <div className="top-app-bar-actions">
+              <div className={actions && mobileSettingsHref ? "top-app-bar-actions top-app-bar-action-group" : "top-app-bar-actions"}>
                 {actions}
                 {mobileSettingsHref && (
                   <Link

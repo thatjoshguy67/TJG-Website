@@ -1,13 +1,13 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useExitCompletion } from './useExitCompletion';
 import { createPortal } from 'react-dom';
 import { useSesl } from '../ThemeProvider';
 
 /** SESL alert dialog: title, body and an equal-width flat button bar. */
-export default function ConfirmDialog({ title, text, cancelLabel = 'Cancel', confirmLabel = 'Apply', destructive = false, onCancel, onConfirm }: {
-  title: string; text: string; cancelLabel?: string; confirmLabel?: string; destructive?: boolean; onCancel: () => void; onConfirm: () => void;
+export default function ConfirmDialog({ title, text, children, cancelLabel = 'Cancel', confirmLabel = 'Apply', destructive = false, onCancel, onConfirm }: {
+  title: string; text?: string; children?: ReactNode; cancelLabel?: string; confirmLabel?: string; destructive?: boolean; onCancel: () => void; onConfirm: () => void;
 }) {
   const sesl = useSesl();
   const ref = useRef<HTMLDialogElement>(null);
@@ -36,10 +36,10 @@ export default function ConfirmDialog({ title, text, cancelLabel = 'Cancel', con
 
   const finish = (value: 'cancel' | 'confirm') => setResult(current => current ?? value);
   if (!sesl) return createPortal(<div className="dialogue-overlay show" onClick={onCancel}>
-    <div className="dialogue-sheet" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`} onClick={event => event.stopPropagation()}>
+    <div className="dialogue-sheet" role="dialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={text ? `${id}-text` : undefined} onClick={event => event.stopPropagation()}>
       <div className="dialogue-content">
         <div className="dialogue-title" id={`${id}-title`}>{title}</div>
-        <div className="dialogue-body" id={`${id}-text`}>{text}</div>
+        <div className="dialogue-body" id={`${id}-text`}>{text ?? children}</div>
       </div>
       <div className="dialogue-buttons">
         <button type="button" className="dialogue-btn cancel-btn" onClick={onCancel} autoFocus>{cancelLabel}</button>
@@ -49,14 +49,14 @@ export default function ConfirmDialog({ title, text, cancelLabel = 'Cancel', con
     </div>
   </div>, document.body);
   return createPortal(<dialog ref={ref} className="ui-dialog ui-surface-floating" data-smooth-corners data-closing={result ? true : undefined}
-    aria-labelledby={`${id}-title`} aria-describedby={`${id}-text`}
+    aria-labelledby={`${id}-title`} aria-describedby={text ? `${id}-text` : undefined}
     onCancel={event => { event.preventDefault(); finish('cancel'); }} onClick={event => {
       if (event.target !== event.currentTarget) return;
       const rect = event.currentTarget.getBoundingClientRect();
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) finish('cancel');
     }}>
     <h2 className="ui-dialog-title" id={`${id}-title`}>{title}</h2>
-    <p className="ui-dialog-body" id={`${id}-text`}>{text}</p>
+    <div className="ui-dialog-body" id={`${id}-text`}>{text ?? children}</div>
     <div className="ui-dialog-actions">
       <button type="button" className="ui-dialog-button ui-recoil" onClick={() => finish('cancel')} autoFocus>{cancelLabel}</button>
       <button type="button" className="ui-dialog-button ui-recoil" data-destructive={destructive || undefined} onClick={() => finish('confirm')}>{confirmLabel}</button>

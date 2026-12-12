@@ -1032,13 +1032,101 @@ html[data-progressive-blur="false"] body:has(.post-reader) .top-app-bar:has(.top
   }
 }
 
+/* Blog options and compact article rows */
+.ui-dialog-body:has(> .blog-filter-options) {
+  padding-inline: var(--sesl-space-sm-50);
+  overscroll-behavior: contain;
+}
+.blog-filter-options {
+  --option-inset: var(--sesl-space-sm-70);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  text-align: start;
+}
+.blog-filter-options legend {
+  padding: 10px var(--option-inset) 4px;
+  color: var(--sesl-text4, var(--secondary));
+  font: var(--sesl-type-subheader);
+}
+.blog-filter-options [data-row-kind="radio"] {
+  /* Centre the 20px radio in the rounded end of a 48px row. */
+  min-height: var(--sesl-space-lg-600);
+  padding-inline: var(--option-inset);
+  background: transparent;
+}
+.blog-filter-options input { margin-inline: 0 var(--option-inset); }
+.blog-filter-options .ui-row-content { padding-inline: 0; }
+.dialogue-body:has(.blog-filter-options) { max-height: 60dvh; overflow-y: auto; }
+.blog-post-list {
+  container-type: inline-size;
+  --blog-row-inset: 12px;
+  --blog-thumbnail-gap: 14px;
+  --blog-thumbnail-width: clamp(112px, 36cqi, 192px);
+  --sesl-list-padding-start: var(--blog-row-inset);
+}
+.blog-post-list.list-group { --ui-radius-group: var(--br-9xl); }
+.blog-post-list .blog-list-row {
+  --sesl-list-icon-frame: calc(var(--blog-thumbnail-width) + var(--blog-thumbnail-gap));
+  padding: var(--blog-row-inset);
+}
+.blog-post-list .ui-row-leading { max-height: none; }
+.blog-list-row:first-child:not(:only-child) .ui-row-leading { align-self: flex-start; }
+.blog-list-row:last-child:not(:only-child) .ui-row-leading { align-self: flex-end; }
+.blog-post-list .ui-row-content { padding: 0 4px 0 0; }
+.blog-list-thumbnail {
+  display: grid;
+  position: relative;
+  place-items: center;
+  flex: none;
+  width: var(--blog-thumbnail-width);
+  aspect-ratio: 16 / 9;
+  margin-inline-end: var(--blog-thumbnail-gap);
+  overflow: hidden;
+  border-radius: calc(var(--ui-radius-group) - var(--blog-row-inset));
+  background: color-mix(in srgb, var(--primary) 6%, transparent);
+  color: var(--secondary);
+}
+.blog-post-list .ui-row-title,
+.blog-list-excerpt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.blog-post-list .ui-row-title { font-weight: 600; }
+.blog-list-excerpt {
+  margin-block: 2px 4px;
+  color: var(--sesl-text2);
+  font: var(--sesl-type-list-summary);
+}
+.blog-list-meta {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--sesl-text4);
+  font: var(--sesl-type-list-secondary);
+}
+@container (max-width: 439px) {
+  .blog-post-list .blog-list-row { --blog-thumbnail-gap: 10px; }
+  .blog-list-excerpt { -webkit-line-clamp: 1; }
+  .blog-post-list .ui-row-title { font-size: var(--sesl-font-size-md-dropdown); }
+}
+@container (max-width: 319px) {
+  .blog-post-list .ui-row-content { padding: 0; }
+  .blog-post-list .ui-row-title { font-size: var(--sesl-font-size-sm); }
+  .blog-list-excerpt { margin-block: 1px 2px; }
+}
+
 /* --- Blog Index Card Layout --- */
 
 .blog-page .main-content {
   padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
 }
 
-.blog-posts-slide-wrapper .list-group {
+.blog-posts-slide-wrapper .blog-post-grid {
   gap: 16px;
   background: transparent;
   border-radius: 0;
@@ -1046,9 +1134,10 @@ html[data-progressive-blur="false"] body:has(.post-reader) .top-app-bar:has(.top
 }
 
 @media (min-width: 700px) {
-  .blog-posts-slide-wrapper .list-group {
+  .blog-posts-slide-wrapper .blog-post-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
     align-items: stretch;
   }
 
@@ -1098,6 +1187,9 @@ html[data-progressive-blur="false"] body:has(.post-reader) .top-app-bar:has(.top
 /* --- Blog Posts Slide Animation --- */
 
 .blog-posts-slide-wrapper {
+  /* The list uses inline-size containment and cannot size its flex parent. */
+  width: 100%;
+  min-width: 0;
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
               opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   will-change: transform, opacity;

@@ -5,6 +5,7 @@ import { createImageUrlBuilder } from '@sanity/image-url';
 import { sanityConfig } from './sanity.config';
 import { portableTextToPlainText, stripHtmlAndDecode, type PortableTextBlock } from './portableText';
 import type { SiteEdition } from './siteEdition';
+import type { BlogSort } from './blogSort';
 
 const REVALIDATE_SECONDS = 60;
 
@@ -164,7 +165,7 @@ const SUMMARY_FIELDS = `
   _id, title, slug, publishedAt, excerpt, featuredImage, "featuredImageAlt": featuredImage.alt,
   "categories": categories[]->{ _id, title, slug }, "tags": tags[]->{ _id, title, slug }
 `;
-export async function fetchPostPage(options: { edition: SiteEdition; tagSlug?: string; category?: string; search?: string; page?: number; perPage?: number }) {
+export async function fetchPostPage(options: { edition: SiteEdition; tagSlug?: string; category?: string; search?: string; page?: number; perPage?: number; sort?: BlogSort }) {
   const page = options.page ?? 1;
   const perPage = options.perPage ?? 12;
   const filters = [`_type == "post"`, `defined(slug.current)`, `coalesce(hideFromBlogLists, false) == false`, editionFilter(options.edition)];
@@ -175,8 +176,9 @@ export async function fetchPostPage(options: { edition: SiteEdition; tagSlug?: s
     filters.push(`(title match $search || excerpt match $search || ${articleSearch("search")})`);
     params.search = options.search;
   }
+  const order = options.sort === 'title' ? 'lower(title) asc' : options.sort === 'oldest' ? 'publishedAt asc' : 'publishedAt desc';
   const docs = await getClient().fetch<SanityPostDoc[]>(
-    `*[${filters.join(' && ')}] | order(publishedAt desc, _id asc) [$start...$end] { ${SUMMARY_FIELDS} }`, params, fetchOptions(),
+    `*[${filters.join(' && ')}] | order(${order}, _id asc) [$start...$end] { ${SUMMARY_FIELDS} }`, params, fetchOptions(),
   );
   return { posts: docs.slice(0, perPage).map(mapPost), hasMore: docs.length > perPage };
 }

@@ -142,7 +142,7 @@ test('article Back reuses the filtered list without a spinner or another request
     } });
   });
   await page.goto('/blog');
-  await expect(page.locator('.floating-search-anchor')).toHaveAttribute('data-fab-state', 'closed');
+  await expect(page.locator('.floating-search-anchor:visible')).toHaveAttribute('data-fab-state', 'closed');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   const input = page.getByRole('textbox', { name: 'Search blog' });
   await expect(input).toBeFocused();
@@ -364,4 +364,153 @@ test('home skips idle work and resumes a visible marquee', async ({ page }) => {
   await expect(track).toHaveCSS('animation-play-state', 'paused');
   expect(await page.locator('link[rel="preload"][as="font"]').evaluateAll(links =>
     links.map(link => (link as HTMLLinkElement).href).filter(url => url.includes('_next/static')))).toEqual([]);
+});
+
+test('Blog options switch layouts without reloading articles and remember the choice', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const requests: string[] = [];
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === '/api/blog/posts') requests.push(request.url());
+  });
+  await page.goto('/blog');
+  const more = page.getByRole('button', { name: 'More blog options' });
+  const settings = page.locator('.top-app-bar-settings');
+  await expect(more).toBeVisible();
+  await expect(settings).toBeVisible();
+  expect((await more.boundingBox())!.x).toBeLessThan((await settings.boundingBox())!.x);
+  const cards = page.locator('.blog-index-card');
+  const rows = page.locator('.blog-list-row');
+  await expect(cards.first()).toBeVisible();
+  const firstHref = await cards.first().getAttribute('href');
+  await more.click();
+  const grid = page.getByRole('menuitemradio', { name: 'Grid' });
+  const list = page.getByRole('menuitemradio', { name: 'List' });
+  await expect(grid).toBeChecked();
+  await list.click();
+  await expect(rows.first()).toHaveAttribute('href', firstHref!);
+  await expect(cards).toHaveCount(0);
+  const thumbnail = rows.first().locator('.blog-list-thumbnail');
+  const bounds = await thumbnail.boundingBox();
+  expect(bounds!.width / bounds!.height).toBeCloseTo(16 / 9, 2);
+  const corners = await thumbnail.evaluate(element => {
+    const group = element.closest('.blog-post-list')!;
+    const inset = element.getBoundingClientRect().left - group.getBoundingClientRect().left;
+    return {
+      outer: parseFloat(getComputedStyle(group).borderTopLeftRadius),
+      inner: parseFloat(getComputedStyle(element).borderTopLeftRadius) + inset,
+    };
+  });
+  expect(corners.inner).toBeCloseTo(corners.outer, 1);
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await expect.poll(async () => (await rows.first().boundingBox())?.width ?? 0).toBeGreaterThan(500);
+  await page.reload();
+  await expect(rows.first()).toBeVisible();
+  await more.click();
+  await expect(list).toBeChecked();
+  await grid.click();
+  await expect(cards.first()).toHaveAttribute('href', firstHref!);
+  expect(requests).toEqual([]);
+});
+
+test('Blog options apply category and sort together across pages and article Back', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const queries: URLSearchParams[] = [];
+  await page.route('**/api/blog/posts?*', route => {
+    const params = new URL(route.request().url()).searchParams;
+    queries.push(params);
+    const first = params.get('page') === '1';
+    return route.fulfill({ json: {
+      posts: [{
+        id: first ? 'first' : 'second', slug: first ? 'oneui-design-kit' : 'another-post',
+        title: { rendered: first ? 'First result' : 'Second result' }, date: '2026-01-01',
+        excerpt: { rendered: 'Article summary' }, categories: [], tags: [], featuredImageUrl: null,
+      }],
+      hasMore: first,
+    } });
+  });
+  await page.goto('/blog');
+  const more = page.getByRole('button', { name: 'More blog options' });
+  const edit = async () => {
+    await more.click();
+    await page.getByRole('menuitem', { name: 'Filter and sort' }).click();
+  };
+  const oldest = page.getByRole('radio', { name: 'Oldest first' });
+  const category = page.locator('input[name="blog-category"]').nth(1);
+  await edit();
+  await oldest.check();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await edit();
+  await expect(oldest).not.toBeChecked();
+  const spacing = await category.evaluate(input => {
+    const radio = input.getBoundingClientRect();
+    const row = input.closest('label')!.getBoundingClientRect();
+    const title = input.closest('dialog')!.querySelector('h2')!;
+    const titleStart = title.getBoundingClientRect().left + parseFloat(getComputedStyle(title).paddingLeft);
+    return { start: radio.left - row.left, top: radio.top - row.top, offset: radio.left - titleStart };
+  });
+  expect(spacing.start).toBeCloseTo(spacing.top, 1);
+  expect(spacing.offset).toBeCloseTo(0, 1);
+  const slug = await category.inputValue();
+  await category.check();
+  await oldest.check();
+  expect(queries).toHaveLength(0);
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.locator('.blog-index-card').first()).toContainText('First result');
+  await more.click();
+  await page.getByRole('menuitemradio', { name: 'List' }).click();
+  await page.getByRole('button', { name: 'Load more articles' }).click();
+  const rows = page.locator('.blog-list-row');
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first().locator('.blog-list-excerpt')).toHaveText('Article summary');
+  expect(queries.map(q => [q.get('page'), q.get('sort'), q.get('category')])).toEqual([
+    ['1', 'oldest', slug], ['2', 'oldest', slug],
+  ]);
+  await rows.first().click();
+  await page.locator('.top-app-bar a[aria-label="Back"]').click();
+  await expect(rows).toHaveCount(2);
+  await edit();
+  await expect(oldest).toBeChecked();
+  await expect(category).toBeChecked();
+  expect(queries).toHaveLength(2);
+
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Change category filter' })).toBeVisible();
+  await page.getByRole('button', { name: 'Clear category filter' }).click();
+  await expect(rows).toHaveCount(1);
+  expect(queries[2].get('sort')).toBe('oldest');
+  expect(queries[2].has('category')).toBe(false);
+});
+
+test('Blog grid aligns mixed-length cards and reserves 16:9 for missing or broken artwork', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 900 });
+  const portrait = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="200"/>');
+  const posts = [portrait, null, 'data:image/png;base64,AAAA', portrait].map((featuredImageUrl, i) => ({
+    id: String(i), slug: `grid-${i}`, date: '2026-01-01', featuredImageUrl,
+    title: { rendered: i === 0 ? 'A much longer article title that wraps across multiple lines in the grid' : 'Short title' },
+    excerpt: { rendered: i === 0 ? 'This card also has an excerpt.' : '' },
+    categories: [], tags: [],
+  }));
+  await page.route('**/api/blog/posts?*', route => route.fulfill({ json: { posts, hasMore: false } }));
+  await page.goto('/blog');
+  await page.getByRole('textbox', { name: 'Search blog' }).fill('grid');
+  const cards = page.locator('.blog-post-grid .blog-card-container');
+  await expect(cards).toHaveCount(posts.length);
+  await expect(cards.first().locator('img')).toHaveCSS('object-fit', 'cover');
+  await expect(cards.nth(1).locator('svg')).toBeVisible();
+  await expect(cards.nth(2).locator('svg')).toBeVisible();
+  for (const width of [1100, 700, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const measurements = await cards.evaluateAll(elements => elements.map(card => {
+      const image = card.querySelector('.blog-card-background')!.getBoundingClientRect();
+      const bounds = card.getBoundingClientRect();
+      const meta = card.querySelector('.blog-card-meta')!.getBoundingClientRect();
+      return { ratio: image.width / image.height, height: bounds.height, inset: bounds.bottom - meta.bottom };
+    }));
+    for (const item of measurements) {
+      expect(item.ratio).toBeCloseTo(16 / 9, 2);
+      expect(item.inset).toBeCloseTo(measurements[0].inset, 1);
+      if (width >= 700) expect(item.height).toBeCloseTo(measurements[0].height, 1);
+    }
+  }
 });
