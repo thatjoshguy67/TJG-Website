@@ -253,8 +253,9 @@
 :root[data-sesl-redesign] {
   --sesl-main-tab-height: 56px;
   --sesl-main-tab-inset: 4px;
-  /* sesl_tablayout_maintab_container_max_width, shared with the search plates and FAB lane. */
-  --sesl-mobile-row-max-width: 430px;
+  /* Four labelled tabs at the Fold8 Clock and Health proportions. The
+   * native 430dp container limit is a ceiling for longer tab sets. */
+  --sesl-mobile-row-max-width: 304px;
   --sesl-main-tab-fill: var(--sesl-sys-surface-brightest);
   --sesl-main-tab-selected: var(--sesl-state-selected-on-surface);
   --sesl-ease-recoil-fade: cubic-bezier(.17, .17, .67, 1);
@@ -408,6 +409,24 @@
 :root[data-sesl-redesign] .top-app-bar {
   --plate-blur: var(--sesl-blur-toolbar);
   --plate-solid: var(--sesl-toolbar-floating-fill);
+}
+/* WebKit can composite fixed controls without their backdrop. Keep the
+ * labels legible over artwork even when that layer drops out. */
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  @media (max-width: 699px) {
+    :root[data-sesl-redesign] :is(.mobile-nav-tabs, .mobile-search-fab, .floating-search-bar, .post-search-bar, .post-search-results, .top-app-bar) {
+      --plate-tint: color-mix(in srgb, var(--sesl-sys-surface-bright) 90%, transparent);
+    }
+  }
+}
+/* A toolbar snapshot cannot blur the page beneath it. Match the projected
+ * button surface while the page slides, keeping expanded controls clear. */
+:root[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) .top-app-bar {
+  --plate-tint: var(--sesl-sys-surface-bright);
+  --plate-blur: none;
+}
+:root[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) .top-app-bar :is(.top-app-bar-icon, .top-app-bar-action-group) {
+  transition: none !important;
 }
 :root[data-sesl-redesign] :is(.ui-surface-floating, .floating-search-bar, .post-search-bar, .post-search-results, .mobile-nav-tabs, .mobile-search-fab, .dialogue-sheet, .shortcut-popover-fill),
 :root[data-sesl-redesign] .top-app-bar:is([data-appbar-phase="collapsed"], [data-appbar-phase="floating"]) :is(.top-app-bar-container > .top-app-bar-icon, .top-app-bar-actions > .top-app-bar-icon, .top-app-bar-action-group) {
@@ -567,15 +586,19 @@
 @media screen and (max-width: 699px) {
   :root[data-sesl-redesign] {
     --sesl-fab-size: 56px; /* sesl_search_view_fab_size */
-    --sesl-fab-gap: 12px;
-    --sesl-fab-lane: calc(var(--sesl-fab-size) + var(--sesl-fab-gap));
+    --sesl-fab-lane: calc(var(--sesl-fab-size) + 5px);
+    --sesl-fab-lift: calc(var(--sesl-main-tab-height) + 12px);
+    --sesl-tab-width: min(100% - 32px, var(--sesl-mobile-row-max-width));
+    --sesl-tab-fab-width: min(100% - 32px, var(--sesl-mobile-row-max-width) + var(--sesl-fab-lane));
   }
-  /* The bar and FAB share one centred row; the tab capsule gives up the FAB lane. */
+  /* Add the FAB beside the tabs. Only narrow screens need to shrink the capsule. */
   :root[data-sesl-redesign] .mobile-nav-bar {
-    box-sizing: border-box; max-width: var(--sesl-mobile-row-max-width); padding-inline-end: 0;
+    box-sizing: border-box; max-width: var(--sesl-tab-width); padding-inline-end: 0;
     transition: max-width 450ms var(--sesl-spring-search-margin), padding 450ms var(--sesl-spring-search-margin), transform 520ms cubic-bezier(.22, 1.35, .36, 1), opacity 120ms ease-out, visibility 0ms linear;
   }
-  :root[data-sesl-redesign] .mobile-nav-bar[data-search-fab] { padding-inline-end: var(--sesl-fab-lane); }
+  :root[data-sesl-redesign] .mobile-nav-bar[data-search-fab=""]:not([data-fab-only]) {
+    max-width: var(--sesl-tab-fab-width); padding-inline-end: var(--sesl-fab-lane);
+  }
   :root[data-sesl-redesign] .mobile-search-fab {
     position: absolute; inset-block-start: 0; inset-inline-end: 0;
     display: grid; place-items: center; width: var(--sesl-fab-size); height: var(--sesl-fab-size); padding: 0; border: 0; border-radius: var(--sesl-radius-full);
@@ -606,8 +629,15 @@
   /* Another page: the FAB scales away while the tab bar springs back to full width. */
   :root[data-sesl-redesign] .mobile-search-fab[data-state="away"] { opacity: 0; scale: .6; pointer-events: none; visibility: hidden; animation: none; transition: opacity 200ms linear, scale 350ms var(--sesl-ease-standard), visibility 0ms linear 350ms; }
 
-  /* The plate sits 12dp above the tab row and spans the whole row. */
-  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state] { width: calc(100% - 32px); max-width: var(--sesl-mobile-row-max-width) !important; }
+  /* Start at the FAB's right edge, then centre the plate over the tab capsule. */
+  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state] {
+    width: calc(100% - 32px); max-width: var(--sesl-tab-fab-width);
+    transition: max-width 350ms var(--sesl-spring-search-margin);
+  }
+  :root[data-sesl-redesign] .floating-search-anchor[data-fab-state="open"] {
+    max-width: var(--sesl-tab-width);
+    transition: max-width 450ms var(--sesl-spring-search-width) 130ms;
+  }
   :root[data-sesl-redesign] .floating-search-anchor[data-fab-state] .floating-search-positioner { display: flex; justify-content: flex-end; }
   :root[data-sesl-redesign] .floating-search-anchor[data-fab-state] .floating-search-bar { border-radius: var(--sesl-radius-full); }
   :root[data-sesl-redesign] .floating-search-anchor[data-fab-state="closed"] .floating-search-bar { opacity: 0; pointer-events: none; }
@@ -643,14 +673,16 @@
   background: color-mix(in srgb, var(--sesl-sys-surface-bright) var(--sesl-non-blur-alpha), transparent);
 }
 @keyframes sesl-fab-glyph { to { color: var(--sesl-sys-on-surface-container-high); } }
-@keyframes sesl-fab-lift { from { translate: 0 var(--sesl-fab-lane); } }
+@keyframes sesl-fab-lift { from { translate: 0 var(--sesl-fab-lift); } }
 @keyframes sesl-fab-grow { from { width: var(--sesl-fab-size); height: var(--sesl-fab-size); min-height: var(--sesl-fab-size); } }
 @keyframes sesl-fab-shrink { to { width: var(--sesl-fab-size); height: var(--sesl-fab-size); min-height: var(--sesl-fab-size); } }
-@keyframes sesl-fab-drop { to { translate: 0 var(--sesl-fab-lane); } }
+@keyframes sesl-fab-drop { to { translate: 0 var(--sesl-fab-lift); } }
 @media (prefers-reduced-motion: reduce) {
   :root[data-sesl-redesign] .floating-search-anchor[data-fab-state] .floating-search-bar,
   :root[data-sesl-redesign] .floating-search-anchor[data-fab-state] .floating-search-bar > * { animation-duration: 1ms !important; animation-delay: 0s !important; }
-  :root[data-sesl-redesign] :is(.mobile-search-fab, .mobile-nav-bar) { transition-duration: 1ms !important; }
+  :root[data-sesl-redesign] :is(.mobile-search-fab, .mobile-nav-bar, .floating-search-anchor[data-fab-state]) {
+    transition-duration: 1ms !important; transition-delay: 0s !important;
+  }
 }
 @media screen and (max-width: 699px) {
   :root[data-sesl-redesign] body:has(.floating-search-anchor[data-fab-state]) { --ui-go-to-top-bottom: calc(16px + 56px + 12px); }
@@ -659,7 +691,9 @@
   /* While search is open the FAB has become the plate, so the tab bar takes the whole row. */
   /* Widening waits for the plate to lift out of the FAB lane; narrowing starts as soon as the plate
    * begins collapsing back into it. Either way the two never share the lane. */
-  :root[data-sesl-redesign] .mobile-nav-bar[data-search-fab="open"] { padding-inline-end: 0; transition-delay: 0s, var(--sesl-fab-lane-clear-delay, 120ms), 0s, 0s, 0s; }
+  :root[data-sesl-redesign] .mobile-nav-bar[data-search-fab="open"] {
+    transition-delay: var(--sesl-fab-lane-clear-delay, 120ms), var(--sesl-fab-lane-clear-delay, 120ms), 0s, 0s, 0s;
+  }
 }
 
 /* Post search on mobile: the same SESL FAB, on the bottom row (no tab bar

@@ -30,10 +30,17 @@ html[dir="rtl"]::view-transition-old(.sesl-close-exit) { animation-name: sesl-sl
 @keyframes sesl-slide-to-end-third { from { translate: 0 0; } to { translate: 33.3% 0; } }
 @keyframes sesl-slide-from-end-third { from { translate: 33.3% 0; } to { translate: 0 0; } }
 
-/* The app bar is portaled outside the page, so it would sit under the sliding pages and pop in
- * when they finish. Its own layer above them crossfades the outgoing and incoming bars in place. */
+/* Keep one live edge fade above both sliding pages and below the toolbar.
+ * Crossfading two copies would change the gradient's strength mid-slide. */
+html[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) .progressive-blur-overlay--top {
+  view-transition-name: sesl-top-fade;
+}
+::view-transition-group(sesl-top-fade) { z-index: 3; animation: none; }
+::view-transition-old(sesl-top-fade) { display: none; }
+::view-transition-new(sesl-top-fade) { animation: none !important; }
+
 html:active-view-transition-type(sesl-open, sesl-close) .top-app-bar { view-transition-name: sesl-app-bar; }
-::view-transition-group(sesl-app-bar) { z-index: 3; animation-duration: var(--sesl-duration-short); }
+::view-transition-group(sesl-app-bar) { z-index: 4; animation-duration: var(--sesl-duration-short); }
 
 /* History restores share the normal close motion. Keep the outgoing page on
  * top and let the restored page use its own height and scroll position. */

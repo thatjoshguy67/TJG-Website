@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-for (const width of [320, 390, 600, 699]) {
+for (const width of [320, 390, 475, 600, 699]) {
   test(`navigation and both search plates share the mobile row cap at ${width}px`, async ({ page, context, baseURL }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -11,15 +11,23 @@ for (const width of [320, 390, 600, 699]) {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-sesl-redesign');
     const row = page.locator('.mobile-nav-bar');
-    const expected = Math.min(width - 32, 430);
+    const expected = Math.min(width - 32, 304);
+    const withFab = Math.min(width - 32, 304 + 5 + 56);
     await expect.poll(async () => (await row.boundingBox())!.width).toBeCloseTo(expected, 0);
     await expect.poll(async () => (await row.boundingBox())!.x).toBeCloseTo((width - expected) / 2, 0);
 
     await page.goto('/blog');
-    await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible();
-    await expect.poll(async () => (await row.boundingBox())!.width).toBeCloseTo(expected, 0);
+    const fab = page.getByRole('button', { name: 'Search', exact: true });
+    await expect(fab).toBeVisible();
+    await expect.poll(async () => (await row.boundingBox())!.width).toBeCloseTo(withFab, 0);
+    const tabs = (await page.locator('.mobile-nav-tabs').boundingBox())!;
+    const button = (await fab.boundingBox())!;
+    expect(tabs.width).toBeCloseTo(withFab - 61, 0);
+    expect(tabs.x).toBeCloseTo((width - withFab) / 2, 0);
+    expect(button.x - tabs.x - tabs.width).toBeCloseTo(5, 0);
+    expect(button.width).toBeCloseTo(56, 0);
     await expect(page.locator('.floating-search-anchor')).toHaveAttribute('data-fab-state', 'closed');
-    await page.getByRole('button', { name: 'Search', exact: true }).click();
+    await fab.click();
     await expect(page.getByRole('textbox', { name: 'Search blog', exact: true })).toBeFocused();
     const plate = page.locator('.floating-search-bar');
     await expect.poll(async () => (await plate.boundingBox())!.width).toBeCloseTo(expected, 0);

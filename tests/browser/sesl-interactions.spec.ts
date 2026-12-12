@@ -49,6 +49,18 @@ test('Settings and Feature Flags slide once without a second fade on open or bac
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(() => {
     localStorage.setItem('developer-options-enabled', 'true');
+    document.addEventListener('animationstart', event => {
+      if (!event.animationName.startsWith('sesl-slide-from-')) return;
+      const root = document.documentElement;
+      const edge = document.querySelector('.progressive-blur-overlay--top')!;
+      const name = getComputedStyle(edge).viewTransitionName;
+      const group = (id: string) => getComputedStyle(root, `::view-transition-group(${id})`);
+      const fadeZ = Number(group(name).zIndex);
+      if (fadeZ > 2 && fadeZ < Number(group('sesl-app-bar').zIndex) &&
+          getComputedStyle(root, `::view-transition-new(${name})`).animationName === 'none') {
+        root.dataset.stableFade = event.animationName;
+      }
+    });
     document.addEventListener('animationend', event => {
       if (event.animationName.startsWith('sesl-slide-from-')) {
         document.documentElement.dataset.lastSlide = event.animationName;
@@ -64,6 +76,7 @@ test('Settings and Feature Flags slide once without a second fade on open or bac
   ]) {
     await page.locator(selector).click();
     await expect(page.locator('html')).toHaveAttribute('data-last-slide', slide);
+    await expect(page.locator('html')).toHaveAttribute('data-stable-fade', slide);
     await page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'));
     await expect(hero).toHaveCSS('animation-name', 'none');
     await expect(hero).toHaveCSS('opacity', '1');
