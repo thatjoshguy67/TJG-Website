@@ -2,6 +2,16 @@
    Blog CSS — consolidated from inline styles
    ============================================ */
 
+/* With the blur layer off, keep scrolling copy clear of the visible toolbar title. */
+html[data-progressive-blur="false"] body:has(.post-reader) .top-app-bar:has(.top-app-bar-title[aria-hidden="false"])::before {
+  content: "";
+  position: absolute;
+  inset: -40px 0 -16px;
+  z-index: -1;
+  background: linear-gradient(var(--background) calc(100% - 28px), transparent);
+  pointer-events: none;
+}
+
 /* --- Post Hero Card --- */
 
 .post-hero-card {
