@@ -395,14 +395,16 @@ button.list:hover {
 }
 
 
-/* Horizontal accent color picker */
+/* Keep all swatches reachable even on narrow phones and at high zoom. */
+.accent-color-scroll { padding: 12px; margin-bottom: 10px; box-sizing: border-box; }
 .accent-color-selection {
+  flex-wrap: wrap;
   align-self: stretch;
   display: flex;
   flex-direction: row;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--gap-xl);
+  justify-content: center;
+  gap: 4px;
   font-family: 'One UI Sans';
   font-weight: 400;
   font-size: var(--body-size);
@@ -413,8 +415,8 @@ button.list:hover {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  flex: 1;
-  padding: 12px;
+  flex: 1 0 48px;
+  padding: 10px 0;
   cursor: pointer;
   border-radius: var(--br-md);
   transition: background-color 0.2s ease;
@@ -790,8 +792,8 @@ button.media-card:hover {
 
 .media-card:hover .media-card-label {
   background: rgba(0, 0, 0, 0.8) !important;
-  backdrop-filter: blur(20px) !important;
-  -webkit-backdrop-filter: blur(20px) !important;
+  backdrop-filter: var(--backdrop-override, blur(20px)) !important;
+  -webkit-backdrop-filter: var(--backdrop-override, blur(20px)) !important;
 }
 
 .media-card:active {
@@ -819,8 +821,8 @@ button.media-card:hover {
   bottom: 16px;
   left: 16px;
   background: rgba(0, 0, 0, 0.7);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: var(--backdrop-override, blur(16px));
+  -webkit-backdrop-filter: var(--backdrop-override, blur(16px));
   border-radius: var(--br-md);
   padding: 12px 16px;
   z-index: 2;
@@ -1024,7 +1026,7 @@ button.media-card:hover {
   color: var(--secondary);
   z-index: 1000;
   /* Add this to ensure nav stays on top */
-  backdrop-filter: blur(48px);
+  backdrop-filter: var(--backdrop-override, blur(48px));
   transition: width 1s cubic-bezier(0.4,0,0.2,1),
               padding 1s cubic-bezier(0.4,0,0.2,1),
               margin 1s cubic-bezier(0.4,0,0.2,1),
@@ -1119,7 +1121,7 @@ button.media-card:hover {
   width: 40px;
   height: 40px;
   background: color-mix(in srgb, var(--container-background) 60%, transparent 40%) !important;
-  backdrop-filter: blur(10px) !important;
+  backdrop-filter: var(--backdrop-override, blur(10px)) !important;
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -1137,8 +1139,8 @@ button.media-card:hover {
 .top-app-bar-icon:hover {
   transform: scale(1.05);
   background: color-mix(in srgb, var(--container-background) 75%, transparent 25%);
-  backdrop-filter: blur(15px) !important;
-  -webkit-backdrop-filter: blur(15px) !important;
+  backdrop-filter: var(--backdrop-override, blur(15px)) !important;
+  -webkit-backdrop-filter: var(--backdrop-override, blur(15px)) !important;
   border-color: color-mix(in srgb, var(--primary) 30%, transparent 70%);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
@@ -1149,8 +1151,8 @@ button.media-card:hover {
   border: 1px solid color-mix(in srgb, var(--primary) 10%, transparent 80%);
   border-radius: 999px;
   background: color-mix(in srgb, var(--container-background) 60%, transparent 40%);
-  -webkit-backdrop-filter: blur(10px) !important;
-  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: var(--backdrop-override, blur(10px)) !important;
+  backdrop-filter: var(--backdrop-override, blur(10px)) !important;
   transform: scale(1);
   transition: transform 0.2s ease-out, border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -1202,7 +1204,7 @@ button.media-card:hover {
 
 /* Backwards fill only: a finished-but-filled opacity animation stays a backdrop root and stops
  * every backdrop-filter inside the page, and a filled transform traps fixed descendants. */
-.main-content>*:not(.top-app-bar) {
+.main-content:where(:not([data-slide-entry])) > :not(.top-app-bar) {
   animation: fadeInUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
 }
 
@@ -1810,8 +1812,8 @@ body.nav-collapsed .desktop-nav-shadow {
     box-shadow:
       0 4px 24px rgba(0,0,0,0.14),
       inset 0 1px 0 rgba(255,255,255,0.42);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
+    backdrop-filter: var(--backdrop-override, blur(24px));
+    -webkit-backdrop-filter: var(--backdrop-override, blur(24px));
   }
 
   .mobile-nav-tabs[data-item-count="3"] {
@@ -2183,9 +2185,8 @@ background: #2e2e30;
 border-color: rgba(255, 255, 255, 0.1);
 }
 
-.desktop-nav .icon-container > a:hover,
-.desktop-nav .nav-footer > a.nav-icon-container:hover,
-.desktop-nav .nav-footer > a.nav-icon-container-selected:hover {
+.desktop-nav .icon-container > a.nav-icon-container:hover,
+.desktop-nav .nav-footer > a.nav-icon-container:hover {
 background-color: var(--navigation-hover);
 }
 
@@ -2331,6 +2332,9 @@ top: 0;
 bottom: 0;
 }
 
+@media (prefers-reduced-transparency: reduce) {
+  .progressive-blur-layer { display: none; }
+}
 /* Keep the group as a single solid capsule, including on hover. */
 html:root[data-progressive-blur="false"] .top-app-bar:is([data-appbar-phase="collapsed"], [data-appbar-phase="floating"], :not([data-appbar-phase])) :is(
   .top-app-bar-container > .top-app-bar-icon,
@@ -2424,7 +2428,6 @@ html[data-theme="light"] {
 --secondary: #444851;
 --container-background: var(--light-container-background);
 --primary: var(--light-primary);
---accent: var(--accent);
 --container-background-hover: color-mix(in srgb, var(--container-background) 80%, #c5c5c5 20%);
 --container-background-active: color-mix(in srgb, var(--container-background) 70%, #9c9c9c 30%);
 }
@@ -2438,25 +2441,20 @@ mask-image: linear-gradient(to bottom, black 0%, transparent 100%) !important;
 .settings-layout,
 .card-columns-layout {
   display: grid;
-  grid-template-columns: minmax(0, 560px);
   column-gap: 24px;
   align-items: start;
   justify-content: center;
   align-self: center;
   width: 100%;
   max-width: 1144px;
+  /* Split only when two usable columns fit inside the navigation gutter. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
 }
-
-/* Match the desktop navigation breakpoint. */
-@media (min-width: 700px) {
-  .settings-layout,
-  .card-columns-layout {
-    grid-template-columns: repeat(2, minmax(0, 560px));
-  }
-}
-
 .settings-column,
 .card-column {
+  width: 100%;
+  max-width: 560px;
+  justify-self: center;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -2599,8 +2597,8 @@ border: 0;
 outline: 0;
 background: rgba(252, 252, 255, 0.68);
 box-shadow: none;
--webkit-backdrop-filter: blur(24px);
-backdrop-filter: blur(24px);
+-webkit-backdrop-filter: var(--backdrop-override, blur(24px));
+backdrop-filter: var(--backdrop-override, blur(24px));
 transition:
   width 0.3s cubic-bezier(0.4,0,0.2,1),
   background-color 0.2s ease,
@@ -2775,8 +2773,8 @@ justify-content: flex-start;
   position: absolute;
   inset: 0;
   background: color-mix(in srgb, var(--container-background) 92%, transparent);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: var(--backdrop-override, blur(18px));
+  backdrop-filter: var(--backdrop-override, blur(18px));
 }
 .shortcut-popover-outline { position: absolute; inset: 0; overflow: visible; }
 .shortcut-popover-outline path {
@@ -2825,7 +2823,7 @@ justify-content: flex-start;
 
 .reading-layout-trigger { display: flex; align-items: center; gap: 10px; max-width: 48%; padding: 10px 12px; border: 0; border-radius: 12px; background: var(--background); color: var(--primary); font: inherit; cursor: pointer; }
 .reading-layout-trigger svg { flex-shrink: 0; }
-.reading-layout-menu { position: fixed; z-index: 1100; width: 240px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 12px 8px; border-radius: 28px; border: 1px solid color-mix(in srgb, var(--primary) 10%, transparent); background: color-mix(in srgb, var(--container-background) 60%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: 0 12px 36px rgb(0 0 0 / 18%); color: var(--primary); animation: shortcut-popover-in 140ms ease-out; }
+.reading-layout-menu { position: fixed; z-index: 1100; width: 240px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: 12px 8px; border-radius: 28px; border: 1px solid color-mix(in srgb, var(--primary) 10%, transparent); background: color-mix(in srgb, var(--container-background) 60%, transparent); -webkit-backdrop-filter: var(--backdrop-override, blur(10px)); backdrop-filter: var(--backdrop-override, blur(10px)); box-shadow: 0 12px 36px rgb(0 0 0 / 18%); color: var(--primary); animation: shortcut-popover-in 140ms ease-out; }
 .reading-layout-menu button { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 52px; padding: 12px 20px; border: 0; border-radius: 18px; background: transparent; color: inherit; font: inherit; font-size: 18px; cursor: pointer; }
 .reading-layout-menu button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--primary) 8%, transparent); }
 .reading-layout-trigger:focus-visible, .reading-layout-menu button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }

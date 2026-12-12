@@ -5,7 +5,8 @@ import PageTransition from '../components/ui/PageTransition';
 import { localPreferences } from '../../lib/browserStorage';
 import { getSettingsReturnPath, rememberSettingsReturnPath } from '../../lib/settingsNavigation';
 
-import { useTheme, ACCENT_COLORS, AccentColor } from '../components/ThemeProvider';
+import { useTheme } from '../components/ThemeProvider';
+import { ACCENT_COLORS, type AccentColor } from '../../lib/themeColors';
 import { useEffect, useState, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Home, Education, Labs, SecurityOutline, Selected } from '@thatjoshguy/oneui-icons';
@@ -52,7 +53,7 @@ function SiteLinkGroup({ links, currentHostname }: { links: DeveloperSiteLink[];
                     padding: 2, boxSizing: 'content-box',
                   }} />
                 )}
-              </div>} trailing={isCurrentSite ? <Selected size={24} color="var(--sesl-sys-primary-high)" aria-label="Current site" /> : undefined} />
+              </div>} trailing={isCurrentSite ? <Selected size={24} color="var(--sesl-sys-primary-bright)" aria-label="Current site" /> : undefined} />
           );
         })}
       </ItemGroup>
@@ -107,7 +108,7 @@ function SettingsContent() {
 
   return (
     <>
-      <div className="main-content" style={{ animation: 'fadeInUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards' }}>
+      <div className="main-content">
         <TopAppBar
           title="Settings"
           backHref={backHref}
@@ -120,117 +121,23 @@ function SettingsContent() {
             </div>
 
             <CategoryHeader>Accent color</CategoryHeader>
-            <div
-              className="panel accent-color-scroll"
-              style={{
-                marginBottom: '10px',
-                padding: 'var(--padding-xll)',
-                overflowX: 'auto',
-                overflowY: 'hidden',
-                WebkitOverflowScrolling: 'touch',
-                scrollbarWidth: 'none'
-              }}
-            >
-              <style jsx>{`
-                .accent-color-scroll {
-                  scrollbar-width: none;
-                }
-                .accent-color-scroll::-webkit-scrollbar {
-                  display: none;
-                  height: 0;
-                  width: 0;
-                }
-              `}</style>
+            <div className="panel accent-color-scroll">
               <div className="accent-color-selection">
-                {mounted && (
-                  <>
-                    <label className={accentColor === 'blue' ? 'selected' : ''}>
-                      <input
-                        type="radio"
-                        name="accentColor"
-                        value="blue"
-                        checked={accentColor === 'blue'}
-                        onChange={() => setAccentColor('blue')}
-                      />
-                      <div className="accent-color-swatch" style={{ backgroundColor: ACCENT_COLORS.blue }}>
-                        {accentColor === 'blue' && (
-                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M22 6L11.2672 16.7381C10.9192 17.0873 10.35 17.0873 10.002 16.7381L3 9.73308" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-                          </svg>
-                        )}
-                      </div>
-                      <span>Blue</span>
-                    </label>
-                    <label className={accentColor === 'coral' ? 'selected' : ''}>
-                      <input
-                        type="radio"
-                        name="accentColor"
-                        value="coral"
-                        checked={accentColor === 'coral'}
-                        onChange={() => setAccentColor('coral')}
-                      />
-                      <div className="accent-color-swatch" style={{ backgroundColor: ACCENT_COLORS.coral }}>
-                        {accentColor === 'coral' && (
-                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M22 6L11.2672 16.7381C10.9192 17.0873 10.35 17.0873 10.002 16.7381L3 9.73308" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-                          </svg>
-                        )}
-                      </div>
-                      <span>Coral</span>
-                    </label>
-                    <label className={accentColor === 'mint' ? 'selected' : ''}>
-                      <input
-                        type="radio"
-                        name="accentColor"
-                        value="mint"
-                        checked={accentColor === 'mint'}
-                        onChange={() => setAccentColor('mint')}
-                      />
-                      <div className="accent-color-swatch" style={{ backgroundColor: ACCENT_COLORS.mint }}>
-                        {accentColor === 'mint' && (
-                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M22 6L11.2672 16.7381C10.9192 17.0873 10.35 17.0873 10.002 16.7381L3 9.73308" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-                          </svg>
-                        )}
-                      </div>
-                      <span>Mint</span>
-                    </label>
-                    <label className={accentColor === 'lilac' ? 'selected' : ''}>
-                      <input
-                        type="radio"
-                        name="accentColor"
-                        value="lilac"
-                        checked={accentColor === 'lilac'}
-                        onChange={() => setAccentColor('lilac')}
-                      />
-                      <div className="accent-color-swatch" style={{ backgroundColor: ACCENT_COLORS.lilac }}>
-                        {accentColor === 'lilac' && (
-                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M22 6L11.2672 16.7381C10.9192 17.0873 10.35 17.0873 10.002 16.7381L3 9.73308" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-                          </svg>
-                        )}
-                      </div>
-                      <span>Lilac</span>
-                    </label>
-                    <label className={accentColor === 'mono' ? 'selected' : ''}>
-                      <input
-                        type="radio"
-                        name="accentColor"
-                        value="mono"
-                        checked={accentColor === 'mono'}
-                        onChange={() => setAccentColor('mono')}
-                      />
-                      <div className="accent-color-swatch" style={{ backgroundColor: ACCENT_COLORS.mono }}>
-                        {accentColor === 'mono' && (
-                          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                          <path d="M22 6L11.2672 16.7381C10.9192 17.0873 10.35 17.0873 10.002 16.7381L3 9.73308" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>
-                          </svg>
-                        )}
-                      </div>
-                      <span>Mono</span>
-                    </label>
-                  </>
-                )}
+                {mounted && (Object.keys(ACCENT_COLORS) as AccentColor[]).map(key => (
+                  <label key={key} className={accentColor === key ? 'selected' : ''}>
+                    <input
+                      type="radio"
+                      name="accentColor"
+                      value={key}
+                      checked={accentColor === key}
+                      onChange={() => setAccentColor(key)}
+                    />
+                    <div className="accent-color-swatch" style={{ backgroundColor: ACCENT_COLORS[key] }}>
+                      {accentColor === key && <Selected size={24} color="var(--on-accent-swatch)" aria-hidden="true" />}
+                    </div>
+                    <span>{key[0].toUpperCase() + key.slice(1)}</span>
+                  </label>
+                ))}
               </div>
             </div>
             <ItemGroup>

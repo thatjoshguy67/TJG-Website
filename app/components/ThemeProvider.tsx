@@ -1,4 +1,5 @@
 "use client";
+import { ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_LIGHT_BACKGROUNDS, LEGACY_ACCENTS, type AccentColor } from '../../lib/themeColors';
 import { localPreferences } from '../../lib/browserStorage';
 
 import React, { Suspense, createContext, lazy, useContext, useEffect, useState } from 'react';
@@ -12,49 +13,6 @@ const LazyCornerSmoothingManager = lazy(
 );
 
 type Theme = 'light' | 'dark' | 'auto';
-export type AccentColor = 'blue' | 'coral' | 'mint' | 'lilac' | 'mono';
-
-export const ACCENT_COLORS: Record<AccentColor, string> = {
-  blue: '#387aff',
-  coral: '#ff6b6b',
-  mint: '#4ecdc4',
-  lilac: '#a78bfa',
-  mono : '#808080',
-};
-
-// Complimentary background colors for dark theme
-export const ACCENT_DARK_BACKGROUNDS: Record<AccentColor, string> = {
-  blue: '#000',
-  coral: '#1a0f0f',
-  mint: '#0a1414',
-  lilac: '#120f1a',
-  mono : '#000',
-};
-
-export const ACCENT_DARK_CONTAINER_BACKGROUNDS: Record<AccentColor, string> = {
-  blue: '#17171a',
-  coral: '#251a1a',
-  mint: '#1a2525',
-  lilac: '#1f1a25',
-  mono : '#17171a',
-}; 
-
-// Complimentary background colors for light theme
-export const ACCENT_LIGHT_BACKGROUNDS: Record<AccentColor, string> = {
-  blue: '#f1f1f3',
-  coral: '#F2E5E6',
-  mint: '#D0EAEA',
-  lilac: '#EAE5F2',
-  mono : '#f1f1f3',
-};
-
-export const ACCENT_LIGHT_CONTAINER_BACKGROUNDS: Record<AccentColor, string> = {
-  blue: '#fff',
-  coral: '#FFFAFA',
-  mint: '#EBFFFD',
-  lilac: '#FCF8FF',
-  mono : '#fff',
-};
 
 interface ThemeContextType {
   theme: Theme;
@@ -95,16 +53,10 @@ const getCornerSmoothingSupported = (): boolean => {
 const getInitialAccentColor = (): AccentColor => {
   if (typeof window !== 'undefined') {
     const saved = localPreferences.getItem('accentColor') as AccentColor;
-    if (saved && ACCENT_COLORS[saved]) return saved;
+    if (saved && Object.hasOwn(ACCENT_COLORS, saved)) return saved;
     // Migrate old color values to new ones
-    const oldColorMap: Record<string, AccentColor> = {
-      'red': 'coral',
-      'green': 'mint',
-      'orange': 'coral',
-      'magenta': 'lilac'
-    };
-    if (saved && oldColorMap[saved]) {
-      const newColor = oldColorMap[saved];
+    if (saved && Object.hasOwn(LEGACY_ACCENTS, saved)) {
+      const newColor = LEGACY_ACCENTS[saved];
       localPreferences.setItem('accentColor', newColor);
       return newColor;
     }
@@ -113,13 +65,16 @@ const getInitialAccentColor = (): AccentColor => {
 };
 
 function updateThemeColorMeta(resolvedTheme: 'dark' | 'light', accent: AccentColor) {
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) {
-    const bg = resolvedTheme === 'dark'
-      ? ACCENT_DARK_BACKGROUNDS[accent]
-      : ACCENT_LIGHT_BACKGROUNDS[accent];
-    meta.setAttribute('content', bg);
+  let meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) {
+    // Storage can be blocked before the bootstrap creates the tag.
+    meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    document.head.appendChild(meta);
   }
+  meta.content = resolvedTheme === 'dark'
+    ? ACCENT_DARK_BACKGROUNDS[accent]
+    : ACCENT_LIGHT_BACKGROUNDS[accent];
 }
 
 interface ThemeProviderProps {
@@ -139,23 +94,6 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
   const [cornerSmoothing, setCornerSmoothingState] = useState(false);
   const [cornerSmoothingSupported, setCornerSmoothingSupported] = useState(false);
   const [hydrated, setHydrated] = useState(false);
-
-  const applyAccentColor = (color: AccentColor) => {
-    document.documentElement.dataset.accent = color;
-    document.documentElement.style.setProperty('--accent', ACCENT_COLORS[color]);
-    
-    // Apply complimentary backgrounds based on current theme
-    const currentTheme = document.documentElement.dataset.theme || 
-      (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    
-    if (currentTheme === 'dark') {
-      document.documentElement.style.setProperty('--dark-background', ACCENT_DARK_BACKGROUNDS[color]);
-      document.documentElement.style.setProperty('--dark-container-background', ACCENT_DARK_CONTAINER_BACKGROUNDS[color]);
-    } else {
-      document.documentElement.style.setProperty('--light-background', ACCENT_LIGHT_BACKGROUNDS[color]);
-      document.documentElement.style.setProperty('--light-container-background', ACCENT_LIGHT_CONTAINER_BACKGROUNDS[color]);
-    }
-  };
 
   useEffect(() => {
     const storedTheme = localPreferences.getItem('theme');
@@ -183,41 +121,26 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
     document.documentElement.dataset.theme = resolvedTheme;
     document.documentElement.dataset.progressiveBlur = initialBlur.toString();
     document.documentElement.dataset.cornerSmoothing = initialSmoothing.toString();
-    applyAccentColor(initialAccent);
+    document.documentElement.dataset.accent = initialAccent;
     updateThemeColorMeta(resolvedTheme, initialAccent);
     setHydrated(true);
-
-    // Listen for system theme changes if theme is auto
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = (e: MediaQueryListEvent) => {
-      if ((localPreferences.getItem('theme') as Theme) === 'auto') {
-        const newTheme = e.matches ? 'dark' : 'light';
-        document.documentElement.dataset.theme = newTheme;
-        const ac = getInitialAccentColor();
-        updateThemeColorMeta(newTheme, ac);
-        // Reapply accent color backgrounds for new theme
-        applyAccentColor(ac);
-      }
-    };
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
   }, [cornerSmoothingAvailable]);
 
   useEffect(() => {
     if (!hydrated) return;
-
     localPreferences.setItem('theme', theme);
-    let currentTheme: 'dark' | 'light';
-    if (theme === 'auto') {
-      currentTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-      document.documentElement.dataset.theme = currentTheme;
-    } else {
-      currentTheme = theme;
-      document.documentElement.dataset.theme = theme;
-    }
-    updateThemeColorMeta(currentTheme, accentColor);
-    // Reapply accent color backgrounds for new theme
-    applyAccentColor(accentColor);
+    document.documentElement.dataset.accent = accentColor;
+
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const applyTheme = () => {
+      const resolved = theme === 'auto' ? (media.matches ? 'dark' : 'light') : theme;
+      document.documentElement.dataset.theme = resolved;
+      updateThemeColorMeta(resolved, accentColor);
+    };
+    applyTheme();
+    if (theme !== 'auto') return;
+    media.addEventListener('change', applyTheme);
+    return () => media.removeEventListener('change', applyTheme);
   }, [accentColor, hydrated, theme]);
 
   useEffect(() => {
@@ -235,7 +158,7 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
 
   const setAccentColor = (color: AccentColor) => {
     setAccentColorState(color);
-    applyAccentColor(color);
+    document.documentElement.dataset.accent = color;
     localPreferences.setItem('accentColor', color);
   };
 

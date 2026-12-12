@@ -1,11 +1,9 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import { useExitCompletion } from './useExitCompletion';
 import { createPortal } from 'react-dom';
 import { useSesl } from '../ThemeProvider';
-
-/** Matches --sesl-duration-dialog-move. */
-const EXIT_DURATION = 300;
 
 /** SESL alert dialog: title, body and an equal-width flat button bar. */
 export default function ConfirmDialog({ title, text, cancelLabel = 'Cancel', confirmLabel = 'Apply', destructive = false, onCancel, onConfirm }: {
@@ -24,11 +22,10 @@ export default function ConfirmDialog({ title, text, cancelLabel = 'Cancel', con
     dialog?.showModal();
     return () => { dialog?.close(); if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true }); };
   }, []);
-  useEffect(() => {
-    if (!result) return;
-    const timer = setTimeout(() => (result === 'confirm' ? callbacks.current.onConfirm : callbacks.current.onCancel)(), EXIT_DURATION);
-    return () => clearTimeout(timer);
-  }, [result]);
+  useExitCompletion(ref, result !== null, () => {
+    if (result === 'confirm') onConfirm();
+    else onCancel();
+  });
 
   useEffect(() => {
     if (sesl) return;

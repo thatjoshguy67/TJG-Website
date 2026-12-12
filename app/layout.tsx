@@ -1,3 +1,7 @@
+import {
+  ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_DARK_CONTAINER_BACKGROUNDS,
+  ACCENT_LIGHT_BACKGROUNDS, ACCENT_LIGHT_CONTAINER_BACKGROUNDS, LEGACY_ACCENTS, type AccentColor,
+} from '../lib/themeColors';
 import { ThemeProvider } from './components/ThemeProvider';
 import { BlogFlagProvider } from './components/BlogFlagProvider';
 import { getBlogEnabled } from '../lib/getBlogFlag';
@@ -14,7 +18,20 @@ import type { Metadata } from 'next';
 import { getSiteContext } from '../lib/siteEdition';
 import { Google_Sans_Code } from 'next/font/google';
 
+// Generate both schemes from the same palette as Settings and Playground.
+// Selecting the accent in the head applies all surfaces before hydration.
+const paletteStyles = (Object.keys(ACCENT_COLORS) as AccentColor[]).map(key =>
+  `html[data-accent="${key}"] {
+    --accent: ${ACCENT_COLORS[key]};
+    --light-background: ${ACCENT_LIGHT_BACKGROUNDS[key]};
+    --light-container-background: ${ACCENT_LIGHT_CONTAINER_BACKGROUNDS[key]};
+    --dark-background: ${ACCENT_DARK_BACKGROUNDS[key]};
+    --dark-container-background: ${ACCENT_DARK_CONTAINER_BACKGROUNDS[key]};
+  }`
+).join('');
+
 const googleSansCode = Google_Sans_Code({
+  preload: false,
   subsets: ['latin'],
   style: ['normal', 'italic'],
   display: 'swap',
@@ -82,7 +99,7 @@ export default async function RootLayout({
     <html lang="en" className={googleSansCode.variable} data-site-edition={site.edition} data-site-environment={site.environment} data-scroll-behavior="smooth" data-sesl-redesign={seslRedesignValue ? "true" : undefined} suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-        <meta name="theme-color" content="#000" />
+        <style>{paletteStyles}</style>
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -134,19 +151,24 @@ export default async function RootLayout({
               (function() {
                 try {
                   var theme = localStorage.getItem('theme');
-                  var currentTheme;
-                  if (theme && theme !== 'auto') {
-                    currentTheme = theme;
-                    document.documentElement.dataset.theme = theme;
-                  } else {
-                    currentTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-                    document.documentElement.dataset.theme = currentTheme;
-                  }
-                  // Set theme-color meta tag for Safari URL bar
-                  var themeColorMeta = document.querySelector('meta[name="theme-color"]');
-                  if (themeColorMeta) {
-                    themeColorMeta.setAttribute('content', currentTheme === 'dark' ? '#000' : '#f1f1f3');
-                  }
+                  var currentTheme = theme === 'light' || theme === 'dark'
+                    ? theme
+                    : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                  document.documentElement.dataset.theme = currentTheme;
+                  var backgrounds = currentTheme === 'dark'
+                    ? ${JSON.stringify(ACCENT_DARK_BACKGROUNDS)}
+                    : ${JSON.stringify(ACCENT_LIGHT_BACKGROUNDS)};
+                  var accentColor = localStorage.getItem('accentColor') || 'blue';
+                  var legacy = ${JSON.stringify(LEGACY_ACCENTS)};
+                  if (Object.prototype.hasOwnProperty.call(legacy, accentColor)) accentColor = legacy[accentColor];
+                  if (!Object.prototype.hasOwnProperty.call(backgrounds, accentColor)) accentColor = 'blue';
+                  document.documentElement.dataset.accent = accentColor;
+                  // React hoists a second meta if its server-rendered content
+                  // changes before hydration. The bootstrap owns this tag.
+                  var themeColorMeta = document.createElement('meta');
+                  themeColorMeta.name = 'theme-color';
+                  themeColorMeta.content = backgrounds[accentColor];
+                  document.head.appendChild(themeColorMeta);
                   // Samsung Internet draws scrolled content behind its own status-bar scrim.
                   if (/SamsungBrowser/.test(navigator.userAgent)) {
                     document.documentElement.dataset.browser = 'samsung';
@@ -157,17 +179,6 @@ export default async function RootLayout({
                   } else {
                     document.documentElement.dataset.progressiveBlur = 'true';
                   }
-                  var accentColor = localStorage.getItem('accentColor') || 'blue';
-                  var accentColors = {
-                    blue: '#387aff',
-                    coral: '#ff6b6b',
-                    mint: '#4ecdc4',
-                    lilac: '#a78bfa',
-                    mono: '#808080'
-                  };
-                  if (!accentColors[accentColor]) accentColor = 'blue';
-                  document.documentElement.dataset.accent = accentColor;
-                  document.documentElement.style.setProperty('--accent', accentColors[accentColor] || accentColors.blue);
                   var csAvailable = ${cornerSmoothingEnabledValue ? 'true' : 'false'};
                   var csLisseSupported = 'ResizeObserver' in window && window.CSS && CSS.supports && CSS.supports('clip-path', 'path("M 0 0 L 1 0 L 1 1 Z")');
                   var csSaved = localStorage.getItem('cornerSmoothing');

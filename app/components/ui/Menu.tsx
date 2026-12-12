@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useExitCompletion } from './useExitCompletion';
 import { createPortal } from 'react-dom';
 import { Selected } from '@thatjoshguy/oneui-icons';
 import { useSesl } from '../ThemeProvider';
@@ -24,16 +25,7 @@ export type MenuItem = {
 };
 export type MenuTriggerProps = ButtonHTMLAttributes<HTMLButtonElement> & { ref: Ref<HTMLButtonElement> };
 
-/** Matches --sesl-duration-menu-exit and the legacy post-menu-close animation. */
-const EXIT_DURATION = 200;
-const LEGACY_EXIT_DURATION = 180;
 const ITEM_SELECTOR = '[role^="menuitem"]:not(:disabled)';
-
-function CheckMark() {
-  return <svg className="ui-menu-item-check" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-    <path d="M4.5 10.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>;
-}
 
 export default function Menu({ label, items, trigger, status, placement = 'bottom-end', legacyClassName = 'post-options-menu', legacyItemClassName }: {
   label: string;
@@ -63,11 +55,10 @@ export default function Menu({ label, items, trigger, status, placement = 'botto
     if (restore) anchor.current?.focus({ preventScroll: true });
   };
 
-  useEffect(() => {
-    if (!closing) return;
-    const timer = setTimeout(() => { setOpen(false); setClosing(false); }, sesl ? EXIT_DURATION : LEGACY_EXIT_DURATION);
-    return () => clearTimeout(timer);
-  }, [closing, sesl]);
+  useExitCompletion(panel, closing, () => {
+    setOpen(false);
+    setClosing(false);
+  });
 
   useLayoutEffect(() => {
     if (!open || closing) return;
@@ -142,7 +133,7 @@ export default function Menu({ label, items, trigger, status, placement = 'botto
             {item.href && !item.disabled ? <a {...legacyProps} href={item.href}>{legacyContent}</a> : <button {...legacyProps} type="button" disabled={item.disabled}>{legacyContent}</button>}
           </Fragment>;
         }
-        const indicator = item.switchIndicator ? <SwitchIndicator checked={!!item.checked} /> : item.kind === 'radio' || item.checked ? (item.checked ? <CheckMark /> : null) : null;
+        const indicator = item.switchIndicator ? <SwitchIndicator checked={!!item.checked} /> : item.kind === 'radio' || item.checked ? (item.checked ? <Selected size={20} className="ui-menu-item-check" color="currentColor" aria-hidden="true" /> : null) : null;
         const content = <span className="ui-menu-item-content">
           {item.icon && <span className="ui-menu-item-icon" aria-hidden="true">{item.icon}</span>}
           <span className="ui-menu-item-label">{item.label}</span>

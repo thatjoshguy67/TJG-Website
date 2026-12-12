@@ -200,12 +200,12 @@ a.shop-product-card:focus-visible {
   box-sizing: border-box;
   border-radius: 999px;
   color: rgba(255, 255, 255, 0.94);
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--artwork-label, rgba(255, 255, 255, 0.18));
   font-size: 0.8125rem;
   font-weight: 600;
   line-height: 1;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: var(--backdrop-override, blur(8px));
+  -webkit-backdrop-filter: var(--backdrop-override, blur(8px));
 }
 .shop-product-price {
   color: #fff;

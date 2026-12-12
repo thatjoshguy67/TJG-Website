@@ -21,6 +21,9 @@ const nextConfig = {
   outputFileTracingRoot: path.join(__dirname),
   experimental: {
     agentUpgrade: 'security',
+    // Reuse recently visited dynamic routes for quick tab switches. Explicit
+    // refreshes and full page loads still fetch the latest content.
+    staleTimes: { dynamic: 300 },
     inlineCss: false,
     // Work around negative dev profiling timestamps (Next.js issue #86060)
     // by keeping React debug info in the RSC stream instead of the WebSocket.

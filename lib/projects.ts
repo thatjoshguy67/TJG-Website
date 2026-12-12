@@ -71,7 +71,10 @@ function projectFromConfig(value: unknown): Project | null {
   if (typeof item.title !== 'string' || !item.title.trim() ||
       typeof item.thumbnail !== 'string') return null;
 
-  const thumbnail = safeContentHref(item.thumbnail, true);
+  // Older Edge Config entries still reference the retired Twidget cover.
+  const thumbnail = item.thumbnail === '/images/projects/twidget-nologo.png'
+    ? '/images/home/projects/twidget-card.png'
+    : safeContentHref(item.thumbnail, true);
   if (!thumbnail || thumbnail.startsWith('#')) return null;
   const description = item.description ?? item.tag ?? '';
   if (typeof description !== 'string') return null;

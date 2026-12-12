@@ -11,6 +11,8 @@ export default function HomeHero({ environmentLabel, isCollege = false }: {
   isCollege?: boolean;
 }) {
   useLayoutEffect(() => {
+    // The document's original load type survives every in-app Back navigation.
+    if (document.documentElement.hasAttribute('data-restoring-history')) return;
     const navigationEntry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
     if (navigationEntry?.type === "reload" && !window.location.hash && window.scrollY > 0) {
       window.scrollTo(0, 0);

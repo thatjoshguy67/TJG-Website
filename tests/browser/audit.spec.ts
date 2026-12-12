@@ -44,7 +44,7 @@ test('interactive images have compatible accessible names and roles', async ({pa
  });
  expect(violations).toEqual([]);
 });
-test('developer Edit links use the document ID from the loaded post', async ({ page, context, baseURL }) => {
+test('developer admin links use the document ID from the loaded post', async ({ page, context, baseURL }) => {
  await context.addCookies([{ name: 'ff-blog-enabled', value: 'true', url: baseURL! }]);
  const response = await page.request.get('/api/blog/posts?q=One%20UI%20Design%20Kit');
  expect(response.ok()).toBe(true);
@@ -55,7 +55,7 @@ test('developer Edit links use the document ID from the loaded post', async ({ p
 
  await page.goto(`/blog/${post!.slug}`);
  await page.getByRole('button', { name: 'More post options' }).click();
- const edit = page.getByRole('menuitem', { name: 'Edit', exact: true });
+ const edit = page.getByRole('menuitem', { name: 'Open in TJG Admin', exact: true });
  await expect(edit).toHaveCount(0);
  await page.evaluate(() => {
    localStorage.setItem('developer-options-enabled', 'true');

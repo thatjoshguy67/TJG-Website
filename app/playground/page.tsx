@@ -5,9 +5,9 @@ import { useSearchParams } from "next/navigation";
 import AnimatedText from "../components/AnimatedText";
 import { LoadingDots } from "../components/LoadingAnim";
 import Toast from "../components/Toast";
-import ProgressiveBlur from "../components/ProgressiveBlur";
 import NativeSlideshow from "../blog/NativeSlideshow";
-import { useTheme, useSesl, ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_LIGHT_BACKGROUNDS, ACCENT_DARK_CONTAINER_BACKGROUNDS, ACCENT_LIGHT_CONTAINER_BACKGROUNDS, type AccentColor } from "../components/ThemeProvider";
+import { useTheme, useSesl } from '../components/ThemeProvider';
+import { ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_LIGHT_BACKGROUNDS, ACCENT_DARK_CONTAINER_BACKGROUNDS, ACCENT_LIGHT_CONTAINER_BACKGROUNDS, type AccentColor } from '../../lib/themeColors';
 import TopAppBar from "../components/TopAppBar";
 import { Caption, CategoryHeader, ItemGroup, NavigationRow, InformationRow, SwitchRow } from '../components/ui/Rows';
 import { Button, Chip } from '../components/ui/Button';
@@ -215,7 +215,7 @@ function DemoColourPalette() {
     { title: 'Accent controls · white labels', swatches: accentNames.map(name => ({
       label: name, color: `var(--accent-control-${name})`, detail: `--accent-control-${name}`, active: name === accentColor,
     })) },
-    { title: 'Light-theme links', swatches: accentNames.map(name => ({
+    { title: 'Accent links · current theme', swatches: accentNames.map(name => ({
       label: name, color: `var(--accent-link-${name})`, detail: `--accent-link-${name}`, active: name === accentColor,
     })) },
     ...([
@@ -268,7 +268,7 @@ function PlaygroundContent() {
 
   return (
     <>
-      <div className="main-content" style={{ animation: "fadeInUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards" }}>
+      <div className="main-content">
         <TopAppBar
           title="Component Playground"
           backHref={from}
@@ -423,8 +423,6 @@ function PlaygroundContent() {
       <GoToTop />
 
       {/* Progressive blur overlays */}
-      <ProgressiveBlur position="top" />
-      <ProgressiveBlur position="bottom" />
     </>
   );
 }

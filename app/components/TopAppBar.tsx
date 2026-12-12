@@ -18,6 +18,45 @@ import { createPortal } from "react-dom";
 
 const subscribeNever = () => () => {};
 
+// Restore the exact history entry, including its scroll position and filters.
+// Deep links and unrelated history entries keep the normal Link destination.
+function returnToParent(event: { preventDefault(): void }, href: string, sesl: boolean) {
+  const current = window.navigation?.currentEntry;
+  if (!current || current.index < 1 || !href.startsWith('/')) return;
+  const previous = window.navigation.entries()[current.index - 1];
+  if (!previous?.sameDocument || !previous.url) return;
+  const parent = new URL(href, location.href);
+  const url = new URL(previous.url);
+  if (url.origin !== parent.origin || url.pathname !== parent.pathname ||
+      (parent.search && url.search !== parent.search) || (parent.hash && url.hash !== parent.hash)) return;
+  event.preventDefault();
+
+  // React skips its ViewTransition on history traversals. Reuse the same
+  // close animation for the two page snapshots when the browser supports it.
+  if (!sesl || !document.startViewTransition || !CSS.supports('selector(:active-view-transition-type(sesl-close))')
+      || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    window.history.back();
+    return;
+  }
+  document.startViewTransition({
+    types: [...CLOSE_TRANSITION, 'sesl-history'],
+    async update() {
+      const outgoing = document.querySelector('.site-main > .page');
+      await window.navigation.traverseTo(previous.key).finished;
+      // Chromium can finish traversal before React swaps the page. Wait for
+      // that commit, with a short ceiling if the route needs fresh data.
+      if (!outgoing?.isConnected || !outgoing.parentElement) return;
+      const parent = outgoing.parentElement;
+      await new Promise<void>(resolve => {
+        const finish = () => { observer.disconnect(); clearTimeout(timeout); resolve(); };
+        const observer = new MutationObserver(() => { if (!outgoing.isConnected) finish(); });
+        const timeout = setTimeout(finish, 250);
+        observer.observe(parent, { childList: true });
+      });
+    },
+  });
+}
+
 const SCROLL_RANGE = 530;
 const PULL_EXPAND_DISTANCE = 130;
 const COLLAPSED_HERO_HEIGHT = 48;
@@ -106,6 +145,16 @@ export default function TopAppBar({
   const [layoutReady, setLayoutReady] = useState(false);
 
   useLayoutEffect(() => {
+    // Remember how this page entered. The browser clears the transition
+    // pseudo-class after the slide, but the page mustn't then fade in again.
+    const selector = ":active-view-transition-type(sesl-open, sesl-close)";
+    if (document.documentElement.hasAttribute('data-restoring-history') ||
+        (CSS.supports(`selector(${selector})`) && document.documentElement.matches(selector))) {
+      anchorRef.current?.closest(".main-content")?.setAttribute("data-slide-entry", "");
+    }
+  }, []);
+
+  useLayoutEffect(() => {
     const mainContent = anchorRef.current?.closest<HTMLElement>(".main-content");
     if (!mainContent) return;
 
@@ -160,6 +209,7 @@ export default function TopAppBar({
   }, [collapseTarget, progress]);
 
   useEffect(() => {
+    if (seslStandard) return;
     let frame = 0;
     const updateProgress = () => {
       cancelAnimationFrame(frame);
@@ -205,7 +255,7 @@ export default function TopAppBar({
       window.removeEventListener("resize", updateProgress);
       observer.disconnect();
     };
-  }, [collapseTarget, defaultCollapsed, pullExpanded]);
+  }, [collapseTarget, defaultCollapsed, pullExpanded, seslStandard]);
 
   useEffect(() => {
     if (!defaultCollapsed || collapseTarget || sesl) return;
@@ -263,7 +313,7 @@ export default function TopAppBar({
   const titleHidden = titleOpacity < 0.1;
   const expandProgress = 1 - progress;
   const heroStyle: CSSProperties | undefined = seslHeader
-    ? { minHeight: seslHeader.height, height: seslHeader.height, overflow: seslHeader.height ? undefined : 'hidden' }
+    ? { minHeight: seslHeader.height || "var(--sesl-compact-header-height)", height: seslHeader.height, overflow: seslHeader.height ? undefined : 'hidden' }
     : defaultCollapsed
     ? {
         minHeight: `calc(${COLLAPSED_HERO_HEIGHT * progress}px + max(${EXPANDED_HERO_VIEWPORT_HEIGHT * expandProgress}vh, calc(var(--top-app-bar-expanded-min-height) * ${expandProgress})))`,
@@ -293,7 +343,7 @@ export default function TopAppBar({
       />
 
       {title && !collapseTarget && (
-        <div ref={heroRef} className="top-app-bar-hero" style={heroStyle}>
+        <div ref={heroRef} className="top-app-bar-hero" data-expandable={seslStandard || undefined} style={heroStyle}>
           <h1 ref={heroTitleRef} className={`top-app-bar-hero-title${sesl ? ' sesl-type-expanded-title' : ''}`}
             style={{ opacity: heroOpacity, transform: seslHeader ? `translateY(${seslHeader.offset / 3}px)` : undefined }}>
             {title}
@@ -317,7 +367,12 @@ export default function TopAppBar({
         >
           <div className="top-app-bar-container">
             {backHref && (
-              <Link href={backHref} transitionTypes={sesl ? CLOSE_TRANSITION : undefined} className="top-app-bar-icon" aria-label="Back" title="Back">
+              <Link
+                href={backHref}
+                onNavigate={event => returnToParent(event, backHref, sesl)}
+                transitionTypes={sesl ? CLOSE_TRANSITION : undefined}
+                className="top-app-bar-icon" aria-label="Back" title="Back"
+              >
                 <Back color="var(--primary)" />
               </Link>
             )}

@@ -11,7 +11,7 @@ for (const width of [320, 390, 600, 699]) {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('data-sesl-redesign');
     const row = page.locator('.mobile-nav-bar');
-    const expected = Math.min(width - 32, 480);
+    const expected = Math.min(width - 32, 430);
     await expect.poll(async () => (await row.boundingBox())!.width).toBeCloseTo(expected, 0);
     await expect.poll(async () => (await row.boundingBox())!.x).toBeCloseTo((width - expected) / 2, 0);
 
@@ -28,11 +28,14 @@ for (const width of [320, 390, 600, 699]) {
     await expect(page.locator('.progressive-blur-overlay--bottom')).toHaveCSS('display', 'none');
 
     await page.goto('/blog/oneui-design-kit');
-    await expect(page.locator('.post-search-anchor')).toHaveAttribute('data-fab-handoff', 'closed');
+    // WebKit can still have a hidden copy of the streamed article during hydration.
+    const search = page.locator('.post-search-anchor[data-fab-handoff]');
+    await expect(search).toHaveAttribute('data-fab-handoff', 'closed');
     await page.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(page.getByRole('combobox', { name: 'Search in post', exact: true })).toBeFocused();
-    await expect.poll(async () => (await page.locator('.post-search-bar').boundingBox())!.width).toBeCloseTo(expected, 0);
-    expect((await page.locator('.post-search-bar').boundingBox())!.x).toBeCloseTo((width - expected) / 2, 0);
+    const postPlate = search.locator('.post-search-bar');
+    await expect.poll(async () => (await postPlate.boundingBox())!.width).toBeCloseTo(expected, 0);
+    expect((await postPlate.boundingBox())!.x).toBeCloseTo((width - expected) / 2, 0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await expect(page.locator('.progressive-blur-overlay--bottom')).toHaveCSS('display', 'none');
   });

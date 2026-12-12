@@ -43,7 +43,9 @@
   height: 100px;
 }
 
-.title {
+.hero :global(.ui-empty-state) { padding: 0; }
+
+.hero :global(.ui-empty-state-label) {
   margin: 0;
   color: var(--primary);
   font-size: 36px;
@@ -52,7 +54,7 @@
   letter-spacing: 0;
 }
 
-.description {
+.hero :global(.ui-empty-state-description) {
   max-width: 822px;
   margin: 0;
   color: var(--primary);
@@ -89,11 +91,11 @@
     height: 84px;
   }
 
-  .title {
+  .hero :global(.ui-empty-state-label) {
     font-size: clamp(32px, 9vw, 36px);
   }
 
-  .description {
+  .hero :global(.ui-empty-state-description) {
     max-width: 440px;
     font-size: clamp(17px, 4.8vw, 20px);
     line-height: 1.4;

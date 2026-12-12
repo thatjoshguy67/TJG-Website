@@ -134,6 +134,10 @@ export function CornerSmoothingManager({ enabled }: { enabled: boolean }) {
     const selector = `[data-smooth-corners], .panel, .list, .floating-search-bar, .settings-group, .nav-link, .blog-button, .profile-image, ${CHIP_AND_BADGE_SELECTOR}, ${ADDITIONAL_SURFACE_SELECTOR}`;
     const known = new Map<HTMLElement, SmoothTarget>();
     const pending = new Set<HTMLElement>();
+    // Recoil changes the visual scale, never the shape. Reading its transformed
+    // bounds during a press also produces the wrong corner radius.
+    const shapeClasses = new WeakMap<HTMLElement, string>();
+    const shapeClass = (el: HTMLElement) => el.className.replace(/\bis-pressed\b/g, '').trim();
     const enqueue = (root: Element) => {
       if (root instanceof HTMLElement && root.matches(selector)) pending.add(root);
       root.querySelectorAll<HTMLElement>(selector).forEach(el => pending.add(el));
@@ -145,6 +149,7 @@ export function CornerSmoothingManager({ enabled }: { enabled: boolean }) {
         for (const element of pending) {
           if (!element.isConnected || element.closest('[data-no-smooth-corners]')) { known.delete(element); continue; }
           inlineRadiusSignatures.set(element, inlineRadiusSignature(element));
+          shapeClasses.set(element, shapeClass(element));
           const corners = getCornerOptions(element);
           if (corners) known.set(element, { element, corners, id: targetId(element), signature: JSON.stringify(corners) });
           else known.delete(element);
@@ -164,8 +169,9 @@ export function CornerSmoothingManager({ enabled }: { enabled: boolean }) {
           removed ||= record.removedNodes.length > 0;
         } else if (record.target instanceof HTMLElement && record.target.matches(selector)) {
           const element = record.target;
-          const current = inlineRadiusSignature(element);
-          if (record.attributeName === 'class' || record.attributeName === 'data-smooth-corners' || inlineRadiusSignatures.get(element) !== current) pending.add(element);
+          if (record.attributeName === 'class' && shapeClasses.get(element) === shapeClass(element)) continue;
+          if (record.attributeName === 'style' && inlineRadiusSignatures.get(element) === inlineRadiusSignature(element)) continue;
+          pending.add(element);
         }
       }
       if (pending.size || removed) flush();

@@ -136,9 +136,6 @@
   --sesl-sys-outline-highest: var(--sesl-sys-outline-highest-light);
   --sesl-sys-outline: var(--sesl-sys-outline-light);
   --sesl-sys-outline-low: var(--sesl-sys-outline-low-light);
-  --sesl-sys-primary-bright: var(--sesl-sys-primary-bright-light);
-  --sesl-sys-primary-high: var(--sesl-sys-primary-high-light);
-  --sesl-sys-primary: var(--sesl-sys-primary-light);
   --sesl-sys-red-bright: var(--sesl-sys-red-bright-light);
   --sesl-sys-red: var(--sesl-sys-red-light);
   --sesl-sys-surface-bright: var(--sesl-sys-surface-bright-light);
@@ -193,9 +190,6 @@
     --sesl-sys-outline-highest: var(--sesl-sys-outline-highest-dark);
     --sesl-sys-outline: var(--sesl-sys-outline-dark);
     --sesl-sys-outline-low: var(--sesl-sys-outline-low-dark);
-    --sesl-sys-primary-bright: var(--sesl-sys-primary-bright-dark);
-    --sesl-sys-primary-high: var(--sesl-sys-primary-high-dark);
-    --sesl-sys-primary: var(--sesl-sys-primary-dark);
     --sesl-sys-red-bright: var(--sesl-sys-red-bright-dark);
     --sesl-sys-red: var(--sesl-sys-red-dark);
     --sesl-sys-surface-bright: var(--sesl-sys-surface-bright-dark);
@@ -250,9 +244,6 @@ html[data-theme="dark"] {
   --sesl-sys-outline-highest: var(--sesl-sys-outline-highest-dark);
   --sesl-sys-outline: var(--sesl-sys-outline-dark);
   --sesl-sys-outline-low: var(--sesl-sys-outline-low-dark);
-  --sesl-sys-primary-bright: var(--sesl-sys-primary-bright-dark);
-  --sesl-sys-primary-high: var(--sesl-sys-primary-high-dark);
-  --sesl-sys-primary: var(--sesl-sys-primary-dark);
   --sesl-sys-red-bright: var(--sesl-sys-red-bright-dark);
   --sesl-sys-red: var(--sesl-sys-red-dark);
   --sesl-sys-surface-bright: var(--sesl-sys-surface-bright-dark);
@@ -278,7 +269,9 @@ html[data-theme="dark"] {
   --sesl-text5: var(--sesl-text5-dark);
   --sesl-text6: var(--sesl-text6-dark);
 }
-:root, html[data-theme] {
+/* Keep the native swatches above. Resolve active roles once so a dark OS
+ * cannot override the chosen palette. Use high for fills, bright for text. */
+:root {
   --sesl-sys-primary: var(--accent);
   --sesl-sys-primary-high: var(--accent-control);
   --sesl-sys-primary-bright: var(--accent-link);
@@ -431,3 +424,16 @@ html[data-theme="dark"] {
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sesl-list-ripple: var(--sesl-state-pressed-on-color-dark); } }
 html[data-theme="dark"] { --sesl-list-ripple: var(--sesl-state-pressed-on-color-dark); }
+
+/* Floating toolbar spring responses sampled at equal time steps.
+ * Press 1200/1.0 over 267ms, release 650/.65 over 406ms. */
+:root {
+  --sesl-toolbar-press: var(--sesl-ease-standard);
+  --sesl-toolbar-release: var(--sesl-ease-standard);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --sesl-toolbar-press: linear(0, 0.0577, 0.1807, 0.3215, 0.456, 0.5738, 0.672, 0.7509, 0.8129, 0.8607, 0.8971, 0.9245, 0.9448, 0.9599, 0.971, 0.9791, 0.985, 0.9892, 0.9923, 0.9945, 0.9961, 0.9972, 0.998, 0.9986, 1);
+    --sesl-toolbar-release: linear(0, 0.0767, 0.2499, 0.4539, 0.647, 0.8066, 0.9249, 1.0029, 1.0471, 1.0657, 1.0671, 1.0585, 1.0454, 1.0315, 1.0192, 1.0095, 1.0026, 0.9983, 0.9961, 0.9954, 0.9956, 0.9964, 0.9973, 0.9982, 1);
+  }
+}

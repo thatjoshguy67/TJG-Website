@@ -1,5 +1,6 @@
 'use client';
 
+import { SearchIcon, SearchClearIcon } from '../components/ui/SearchIcons';
 import { followSearchViewport } from './searchViewport';
 import SearchShortcutChip from '../components/SearchShortcutChip';
 
@@ -69,7 +70,24 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
   const [mobileOpening, setMobileOpening] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [shortcutOpen, setShortcutOpen] = useState(false);
+  const popup = useRef<HTMLDivElement>(null);
   const resultsVisible = searchFocused && searchQuery.trim().length > 0 && resultsQuery === searchQuery;
+
+  // Keep keyboard navigation inside the popup. scrollIntoView would also
+  // move the article behind it on mobile.
+  useLayoutEffect(() => {
+    const panel = popup.current;
+    if (!resultsVisible || !panel) return;
+    const option = panel.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!option || activeResult === 0) {
+      panel.scrollTop = 0;
+      return;
+    }
+    const bounds = panel.getBoundingClientRect();
+    const item = option.getBoundingClientRect();
+    if (item.top < bounds.top) panel.scrollTop += item.top - bounds.top;
+    else if (item.bottom > bounds.bottom) panel.scrollTop += item.bottom - bounds.bottom;
+  }, [activeResult, resultsVisible, results]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -293,7 +311,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
         data-fab-handoff={fabMode ? (fabOpen ? 'open' : 'closed') : undefined}>
         <div ref={positionerRef} className="post-search-positioner">
           <div className="post-search-field" data-mobile-open={mobileOpen} data-mobile-opening={mobileOpening}>
-            {resultsVisible && <div className="post-search-results">
+            {resultsVisible && <div ref={popup} className="post-search-results">
               <div className="post-search-results-title" role="status">{results.length ? 'Relevant sections' : 'No matching sections. Try another word or topic.'}</div>
               <div id="post-search-results" role="listbox" aria-label="Matching sections">
                 {results.map((result, index) => <button key={index} type="button" role="option"
@@ -307,22 +325,9 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
             <div
               ref={searchBarRef}
               className="post-search-bar"
-              style={{ backdropFilter: 'var(--post-search-backdrop, blur(24px))', WebkitBackdropFilter: 'var(--post-search-backdrop, blur(24px))' }}
             >
               {/* Search icon */}
-              <svg
-                className="post-search-icon"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M10.4131 3.4541C14.2501 3.4541 17.3711 6.57421 17.3711 10.4111C17.3711 12.0663 16.7893 13.5876 15.8213 14.7842L15.7275 14.9014L15.833 15.0068L20.375 19.5498C20.6025 19.7766 20.603 20.146 20.375 20.374V20.375C20.2618 20.4889 20.1126 20.5459 19.9629 20.5459C19.8134 20.5458 19.6649 20.4887 19.5518 20.375L15.0078 15.8311L14.9014 15.7256L14.7852 15.8193C13.5895 16.7874 12.0673 17.3701 10.4131 17.3701C6.57617 17.3701 3.45509 14.2481 3.45508 10.4111C3.45508 6.57421 6.5761 3.4541 10.4131 3.4541ZM10.4131 4.62012C7.21908 4.62012 4.62109 7.21705 4.62109 10.4111C4.62111 13.6051 7.21901 16.2041 10.4131 16.2041C13.6072 16.2041 16.2051 13.6051 16.2051 10.4111C16.2051 7.21705 13.6071 4.62012 10.4131 4.62012Z"
-                  fill="currentColor"
-                  stroke="currentColor"
-                  strokeWidth="0.333333"
-                />
-              </svg>
+              <SearchIcon className="post-search-icon" />
 
               {/* Input */}
               <input
@@ -388,7 +393,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
                   }}
                   aria-label="Clear search"
                 >
-                  <svg
+                  {sesl ? <SearchClearIcon /> : <svg
                     width="14"
                     height="14"
                     viewBox="0 0 24 24"
@@ -399,7 +404,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
                   >
                     <line x1="18" y1="6" x2="6" y2="18" />
                     <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>
+                  </svg>}
                 </button>
               )}
 

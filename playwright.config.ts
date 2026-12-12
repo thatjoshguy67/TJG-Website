@@ -5,7 +5,7 @@ export default defineConfig({
     browserName: 'chromium', channel: process.env.CI ? undefined : 'chrome', trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: [
     { name: 'chromium' },
-    { name: 'mobile-webkit', testMatch: 'home-mesh.spec.ts', use: {
+    { name: 'mobile-webkit', testMatch: ['home-mesh.spec.ts', 'theme-colors.spec.ts', 'sesl-interactions.spec.ts'], use: {
       browserName: 'webkit', channel: undefined, viewport: { width: 390, height: 844 },
       deviceScaleFactor: 3, isMobile: true, hasTouch: true,
     } },

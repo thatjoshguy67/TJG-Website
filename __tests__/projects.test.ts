@@ -64,3 +64,9 @@ it('uses the offline fallback for absent, unavailable or non-array configuration
   expect(await getProjects()).toEqual(DEFAULT_PROJECTS);
   expect(await getProjects()).toEqual(DEFAULT_PROJECTS);
 });
+
+it('resolves the retired Twidget image without changing configured project details', async () => {
+  const card = { ...DEFAULT_PROJECTS[0], description: 'Updated description' };
+  read.mockResolvedValue([{ ...card, thumbnail: '/images/projects/twidget-nologo.png' }]);
+  expect(await getProjects()).toEqual([card]);
+});

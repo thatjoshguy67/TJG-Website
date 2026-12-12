@@ -1,7 +1,6 @@
 /* SESL9 text appearances and dimensions, Voice Recorder 21.5.95.41.
  * sp maps to CSS px, so text still follows browser zoom. Line heights allow
  * wrapping; they are not Android font padding or font-scale emulation. */
-@media (min-height: 441px) { :root { --sesl-type-toolbar-title: 700 var(--sesl-font-size-toolbar-title-tall)/1.3 var(--sesl-font-family); } }
 :root {
   --sesl-font-family: 'One UI Sans', var(--body), sans-serif;
 
@@ -52,6 +51,7 @@
   --sesl-type-toast: 400 var(--sesl-font-size-md-dropdown)/1.35 var(--sesl-font-family); /* custom toast */
   --sesl-type-badge: 600 var(--sesl-font-size-4xs)/1 var(--sesl-font-family); /* sesl_menu_item_badge_text_size */
 }
+@media (min-height: 441px) { :root { --sesl-type-toolbar-title: 700 var(--sesl-font-size-toolbar-title-tall)/1.3 var(--sesl-font-family); } }
 
 .sesl-type-expanded-title { font: var(--sesl-type-expanded-title); }
 .sesl-type-expanded-subtitle { font: var(--sesl-type-expanded-subtitle); }
@@ -77,9 +77,9 @@
 .sesl-text-primary { color: var(--sesl-text1); }
 .sesl-text-secondary { color: var(--sesl-text3); }
 .sesl-text-tertiary { color: var(--sesl-text4); }
-.sesl-text-subheader { color: var(--sesl-sys-on-surface-container-lowest); }
+.sesl-text-subheader { color: var(--sesl-text4); }
 .sesl-text-disabled { color: var(--sesl-text6); }
-.sesl-text-accent { color: var(--sesl-sys-primary-high); }
+.sesl-text-accent { color: var(--sesl-sys-primary-bright); }
 
 /* The app bar keeps its legacy layout; only its titles take SESL roles. */
 .top-app-bar-hero-title.sesl-type-expanded-title { font: var(--sesl-type-expanded-title) }

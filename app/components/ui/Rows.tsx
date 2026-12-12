@@ -73,11 +73,11 @@ export function ItemSection({ title, caption, children, className, ...props }: H
   </>;
 }
 
-export function InformationRow({ label, description, value, leading, trailing, dot, className = '', ...props }: Content & Omit<HTMLAttributes<HTMLDivElement>, 'children'>) {
+export function InformationRow({ as: Tag = 'div', label, description, value, leading, trailing, dot, className = '', ...props }: Content & { as?: 'li' | 'div' } & Omit<HTMLAttributes<HTMLElement>, 'children'>) {
   const sesl = useSesl();
-  return <div {...props} className={`${sesl ? 'ui-row' : 'list'} ${className}`} style={sesl ? props.style : { cursor: 'default', ...props.style }} data-row-kind="information">
+  return <Tag {...props} className={`${sesl ? 'ui-row' : 'list'} ${className}`} style={sesl ? props.style : { cursor: 'default', ...props.style }} data-row-kind="information">
     <RowContent {...{ label, description, value, leading, trailing, dot }} />
-  </div>;
+  </Tag>;
 }
 
 /** PreferenceScreen: opens a destination. One UI shows no chevron on these rows. */

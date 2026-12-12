@@ -6,7 +6,8 @@ import { Location } from '@thatjoshguy/oneui-icons';
 import Footer from "./Footer";
 import { CarouselContentCard } from "./ContentCards";
 import { CSSProperties, ReactElement, ReactNode, RefObject, Suspense, lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useTheme } from './ThemeProvider';
+import { InformationRow, ItemGroup, NavigationRow } from './ui/Rows';
+import { useSesl, useTheme } from './ThemeProvider';
 import type { FeaturedStory } from "../../lib/featured-stories";
 import type { Project } from "../../lib/projects";
 import type { RecentBlogPost } from "../../lib/recent-blog-posts";
@@ -187,13 +188,13 @@ function useAdaptiveMarqueeMotion(targets: MarqueeMotionTarget[]) {
         : [];
     });
 
-    if (!motionTargets.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!motionTargets.length || !("IntersectionObserver" in window)) {
       return;
     }
 
     let scrollVelocity = 0;
     let scrollDirection: 1 | -1 = 1;
-    let appliedDirection: 1 | -1 = 1;
+
     let lastScrollY = window.scrollY;
     let lastScrollAt = performance.now();
     let lastFrameAt = lastScrollAt;
@@ -222,8 +223,10 @@ function useAdaptiveMarqueeMotion(targets: MarqueeMotionTarget[]) {
       }
     };
 
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const tick = (now: number) => {
       frameId = 0;
+      if (reduced.matches || document.hidden) return;
       const delta = Math.min(64, now - lastFrameAt);
       lastFrameAt = now;
 
@@ -231,16 +234,16 @@ function useAdaptiveMarqueeMotion(targets: MarqueeMotionTarget[]) {
       const scrollBoost = timeSinceScroll < 180
         ? 1 + Math.min(2.25, scrollVelocity * 0.85)
         : 1;
-      const directionChanged = scrollDirection !== appliedDirection;
 
       motionTargets.forEach((target) => {
-        const targetRate = target.isInteractingWithItem ? 0.06 : (target.isVisible ? scrollBoost : 1);
+        if (!target.isVisible) return;
+        const targetRate = target.isInteractingWithItem ? 0.06 : scrollBoost;
         const easingTime = targetRate < target.currentRate ? 280 : 170;
         const easing = 1 - Math.exp(-delta / easingTime);
         target.currentRate += (targetRate - target.currentRate) * easing;
 
         const animations = getAnimations(target.tracks);
-        if (directionChanged && scrollDirection < 0) {
+        if (scrollDirection < 0 && animations.some(animation => animation.playbackRate >= 0)) {
           moveAnimationsAwayFromStart(animations);
         }
 
@@ -254,11 +257,10 @@ function useAdaptiveMarqueeMotion(targets: MarqueeMotionTarget[]) {
         });
       });
 
-      appliedDirection = scrollDirection;
-
       if (
         motionTargets.some((target) => {
-          const targetRate = target.isInteractingWithItem ? 0.06 : (target.isVisible ? scrollBoost : 1);
+          if (!target.isVisible) return false;
+          const targetRate = target.isInteractingWithItem ? 0.06 : scrollBoost;
           return Math.abs(targetRate - target.currentRate) > 0.008;
         }) ||
         (motionTargets.some((target) => target.isVisible) && timeSinceScroll < 420)
@@ -279,7 +281,7 @@ function useAdaptiveMarqueeMotion(targets: MarqueeMotionTarget[]) {
       lastScrollY = window.scrollY;
       lastScrollAt = now;
 
-      if (motionTargets.some((target) => target.isVisible) || scrollDirection !== appliedDirection) {
+      if (motionTargets.some((target) => target.isVisible)) {
         requestTick();
       }
     };
@@ -288,11 +290,13 @@ function useAdaptiveMarqueeMotion(targets: MarqueeMotionTarget[]) {
       (entries) => {
         entries.forEach((entry) => {
           const target = motionTargets.find(({ wrapper }) => wrapper === entry.target);
-          if (target) target.isVisible = entry.isIntersecting;
+          if (!target) return;
+          target.isVisible = entry.isIntersecting;
+          target.wrapper.toggleAttribute("data-motion-paused", !entry.isIntersecting);
         });
         requestTick();
       },
-      { threshold: 0.08 },
+      { threshold: 0 },
     );
 
     const eventCleanups = motionTargets.map((target) => {
@@ -333,6 +337,7 @@ function useAdaptiveMarqueeMotion(targets: MarqueeMotionTarget[]) {
       target.wrapper.addEventListener("focusout", handleFocusOut);
 
       return () => {
+        target.wrapper.removeAttribute("data-motion-paused");
         target.wrapper.removeEventListener("pointerover", handlePointerOver);
         target.wrapper.removeEventListener("pointerout", handlePointerOut);
         target.wrapper.removeEventListener("focusin", handleFocusIn);
@@ -620,6 +625,7 @@ export default function HomeClient({
   recentBlogPosts?: RecentBlogPost[];
   profileFacts: ProfileFact[];
 }) {
+  const sesl = useSesl();
   const stackTools: StackTool[] = [
     { name: 'Todoist', icon: '/images/stack/todoist.png' },
     { name: 'Figma', icon: '/images/stack/figma.png' },
@@ -708,9 +714,9 @@ export default function HomeClient({
             </figcaption>
           </figure>
 
-          <ul className="list-group home-facts-list" aria-label="A few facts about Josh">
-            {profileFacts.map((fact) => (
-              <li className="list home-fact-item" key={fact.icon}>
+          <ul className={sesl ? 'ui-group home-facts-list' : 'list-group home-facts-list'} aria-label="A few facts about Josh">
+            {profileFacts.map(fact => {
+              const icon = (
                 <span className={`home-fact-icon home-fact-icon-${fact.icon}`} aria-hidden="true">
                   {fact.icon === "phone" && <FoldIcon size={24} color="currentColor" />}
                   {fact.icon === "game" && (
@@ -720,12 +726,16 @@ export default function HomeClient({
                     <Image src="/images/home/about/lewis-hamilton.svg" alt="" width={28} height={16} />
                   )}
                 </span>
+              );
+              if (sesl) return <InformationRow as="li" key={fact.icon} leading={icon} label={fact.label} description={fact.value} />;
+              return <li className="list home-fact-item" key={fact.icon}>
+                {icon}
                 <span className="home-fact-copy">
                   <span className="home-fact-label">{fact.label}</span>
                   <span className="home-fact-value">{fact.value}</span>
                 </span>
-              </li>
-            ))}
+              </li>;
+            })}
           </ul>
 
         </aside>
@@ -869,9 +879,10 @@ export default function HomeClient({
             <h2 className="title">Misc</h2>
           </div>
 
-          <div className="list-group">
-            <a href="https://legacy.tjg.gg" className="list">
-              <div className="list-item-icon">
+          <ItemGroup>
+            <NavigationRow href="https://legacy.tjg.gg" label="My old site"
+              description="legacy.tjg.gg, made in conjunction with Dhiren Vasnani"
+              leading={<div className="list-item-icon">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <mask id="mask0_misc_home" style={{ maskType: 'alpha' }} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
                     <rect width="24" height="24" fill="#D9D9D9" />
@@ -883,15 +894,9 @@ export default function HomeClient({
                     />
                   </g>
                 </svg>
-              </div>
-              <div className="list-item-content">
-                <div className="body-text">My old site</div>
-                <div className="information-wrapper">
-                  <div className="information">legacy.tjg.gg, made in conjunction with Dhiren Vasnani</div>
-                </div>
-              </div>
-            </a>
-          </div>
+              </div>}
+            />
+          </ItemGroup>
         </div>
       )}
 

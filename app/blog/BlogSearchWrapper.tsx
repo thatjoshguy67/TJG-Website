@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState, useEffect, createContext, useContext } from 'react';
+import { useRef, useState, useEffect, useLayoutEffect, createContext, useContext } from 'react';
 import type { BlogPage, BlogSummary } from '../../lib/blog';
 interface BlogSearchContextType {
   activeCategory: string | null; setActiveCategory: (category: string | null) => void;
@@ -23,7 +23,7 @@ export function BlogSearchProvider({ initialPage, children }: { initialPage: Blo
   const [error, setError] = useState<string | null>(null);
   // Associate summaries with this history entry only, so a fresh visit starts clean.
   const resumed = useRef(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const saved = window.history.state?.blogIndex;
     if (!saved || saved.path !== location.pathname) return;
     resumed.current = true;

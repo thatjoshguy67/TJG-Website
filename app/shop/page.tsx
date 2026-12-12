@@ -1,3 +1,5 @@
+import EmptyState from "../components/ui/EmptyState";
+import { LinkButton } from "../components/ui/Button";
 import Footer from "../components/Footer";
 import { ShopContentCard } from "../components/ContentCards";
 import { fetchGumroadProducts } from "../../lib/gumroad-server";
@@ -39,17 +41,11 @@ export default async function Shop() {
                   </a>
                 </div>
               ) : (
-                <div
-                  className="panel"
-                  style={{
-                    padding: 'var(--padding-xll)',
-                    minHeight: '200px',
-                    display: 'flex',
-                    alignItems: 'center',
-                  }}
-                >
-                  <div className="body-text"><p>{unavailable ? 'The catalogue is temporarily unavailable. You can still browse the shop on Gumroad.' : 'No products available at the moment.'}</p><a href="https://thatjoshguy.gumroad.com/" target="_blank" rel="noopener noreferrer">Visit the Gumroad shop</a></div>
-                </div>
+                <EmptyState
+                  label={unavailable ? 'The catalogue is temporarily unavailable.' : 'No products available at the moment.'}
+                  description={unavailable ? 'You can still browse the shop on Gumroad.' : undefined}
+                  action={<LinkButton href="https://thatjoshguy.gumroad.com/" target="_blank" rel="noopener noreferrer">Visit the Gumroad shop</LinkButton>}
+                />
               )}
             </div>
           </div>

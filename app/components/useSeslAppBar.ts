@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type RefObject } from 'react';
+import { useLayoutEffect, useState, type RefObject } from 'react';
 
 /** Expanded-height proportion by full window height (SESL 9.5 AppBar height helper). */
 const HEIGHT_PROPORTIONS: ReadonlyArray<[minHeight: number, proportion: number]> = [
@@ -27,17 +27,17 @@ export function expandedHeight(viewportHeight: number) {
   return Math.trunc(viewportHeight * proportion);
 }
 
-function stateFor(scrollY: number, viewportHeight: number): SeslAppBarState {
-  const height = expandedHeight(viewportHeight);
-  const collapsedAt = Math.max(0, height - toolbarHeight(viewportHeight));
+function stateFor(scrollY: number, height: number, collapsedAt: number): SeslAppBarState {
   if (!height) return { height: 0, offset: 0, extendedAlpha: 0, compactAlpha: 1, phase: 'collapsed' };
   const offset = Math.min(height, Math.max(0, scrollY));
   if (scrollY > height) return { height, offset, extendedAlpha: 0, compactAlpha: 1, phase: 'floating' };
-  if (offset >= collapsedAt) return { height, offset, extendedAlpha: 0, compactAlpha: 1, phase: 'collapsed' };
+  if (offset >= collapsedAt - 0.5) return { height, offset, extendedAlpha: 0, compactAlpha: 1, phase: 'collapsed' };
+  const fadeStart = COMPACT_FADE_START * height;
+  const fadeEnd = Math.min(collapsedAt, fadeStart + COMPACT_FADE_RANGE * height);
   return {
     height, offset,
     extendedAlpha: clamp01(1 - offset / (EXTENDED_FADE_END * height)),
-    compactAlpha: clamp01((offset - COMPACT_FADE_START * height) / (COMPACT_FADE_RANGE * height)),
+    compactAlpha: clamp01((offset - fadeStart) / Math.max(1, fadeEnd - fadeStart)),
     phase: offset > 0 ? 'collapsing' : 'expanded',
   };
 }
@@ -49,25 +49,40 @@ function stateFor(scrollY: number, viewportHeight: number): SeslAppBarState {
 export function useSeslAppBar(enabled: boolean, heroRef: RefObject<HTMLElement | null>) {
   const [state, setState] = useState<SeslAppBarState | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!enabled) return;
     let frame = 0;
     let snapFrame = 0;
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const heroTop = () => (heroRef.current ? heroRef.current.getBoundingClientRect().top + window.scrollY : 0);
+    // The web toolbar's fade extends below its buttons. Use the same visible
+    // boundary for the title handoff and the resting scroll position.
+    let height = 0;
+    let range = 0;
+    const heroTop = () => {
+      const hero = heroRef.current;
+      if (!hero) return 0;
+      // The entrance translates the hero. Measure its layout position so an
+      // early scroll can't bake that transient translation into the snap.
+      const parent = hero.offsetParent;
+      return parent ? parent.getBoundingClientRect().top + window.scrollY + parent.clientTop + hero.offsetTop : hero.offsetTop;
+    };
     const update = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const next = stateFor(window.scrollY - heroTop(), window.innerHeight);
-        setState(current => current && current.offset === next.offset && current.height === next.height && current.phase === next.phase ? current : next);
-      });
+      const next = stateFor(window.scrollY - heroTop(), height, range);
+      setState(current => current && current.offset === next.offset && current.height === next.height && current.phase === next.phase ? current : next);
     };
     const cancelSnap = () => { cancelAnimationFrame(snapFrame); snapFrame = 0; };
+    const resize = () => {
+      cancelSnap();
+      clearTimeout(settleTimer);
+      height = expandedHeight(window.innerHeight);
+      const fade = document.querySelector<HTMLElement>('.progressive-blur-overlay--top');
+      const clearance = Math.max(toolbarHeight(window.innerHeight), fade?.offsetHeight ?? 0);
+      range = Math.max(0, height - clearance);
+      update();
+    };
     const snap = () => {
       const top = heroTop();
-      const height = expandedHeight(window.innerHeight);
-      const range = height - toolbarHeight(window.innerHeight);
       const offset = window.scrollY - top;
       if (snapFrame || range <= 0 || offset <= 0 || offset >= range) return;
       const target = top + (offset <= range * SNAP_THRESHOLD ? 0 : range);
@@ -94,18 +109,23 @@ export function useSeslAppBar(enabled: boolean, heroRef: RefObject<HTMLElement |
       snapFrame = requestAnimationFrame(step);
     };
     const settle = () => { clearTimeout(settleTimer); settleTimer = setTimeout(snap, 140); };
-    const onScroll = () => { update(); if (!snapFrame && !('onscrollend' in window)) settle(); };
+    const onScroll = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(update);
+      if (!snapFrame && !('onscrollend' in window)) settle();
+    };
 
-    update();
+    // Lay out the final hero before history restoration or a slide snapshot.
+    resize();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('scrollend', snap);
-    window.addEventListener('resize', update, { passive: true });
+    window.addEventListener('resize', resize, { passive: true });
     for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) window.addEventListener(type, cancelSnap, { passive: true });
     return () => {
       cancelAnimationFrame(frame); cancelSnap(); clearTimeout(settleTimer);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('scrollend', snap);
-      window.removeEventListener('resize', update);
+      window.removeEventListener('resize', resize);
       for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const) window.removeEventListener(type, cancelSnap);
     };
   }, [enabled, heroRef]);

@@ -28,6 +28,8 @@ export function LoadingDots({
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frameId = 0;
     let startedAt = 0;
+    let elapsed = 0;
+    let visible = !('IntersectionObserver' in window);
 
     function draw(t: number) {
       rotor.setAttribute("transform", `rotate(${720 * t / CYCLE})`);
@@ -47,17 +49,27 @@ export function LoadingDots({
     }
 
     function restart() {
-      cancelAnimationFrame(frameId);
-      draw(0);
-      if (reducedMotion.matches || document.hidden) return;
-      startedAt = performance.now();
+      if (frameId) {
+        elapsed = (performance.now() - startedAt) % CYCLE;
+        cancelAnimationFrame(frameId);
+        frameId = 0;
+      }
+      if (reducedMotion.matches) { elapsed = 0; draw(0); return; }
+      if (document.hidden || !visible) return;
+      startedAt = performance.now() - elapsed;
       frameId = requestAnimationFrame(frame);
     }
 
+    const observer = visible ? null : new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      restart();
+    });
+    observer?.observe(svg);
     restart();
     reducedMotion.addEventListener("change", restart);
     document.addEventListener("visibilitychange", restart);
     return () => {
+      observer?.disconnect();
       cancelAnimationFrame(frameId);
       reducedMotion.removeEventListener("change", restart);
       document.removeEventListener("visibilitychange", restart);

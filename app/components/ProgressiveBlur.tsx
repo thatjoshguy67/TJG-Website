@@ -1,4 +1,5 @@
 'use client';
+import { useSesl } from './ThemeProvider';
 import { useEffect, useState } from 'react';
 
 interface ProgressiveBlurProps {
@@ -29,6 +30,7 @@ function buildMask(stops: number[], position: 'top' | 'bottom'): string {
 }
 
 export default function ProgressiveBlur({ position = 'top' }: ProgressiveBlurProps) {
+  const sesl = useSesl();
   const [topOpacity, setTopOpacity] = useState(0);
 
   const isTopBlur = position === 'top';
@@ -58,7 +60,7 @@ export default function ProgressiveBlur({ position = 'top' }: ProgressiveBlurPro
         transition: isTopBlur ? 'opacity 180ms ease-out' : undefined,
       }}
     >
-      {BLUR_LAYERS.map((layer, i) => {
+      {!sesl && BLUR_LAYERS.map((layer, i) => {
         const mask = buildMask(layer.stops, position);
         return (
           <div

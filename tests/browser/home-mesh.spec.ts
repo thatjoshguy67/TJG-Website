@@ -6,6 +6,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     test(`home mesh paints in ${colorScheme} with motion ${reducedMotion}`, async ({ page }, testInfo) => {
       await page.emulateMedia({ colorScheme, reducedMotion });
       await page.goto('/');
+      // Streaming may briefly include the hidden incoming tree alongside the fallback.
+      await expect(page.locator('.hero-name')).toHaveCount(1);
       await expect(page.locator('.hero-name')).toBeVisible();
       await expect(page.locator('.hero-mesh')).toHaveCSS('opacity', '1');
       // Finish finite entrance animations; checking opacity alone misses a failed SVG paint.

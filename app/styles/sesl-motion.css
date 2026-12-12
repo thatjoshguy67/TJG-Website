@@ -35,8 +35,19 @@ html[dir="rtl"]::view-transition-old(.sesl-close-exit) { animation-name: sesl-sl
 html:active-view-transition-type(sesl-open, sesl-close) .top-app-bar { view-transition-name: sesl-app-bar; }
 ::view-transition-group(sesl-app-bar) { z-index: 3; animation-duration: var(--sesl-duration-short); }
 
-/* The legacy page entrance would otherwise play inside the sliding snapshot. */
-html:active-view-transition-type(sesl-open, sesl-close) .main-content { animation-duration: 0s !important; }
+/* History restores share the normal close motion. Keep the outgoing page on
+ * top and let the restored page use its own height and scroll position. */
+html:is([data-restoring-history], :active-view-transition-type(sesl-history)) {
+  scroll-behavior: auto;
+  overflow-anchor: none;
+}
+html:active-view-transition-type(sesl-history) .site-main > .page {
+  view-transition-name: sesl-history-page;
+  view-transition-class: sesl-close-exit sesl-close-enter;
+}
+::view-transition-group(sesl-history-page) { animation: none; }
+::view-transition-old(sesl-history-page) { z-index: 1; mix-blend-mode: normal; }
+::view-transition-new(sesl-history-page) { mix-blend-mode: normal; }
 
 @keyframes sesl-slide-from-end { from { translate: 100% 0; } to { translate: 0 0; } }
 @keyframes sesl-slide-to-end { from { translate: 0 0; } to { translate: 100% 0; } }

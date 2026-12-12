@@ -53,6 +53,8 @@ const DESKTOP_NAV_CORNERS = {
   preserveSmoothing: true,
 };
 
+const SESL_NAV_CORNERS = { ...DESKTOP_NAV_CORNERS, radius: 8 };
+
 type PendingMobileNavTransition = {
   fromHref: string;
   toHref: string;
@@ -112,7 +114,7 @@ function DesktopNavButton({
   tabRef?: (element: HTMLAnchorElement | null) => void;
   children: ReactNode;
 }) {
-  const { cornerSmoothing, cornerSmoothingAvailable, cornerSmoothingSupported, hydrated } = useTheme();
+  const { cornerSmoothing, cornerSmoothingAvailable, cornerSmoothingSupported, hydrated, seslRedesign } = useTheme();
   const link = (
     <Link
       ref={tabRef}
@@ -142,7 +144,7 @@ function DesktopNavButton({
       <LazySmoothCorners
         asChild
         autoEffects={false}
-        corners={DESKTOP_NAV_CORNERS}
+        corners={seslRedesign ? SESL_NAV_CORNERS : DESKTOP_NAV_CORNERS}
       >
         {link}
       </LazySmoothCorners>
@@ -156,6 +158,24 @@ export default function NavigationClient({
   showBlog: propShowBlog = false
 }: NavigationClientProps) {
   const pathname = usePathname();
+  useEffect(() => {
+    // Back/Forward restores the scroll offset in the same task as popstate.
+    // Let the browser place the viewport before paint, without a smooth scroll.
+    const root = document.documentElement;
+    let frame = 0;
+    const clear = () => { delete root.dataset.restoringHistory; };
+    const restore = () => {
+      root.dataset.restoringHistory = '';
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(clear);
+    };
+    window.addEventListener('popstate', restore, true);
+    return () => {
+      window.removeEventListener('popstate', restore, true);
+      cancelAnimationFrame(frame);
+      clear();
+    };
+  }, []);
   useEffect(() => {
     rememberSettingsReturnPath(window.location.href);
   }, [pathname]);
@@ -402,7 +422,7 @@ export default function NavigationClient({
     // frame. Measuring the active tab during that transition forces repeated
     // layouts and React renders, even though the indicator is intentionally
     // frozen until the resize has finished.
-    if (hideDesktop || displayedDesktopNavIndex < 0 || desktopNavIsResizing) {
+    if (sesl || hideDesktop || displayedDesktopNavIndex < 0 || desktopNavIsResizing) {
       return;
     }
 
@@ -520,7 +540,7 @@ export default function NavigationClient({
     previousDesktopIndicatorLayoutRef.current = nextLayout;
 
     return observeDesktopNavLayout();
-  }, [desktopNavCount, desktopNavIsResizing, desktopNavItems, displayedDesktopNavIndex, hideDesktop]);
+  }, [desktopNavCount, desktopNavIsResizing, desktopNavItems, displayedDesktopNavIndex, hideDesktop, sesl]);
 
   useLayoutEffect(() => {
     if (hoverSuppressedDesktopNavIndex === null || optimisticDesktopNavIndex !== null) return;
@@ -587,15 +607,15 @@ export default function NavigationClient({
     previousMobileIndicatorLayoutRef.current = null;
     mobileNavTabRefs.current = [];
     setOptimisticMobileNavIndex(null);
-    setMobileIndicatorState((state) => ({
+    if (!sesl) setMobileIndicatorState((state) => ({
       ...state,
       hasMounted: false,
       instant: true,
     }));
-  }, [shouldHideMobileNav]);
+  }, [sesl, shouldHideMobileNav]);
 
   useLayoutEffect(() => {
-    if (shouldHideMobileNav || displayedMobileNavIndex < 0) {
+    if (sesl || shouldHideMobileNav || displayedMobileNavIndex < 0) {
       return;
     }
 
@@ -769,7 +789,7 @@ export default function NavigationClient({
     previousMobileIndicatorLayoutRef.current = nextLayout;
 
     return observeMobileNavLayout();
-  }, [activeMobileNavIndex, displayedMobileNavIndex, mobileNavCount, mobileNavItems, shouldHideMobileNav]);
+  }, [activeMobileNavIndex, displayedMobileNavIndex, mobileNavCount, mobileNavItems, sesl, shouldHideMobileNav]);
 
   const handleDesktopNavClick = (event: MouseEvent<HTMLAnchorElement>, index: number) => {
     if (
@@ -784,7 +804,7 @@ export default function NavigationClient({
       return;
     }
 
-    setHoverSuppressedDesktopNavIndex(index);
+    if (!sesl) setHoverSuppressedDesktopNavIndex(index);
     setOptimisticDesktopNavIndex(index);
   };
 
@@ -998,7 +1018,7 @@ export default function NavigationClient({
 
     const currentItem = mobileNavItems[displayedMobileNavIndex];
 
-    if (typeof window !== 'undefined' && currentItem) {
+    if (!sesl && typeof window !== 'undefined' && currentItem) {
       sessionPreferences.setItem(MOBILE_NAV_TRANSITION_KEY, JSON.stringify({
         fromHref: currentItem.href,
         toHref: href,
@@ -1053,7 +1073,7 @@ export default function NavigationClient({
               }
             }}
           >
-          <div
+          {!sesl && <div
             className={`desktop-nav-indicator${displayedDesktopNavIndex < 0 ? ' desktop-nav-indicator--hidden' : ''}${displayedDesktopNavIndex < 0 || desktopIndicatorState.instant || !desktopIndicatorState.hasMounted ? ' desktop-nav-indicator--instant' : ' desktop-nav-indicator--animate'}`}
             data-direction={desktopIndicatorState.direction}
             style={desktopNavIndicatorStyle}
@@ -1063,7 +1083,7 @@ export default function NavigationClient({
               key={desktopIndicatorState.animationKey}
               className={`desktop-nav-indicator-pill${!desktopIndicatorState.instant && desktopIndicatorState.animationKey > 0 ? ' desktop-nav-indicator-pill--animate' : ''}`}
             />
-          </div>
+          </div>}
           <div className="icon-container">
             <ShortcutPopover title="Navigation" placement="right" content={<span>Press <kbd className="keyboard-shortcut-chip">/</kbd> to expand or collapse navigation.</span>}>
             {(descriptionId) => <div
@@ -1148,7 +1168,7 @@ export default function NavigationClient({
             data-item-count={mobileNavCount}
             data-indicator-ready={mobileIndicatorLayout.width > 0 ? '' : undefined}
           >
-            <div
+            {!sesl && <div
               className={`mobile-nav-indicator${displayedMobileNavIndex < 0 ? ' mobile-nav-indicator--hidden' : ''}${mobileIndicatorState.instant || !mobileIndicatorState.hasMounted ? ' mobile-nav-indicator--instant' : ' mobile-nav-indicator--animate'}`}
               data-direction={mobileIndicatorState.direction}
               style={mobileNavIndicatorStyle}
@@ -1158,7 +1178,7 @@ export default function NavigationClient({
                 key={mobileIndicatorState.animationKey}
                 className={`mobile-nav-indicator-pill${!mobileIndicatorState.instant && mobileIndicatorState.animationKey > 0 ? ' mobile-nav-indicator-pill--animate' : ''}`}
               />
-            </div>
+            </div>}
             {mobileNavItems.map((item, index) => {
               const isSelected = index === displayedMobileNavIndex;
               return (

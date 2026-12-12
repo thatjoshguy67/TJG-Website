@@ -78,10 +78,6 @@ function AboutContent() {
       )}
       <div
         className="main-content"
-        style={{
-          animation:
-            "fadeInUp 0.4s cubic-bezier(0.2, 0.9, 0.3, 1) backwards",
-        }}
       >
         <TopAppBar
           title="About this site"

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import EmptyState from './components/ui/EmptyState';
+import { LinkButton } from './components/ui/Button';
 import { Error as ErrorIcon, Home } from '@thatjoshguy/oneui-icons';
 import styles from './not-found.module.css';
 
@@ -17,19 +18,10 @@ export default function NotFound() {
             <ErrorIcon size={100} color="currentColor" />
           </div>
 
-          <h1 className={styles.title} id="not-found-title">
-            Error 404
-          </h1>
-
-          <p className={styles.description}>
-            This page probably doesn&apos;t exist, or there&apos;s a typo in the URL.
-            Double-check it, or go back home.
-          </p>
-
-          <Link href="/" className="blog-button">
-            <Home size={24} color="currentColor" />
-            Go home
-          </Link>
+          <EmptyState heading="h1" id="not-found-title" label="Error 404"
+            description="This page probably doesn’t exist, or there’s a typo in the URL. Double-check it, or go back home."
+            action={<LinkButton href="/"><Home size={24} color="currentColor" />Go home</LinkButton>}
+          />
         </div>
       </section>
     </div>
