@@ -1,5 +1,6 @@
 'use client';
 
+import { followSearchViewport } from './searchViewport';
 import SearchShortcutChip from '../components/SearchShortcutChip';
 
 import { rankPostSections, searchWords } from '../../lib/postSearch';
@@ -281,28 +282,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
 
   useLayoutEffect(() => {
     const anchor = anchorRef.current;
-    const viewport = window.visualViewport;
-    if (!anchor || !viewport) return;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      // Mobile keyboards can resize/pan only the visual viewport, leaving fixed
-      // elements anchored behind them. Layout-resizing browsers need no lift.
-      const bottom = Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop);
-      anchor.style.setProperty('--post-search-viewport-bottom', `${bottom}px`);
-      anchor.style.setProperty('--post-search-visible-height', `${viewport.height}px`);
-    };
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
-    update();
-    viewport.addEventListener('resize', schedule);
-    viewport.addEventListener('scroll', schedule);
-    window.addEventListener('resize', schedule);
-    return () => {
-      cancelAnimationFrame(frame);
-      viewport.removeEventListener('resize', schedule);
-      viewport.removeEventListener('scroll', schedule);
-      window.removeEventListener('resize', schedule);
-    };
+    if (anchor) return followSearchViewport(anchor);
   }, [visible]);
 
   if (!visible) return null;

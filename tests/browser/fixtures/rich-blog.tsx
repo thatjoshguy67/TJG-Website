@@ -41,8 +41,27 @@ const originals = [
   { _key: 'crop', ...image('before'), crop: { left: .1, right: .1, top: .05, bottom: 0 }, hotspot: { x: .5, y: .5, width: .4, height: .4 }, caption: 'Retain original crop' },
   { _type: 'callout', _key: 'callout', title: 'Keep this', text: 'Existing callout body', tone: 'tip', icon: { svg: '<svg></svg>' } },
 ];
+function LongArticle() {
+  const copy = 'Paragraphs must stay readable while the chart, comparison, code and interactive example load. ';
+  return <ThemeProvider seslRedesign><main className="post-reader" style={{ maxWidth: 1200, margin: 'auto', padding: 16 }}>
+    <h1>Reader stress test</h1>
+    <article className="body-text portable-text">
+      <p>Introduction before the slow embed.</p>
+      <BlogContent content='<figure class="wp-block-embed"><div class="wp-block-embed__wrapper"><a data-iframe-src="https://www.youtube.com/embed/test" href="https://www.youtube.com/embed/test">Video preview</a></div></figure>' />
+      {Array.from({length: 8}, (_, index) => <section key={index}>
+        <h2 className="content-heading-h1">Section {index + 1}</h2>
+        <p>{copy.repeat(5)}</p>
+        {samples.map(block => <SiteRichBlogBlock key={block._key} block={block} images={{ projectId: 'test123', dataset: 'production' }} />)}
+        <p>{copy.repeat(4)}</p>
+      </section>)}
+      <p>End of the article.</p>
+    </article>
+  </main></ThemeProvider>;
+}
+
 function Fixture() {
   const [saved, setSaved] = useState('');
+  if (location.pathname === '/stress') return <LongArticle />;
   if (location.pathname === '/list') return <BlogSearchProvider initialPage={{posts:[],hasMore:true}}>
     <h1>List</h1><ListProbe/>
   </BlogSearchProvider>;

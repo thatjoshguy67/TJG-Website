@@ -2,7 +2,7 @@
 
 .floating-search-anchor {
   position: fixed;
-  bottom: max(calc(24px + env(safe-area-inset-bottom, 0px)), calc(var(--floating-search-keyboard, 0px) + 12px));
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
   left: 0;
   right: 0;
   z-index: 999;
@@ -38,7 +38,7 @@
 
 @media (max-width: 699px) {
   .floating-search-anchor {
-    bottom: max(calc(100px + env(safe-area-inset-bottom, 0px)), calc(var(--floating-search-keyboard, 0px) + 12px));
+    bottom: calc(100px + env(safe-area-inset-bottom, 0px));
     left: 0;
     right: 0;
     transform: none;

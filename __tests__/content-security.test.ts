@@ -16,7 +16,9 @@ it('ignores visitor cookies for destination selection', async () => {
 it('removes active HTML while preserving supported lazy media', () => {
   const html = sanitizeBlogHtml('<script>alert(1)</script><img src="https://example.com/a.png" onerror="alert(1)"><iframe src="https://evil.example" srcdoc="evil"></iframe><iframe src="https://www.youtube.com/embed/test"></iframe><a href="jav&#x61;script:alert(1)">bad</a>');
   expect(html).not.toMatch(/<script|onerror|srcdoc|evil\.example|javascript:/i);
-  expect(html).toContain('loading="lazy"'); expect(html).toContain('title="www.youtube.com embedded content');
+  expect(html).not.toContain('<iframe');
+  expect(html).toContain('data-iframe-src="https://www.youtube.com/embed/test"');
+  expect(html).toContain('title="www.youtube.com embedded content');
 });
 it.each(['javascript:alert(1)', '<a href="javascript:alert(1)">x</a>', 'data:text/html,evil', '//evil.example'])('rejects unsafe custom href %s', value => {
   expect(sanitizeBlogButtonHref(value)).toBe('');

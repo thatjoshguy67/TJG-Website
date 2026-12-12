@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy, Suspense, useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 import { CodeBlock } from './CodeBlock';
 import { Accordion, SectionHeader, type AccordionUi } from './Accordion';
 import { DataTable } from './DataTable';
@@ -9,8 +9,9 @@ import { interactiveNeedsOutline, interactiveTypography } from './interactiveApp
 import { buildInteractiveDocument } from './interactiveDocument';
 import { richImageSource } from './images';
 import type { ImageComparisonBlock, ImageConfig, InteractiveHtmlBlock, RichBlogBlock as Block } from './types';
+import { Chart } from './Chart';
+import { useNearViewport } from './nearViewport';
 
-const Chart = lazy(() => import('./Chart').then(module => ({ default: module.Chart })));
 const clamp = (value: number) => Math.max(0, Math.min(100, value));
 
 function ImageComparison({ block, images }: { block: ImageComparisonBlock; images: ImageConfig }) {
@@ -49,6 +50,8 @@ function ImageComparison({ block, images }: { block: ImageComparisonBlock; image
 }
 
 function InteractiveHtml({ block, images }: { block: InteractiveHtmlBlock; images: ImageConfig }) {
+  const { ref, ready } = useNearViewport();
+  const [loaded, setLoaded] = useState(false);
   const [documentHtml, setDocumentHtml] = useState('');
   const [outlined, setOutlined] = useState(true);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -56,11 +59,13 @@ function InteractiveHtml({ block, images }: { block: InteractiveHtmlBlock; image
   const height = Number.isFinite(block.height) ? Math.max(240, Math.min(1200, block.height!)) : 480;
   const { html, css, javascript } = block;
   useEffect(() => {
+    if (!ready) return;
     let cancelled = false;
-    void import('./interactiveFont').then(({ interactiveFont }) => { if (!cancelled) setDocumentHtml(buildInteractiveDocument({ _type: 'interactiveHtml', html, css, javascript }, document.documentElement.dataset.theme === 'dark', interactiveFont)); });
+    void import('./interactiveFont').then(({ interactiveFont }) => { if (!cancelled) setDocumentHtml(buildInteractiveDocument({ _type: 'interactiveHtml', html, css, javascript }, document.documentElement.dataset.theme === 'dark', interactiveFont)); }).catch(() => { /* Keep the authored fallback. */ });
     return () => { cancelled = true; };
-  }, [html, css, javascript]);
+  }, [ready, html, css, javascript]);
   useEffect(() => {
+    if (!documentHtml) return;
     const update = () => { const element = frame.current; if (element) element.contentWindow?.postMessage({ type: 'tjg-theme', dark: document.documentElement.dataset.theme === 'dark', typography: interactiveTypography(element) }, '*'); };
     const receive = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || event.data?.type !== 'tjg-frame-background') return;
@@ -72,14 +77,14 @@ function InteractiveHtml({ block, images }: { block: InteractiveHtmlBlock; image
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
     observer.observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
     return () => { observer.disconnect(); window.removeEventListener('message', receive); };
-  }, []);
-  return <div className={`rich-blog-interactive${documentHtml ? ' is-running' : ''}`}>
+  }, [documentHtml]);
+  return <div ref={ref} style={{ '--frame-height': `${height}px` } as CSSProperties} className={`rich-blog-interactive${loaded ? ' is-running' : ''}`}>
     <div className="rich-blog-interactive-fallback">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {fallback && <img src={fallback.url} alt={block.fallbackImage?.alt || ''} width={fallback.width} height={fallback.height} loading="lazy" />}
       <p>{block.fallbackText || 'Interactive visualisation.'}</p>
     </div>
-    {documentHtml && <iframe ref={frame} className="rich-blog-frame" data-outline={outlined} title={block.title || 'Interactive visualisation'} sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={documentHtml} loading="lazy" style={{ height }} onLoad={() => frame.current?.contentWindow?.postMessage({ type: 'tjg-theme', dark: document.documentElement.dataset.theme === 'dark', typography: frame.current ? interactiveTypography(frame.current) : undefined }, '*')} />}
+    {documentHtml && <iframe ref={frame} className="rich-blog-frame" data-outline={outlined} title={block.title || 'Interactive visualisation'} sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={documentHtml} style={{ height }} onLoad={() => { setLoaded(true); frame.current?.contentWindow?.postMessage({ type: 'tjg-theme', dark: document.documentElement.dataset.theme === 'dark', typography: frame.current ? interactiveTypography(frame.current) : undefined }, '*'); }} />}
   </div>;
 }
 
@@ -89,7 +94,7 @@ export function RichBlogBlock({ block, images, accordionUi }: { block: Block; im
   if (block._type === 'accordion') return <Accordion block={block} ui={accordionUi} />;
   return <figure className={`rich-blog rb-shadcn rich-blog--${block._type}`} data-rich-block={block._type} aria-label={block.title} aria-describedby={block.caption && block._type !== 'chart' ? captionId : undefined}>
     {block._type === 'dataTable' && block.title && <Header>{block.title}</Header>}
-    {block._type === 'imageComparison' ? <ImageComparison block={block} images={images} /> : block._type === 'chart' ? <Suspense fallback={<p className="rich-blog-note">Loading chart…</p>}><Chart block={block} /></Suspense> : block._type === 'codeBlock' ? <CodeBlock block={block} /> : block._type === 'dataTable' ? <DataTable block={block} captionId={captionId} /> : <InteractiveHtml block={block} images={images} />}
+    {block._type === 'imageComparison' ? <ImageComparison block={block} images={images} /> : block._type === 'chart' ? <Chart block={block} /> : block._type === 'codeBlock' ? <CodeBlock block={block} /> : block._type === 'dataTable' ? <DataTable block={block} captionId={captionId} /> : <InteractiveHtml block={block} images={images} />}
     {block.caption && block._type !== 'chart' && <figcaption id={captionId} className="rich-blog-caption">{block.caption}</figcaption>}
   </figure>;
 }

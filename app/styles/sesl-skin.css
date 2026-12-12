@@ -414,7 +414,7 @@
   :root[data-sesl-redesign] body:has(.floating-search-anchor) { --ui-go-to-top-bottom: calc(16px + 56px + 12px + 52px + 12px); }
   /* Stack floating controls 12dp apart: tab bar, then search plate, then go-to-top. */
   :root[data-sesl-redesign] .floating-search-anchor:not(.floating-search-anchor--inline) {
-    bottom: max(calc(16px + 56px + 12px + env(safe-area-inset-bottom, 0px)), calc(var(--floating-search-keyboard, 0px) + 12px));
+    bottom: calc(16px + 56px + 12px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -626,7 +626,7 @@
  * below), expanding in place from the trailing edge into the plate. */
 @media screen and (max-width: 699px) {
   :root[data-sesl-redesign] .post-search-anchor {
-    bottom: max(calc(16px + env(safe-area-inset-bottom, 0px)), calc(var(--post-search-viewport-bottom, 0px) + 12px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
     width: calc(100% - 32px); max-width: var(--sesl-mobile-row-max-width);
   }
   :root[data-sesl-redesign] .post-search-positioner { justify-content: flex-end; }

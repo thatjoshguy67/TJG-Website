@@ -5,10 +5,9 @@ import { extractPostSections } from '../../../lib/fmpSections';
 import type { Metadata } from "next";
 import { cache, Suspense } from "react";
 import Image from "next/image";
-import { fetchBlogPostBySlug, fetchBlogPostFeaturedImage, type BlogPost } from "../../../lib/blog";
+import { fetchBlogPostBySlug, type BlogPost } from "../../../lib/blog";
 import { notFound } from "next/navigation";
 import LightboxClient from "../../components/LightboxClient";
-import { LoadingDots } from "../../components/LoadingAnim";
 import BlogContent from "../BlogContent";
 import PortableTextContent from "../PortableTextContent";
 import PostSearchBar from "../PostSearchBar";
@@ -63,15 +62,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
       stripHtmlAndDecode(content.seo?.description) || excerptText || fallbackDescription || "Explore the latest stories from That Josh Guy.",
     );
 
-    let featuredImageUrl: string | null = content.seo?.openGraphImageUrl || content.featuredImageUrl;
-    if (!featuredImageUrl) {
-      try {
-        featuredImageUrl = await fetchBlogPostFeaturedImage(slug);
-      } catch (error) {
-        console.error('Error fetching featured image:', error);
-      }
-    }
-
+    const featuredImageUrl = content.seo?.openGraphImageUrl || content.featuredImageUrl;
     const imageAlt = content.seo?.openGraphImageAlt || getFeaturedImageAltText(content) || seoTitle;
     const site = await getSiteContext();
     const siteUrl = site.canonicalOrigin;
@@ -124,13 +115,8 @@ export default async function BlogPost(props: PageProps) {
     <div className="page">
       <div className="page-body">
         <div className="main-content post-reader">
-          <Suspense fallback={
-            <div className="page-loading-spinner">
-              <LoadingDots />
-            </div>
-          }>
-            <BlogPostBody slug={slug} />
-          </Suspense>
+          <BlogPostBody content={content} slug={slug} />
+          <Suspense fallback={null}><ReaderSearch slug={slug} /></Suspense>
         </div>
       </div>
       {/* LightboxClient is a client component — renders immediately */}
@@ -140,19 +126,16 @@ export default async function BlogPost(props: PageProps) {
   );
 }
 
-// ---------------------------------------------------------------------------
-// Async component: fetches the post and renders the full content
-// ---------------------------------------------------------------------------
-async function BlogPostBody({ slug }: { slug: string }) {
-  const content = await getContentForSlug(slug);
-  if (!content) return notFound();
-
-  const [resolvedFeaturedImage, searchBarEnabled, searchBarFmpEnabled] = await Promise.all([
-    content.featuredImageUrl ? Promise.resolve(content.featuredImageUrl) : fetchBlogPostFeaturedImage(slug),
+async function ReaderSearch({ slug }: { slug: string }) {
+  const [enabled, fmpEnabled] = await Promise.all([
     getInPostSearchBarEnabled(),
-    getInPostSearchBarFmpEnabled(),
+    slug === FMP_SLUG && getInPostSearchBarFmpEnabled(),
   ]);
-  const featuredImageUrl = resolvedFeaturedImage;
+  return <PostSearchBar enabledByDefault={enabled || fmpEnabled} />;
+}
+
+function BlogPostBody({ content, slug }: { content: BlogPost; slug: string }) {
+  const { featuredImageUrl } = content;
   const legacyHtml = content.content?.rendered || '';
   const displayedWordCount = articleWords({contentSource:content.contentSource, body:content.portableBody, legacyHtml});
   const titleText = stripHtmlAndDecode(content.title?.rendered) || "Blog Post";
@@ -248,7 +231,6 @@ async function BlogPostBody({ slug }: { slug: string }) {
       )}
       </div>
       <PostOutline />
-      <PostSearchBar enabledByDefault={searchBarEnabled || (searchBarFmpEnabled && slug === FMP_SLUG)} />
     </>
   );
 }

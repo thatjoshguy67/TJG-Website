@@ -112,7 +112,7 @@ function renderBlock(block: PortableTextBlock, index: number, leading: boolean, 
 
   if (block._type === 'embed' && block.embedKey) {
     const html = getEmbedHtmlForKey(block.embedKey);
-    return html ? <div key={key} dangerouslySetInnerHTML={{ __html: html }} /> : null;
+    return html ? <BlogContent key={key} content={html} /> : null;
   }
 
   if (block._type === 'legacyHtml' && block.html) {

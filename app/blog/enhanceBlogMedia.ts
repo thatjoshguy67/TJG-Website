@@ -20,22 +20,6 @@ function headingId(heading: HTMLElement, index: number): string {
   return slug || `heading-${index}`;
 }
 
-function containOffscreenMedia(element: HTMLElement) {
-  // Slides need their image's intrinsic width to size the horizontal track.
-  // Size containment substitutes a placeholder and creates blank slide space.
-  if (element.closest('.native-slideshow, .rich-blog')) return;
-
-  const container = element.closest<HTMLElement>(
-    'figure, .wp-block-embed, .wp-block-video, .wp-block-gallery'
-  );
-
-  if (!container || container.dataset.blogMediaContained === 'true') return;
-
-  container.dataset.blogMediaContained = 'true';
-  container.style.contentVisibility = 'auto';
-  container.style.containIntrinsicSize = 'auto 480px';
-}
-
 /**
  * Prepares rich post markup in one DOM walk. Keeping this work together avoids
  * several full-article queries on image-heavy legacy posts.
@@ -78,14 +62,11 @@ export function enhanceBlogMedia(scope: HTMLElement): BlogMediaFeatures {
       element.decoding = 'async';
       if (!element.hasAttribute('fetchpriority')) element.fetchPriority = 'auto';
       if (!element.closest('.native-slideshow, .ko-compare, .wp-block-jetpack-image-compare, .rich-blog')) fitMedia(element);
-      containOffscreenMedia(element);
     } else if (element instanceof HTMLIFrameElement) {
       element.loading = 'lazy';
-      containOffscreenMedia(element);
     } else if (element instanceof HTMLVideoElement) {
       element.preload = 'metadata';
       fitMedia(element);
-      containOffscreenMedia(element);
     } else if (element instanceof HTMLAudioElement) {
       element.preload = 'metadata';
       features.hasAudio = true;
@@ -98,7 +79,7 @@ export function enhanceBlogMedia(scope: HTMLElement): BlogMediaFeatures {
     if (
       element instanceof HTMLAnchorElement &&
       (element.hasAttribute('data-src') || element.hasAttribute('data-iframe-src')) &&
-      element.closest('.wp-block-embed__wrapper')
+      element.matches('.blog-embed-link, .wp-block-embed__wrapper a')
     ) {
       features.hasEmbedPlaceholders = true;
     }

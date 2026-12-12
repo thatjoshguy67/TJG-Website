@@ -37,7 +37,19 @@ export function sanitizeBlogHtml(html: string, { prioritizeLeadingImage = true }
     },
     allowedSchemes: ['https', 'http', 'mailto', 'tel'], allowProtocolRelative: false,
     allowedStyles: { '*': Object.fromEntries(['width', 'height', 'max-width', 'max-height', 'min-height', 'aspect-ratio', 'object-fit', 'text-align', 'font-weight', 'font-style', 'text-decoration', 'margin', 'margin-top', 'margin-bottom', 'padding', 'border', 'border-radius', 'display', 'gap', 'grid-template-columns', 'flex-basis', 'vertical-align', 'white-space'].map(p => [p, [/^(?!.*(?:url|expression|@|\\)).+$/i]])) },
-    transformTags: { '*': (tagName, attributes) => {
+    transformTags: {
+      iframe: (tagName, a) => {
+        // The first paint contains a usable link, even without JavaScript.
+        // Only the client enhancer may start the third-party browsing context.
+        const src = safeEmbedHref(a.src || '');
+        if (!src) return { tagName, attribs: {} };
+        return { tagName: 'a', text: 'Open embedded content', attribs: {
+          class: 'blog-embed-link', href: src, 'data-iframe-src': src,
+          title: a.title?.trim() || embedTitle(src), target: '_blank', rel: 'noopener noreferrer',
+          ...(a.style ? { style: a.style } : {}),
+        } };
+      },
+      '*': (tagName, attributes) => {
       if (iconTags.includes(tagName)) return { tagName, attribs: filterIconAttributes(tagName, attributes) };
       const a = { ...attributes };
       // Existing Admin callouts are legacy HTML with this accessible tone label.
@@ -73,10 +85,6 @@ export function sanitizeBlogHtml(html: string, { prioritizeLeadingImage = true }
         a.decoding = 'async';
         a.fetchpriority = leading ? 'high' : 'auto';
       }
-      if (tagName === 'iframe') {
-        a.src = safeEmbedHref(a.src || ''); a.title = a.title?.trim() || embedTitle(a.src);
-        a.loading = 'lazy'; a.referrerpolicy = 'strict-origin-when-cross-origin'; a.allow = 'fullscreen; picture-in-picture';
-      }
       if (['audio', 'video', 'source', 'track'].includes(tagName)) {
         if (a.src) a.src = safeContentHref(a.src, true);
         if (a.poster) a.poster = safeContentHref(a.poster, true);
@@ -84,6 +92,6 @@ export function sanitizeBlogHtml(html: string, { prioritizeLeadingImage = true }
       }
       return { tagName, attribs: a };
     } },
-    exclusiveFilter: frame => ['iframe', 'img'].includes(frame.tag) && !frame.attribs.src,
+    exclusiveFilter: frame => frame.tag === 'iframe' ? !frame.attribs['data-iframe-src'] : frame.tag === 'img' && !frame.attribs.src,
   });
 }

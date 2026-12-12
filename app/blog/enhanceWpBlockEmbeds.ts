@@ -1,69 +1,31 @@
 import { safeEmbedHref, embedTitle } from '../../lib/contentUrls';
-/**
- * WordPress sometimes outputs lazy embed placeholders as an <a> carrying the
- * real URL in data-src / data-iframe-src, with a small inline script that
- * swaps in an iframe. React does not execute those inline scripts, so we
- * perform the same swap on the client after mount.
- */
+import { whenNearViewport } from '../../lib/richBlog/nearViewport';
+
+// Both sanitised frames and old Jetpack links keep a usable fallback until
+// their provider has loaded. The link establishes the final dimensions.
 export function enhanceWpBlockEmbeds(scope: ParentNode = document): () => void {
-  const wrappers = scope.querySelectorAll<HTMLElement>(
-    '.wp-block-embed .wp-block-embed__wrapper'
+  const cleanups: Array<() => void> = [];
+  const links = scope.querySelectorAll<HTMLAnchorElement>(
+    'a.blog-embed-link[data-iframe-src], .wp-block-embed__wrapper a:is([data-src],[data-iframe-src])'
   );
-  const placeholders: HTMLAnchorElement[] = [];
-
-  wrappers.forEach((wrap) => {
-    if (wrap.querySelector('iframe')) return;
-
-    const placeholder = wrap.querySelector<HTMLAnchorElement>(
-      'a[data-src], a[data-iframe-src]'
-    );
-    if (!placeholder) return;
-
-    placeholders.push(placeholder);
-  });
-
-  const activate = (placeholder: HTMLAnchorElement) => {
-    if (!placeholder.isConnected) return;
-
-    const src =
-      placeholder.getAttribute('data-iframe-src') ||
-      placeholder.getAttribute('data-src') ||
-      '';
-    const safeSrc = safeEmbedHref(src);
-    if (!safeSrc) return;
-
-    const iframe = document.createElement('iframe');
-    iframe.setAttribute('src', safeSrc);
-    iframe.setAttribute('loading', 'lazy');
-    iframe.setAttribute('referrerpolicy', 'no-referrer-when-downgrade');
-    iframe.setAttribute('allowfullscreen', '');
-    iframe.style.width = '100%';
-    iframe.style.border = '0';
-    iframe.style.display = 'block';
-    iframe.style.minHeight = '360px';
-
-    const title = placeholder.getAttribute('title') || placeholder.textContent?.trim();
-    iframe.setAttribute('title', title || embedTitle(safeSrc));
-
-    placeholder.replaceWith(iframe);
-  };
-
-  if (!('IntersectionObserver' in window)) {
-    placeholders.forEach(activate);
-    return () => {};
+  for (const link of links) {
+    const src = safeEmbedHref(link.dataset.iframeSrc || link.dataset.src || '');
+    if (!src || link.closest('.wp-block-embed__wrapper')?.querySelector('iframe')) continue;
+    cleanups.push(whenNearViewport(link, () => {
+      if (!link.isConnected || link.closest('.blog-embed-slot')) return;
+      const slot = document.createElement('div');
+      slot.className = 'blog-embed-slot';
+      const frame = document.createElement('iframe');
+      frame.title = link.title || link.textContent?.trim() || embedTitle(src);
+      frame.allowFullscreen = true;
+      frame.allow = 'fullscreen; picture-in-picture';
+      frame.referrerPolicy = 'strict-origin-when-cross-origin';
+      frame.addEventListener('load', () => slot.classList.add('is-loaded'), { once: true });
+      frame.src = src;
+      link.replaceWith(slot);
+      slot.append(link, frame);
+      cleanups.push(() => slot.replaceWith(link));
+    }));
   }
-
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        observer.unobserve(entry.target);
-        activate(entry.target as HTMLAnchorElement);
-      });
-    },
-    { rootMargin: '800px 0px' }
-  );
-
-  placeholders.forEach((placeholder) => observer.observe(placeholder));
-  return () => observer.disconnect();
+  return () => cleanups.forEach(cancel => cancel());
 }

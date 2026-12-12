@@ -149,7 +149,7 @@ test('mobile toolbar follows keyboard resize, viewport pan, and dismissal', asyn
     await expect.poll(async () => {
       const rect = (await bar.boundingBox())!;
       return Math.round(rect.y + rect.height);
-    }).toBe(height + offsetTop - 24);
+    }).toBe(height + offsetTop - 8);
     await expect(input).toBeFocused();
   }
   await input.fill('searchable');
@@ -304,4 +304,58 @@ test('height-capped article images keep their visible corners inside the rounded
     await expect(page.locator('.native-slideshow__img').first()).toHaveCSS('border-top-left-radius', '28px');
     await expect(page.locator('.native-slideshow__slide').first()).toHaveCSS('border-top-left-radius', '28px');
   }
+});
+
+for (const mode of ['index', 'post']) {
+  test(`${mode} search does not double-count moving browser controls above the keyboard`, async ({ page }) => {
+    await page.setViewportSize({width: 430, height: 800});
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'visualViewport', { configurable: true, value:
+        Object.assign(new EventTarget(), { height: innerHeight, width: innerWidth, offsetTop: 0, scale: 1 }) });
+    });
+    await fixture(page, mode);
+    const anchor = page.locator(mode === 'post' ? '.post-search-anchor' : '.floating-search-anchor');
+    if (mode === 'post') await page.getByRole('button', { name: 'Open post search' }).click();
+    await anchor.locator('input').focus();
+    for (const [lift, height, offsetTop] of [[56, 380, 0], [32, 350, 20], [0, 424, 0]]) {
+      await anchor.evaluate((control, {lift, height, offsetTop}) => {
+        // Simulate a fixed containing edge above innerHeight as browser UI changes.
+        control.style.translate = '0 -' + lift + 'px';
+        Object.assign(window.visualViewport!, { height, offsetTop });
+        window.visualViewport!.dispatchEvent(new Event('resize'));
+      }, {lift, height, offsetTop});
+      await expect.poll(() => anchor.evaluate(el => Math.round(el.getBoundingClientRect().bottom)))
+        .toBe(height + offsetTop - 8);
+    }
+    await page.evaluate(() => {
+      Object.assign(window.visualViewport!, {height:innerHeight, offsetTop:0});
+      window.visualViewport!.dispatchEvent(new Event('resize'));
+    });
+    await expect.poll(() => anchor.evaluate(el => el.style.bottom)).toBe('');
+  });
+}
+
+test('turning blur off gives the back button and action group solid surfaces', async ({ page }) => {
+  await fixture(page);
+  for (const name of ['sesl-tokens', 'sesl-skin']) {
+    await page.addStyleTag({ content: fs.readFileSync('app/styles/' + name + '.css', 'utf8') });
+  }
+  await page.evaluate(() => {
+    document.documentElement.dataset.seslRedesign = '';
+    document.documentElement.dataset.progressiveBlur = 'false';
+    document.body.insertAdjacentHTML('beforeend', `<div class="top-app-bar" data-appbar-phase="collapsed">
+      <div class="top-app-bar-container"><button class="top-app-bar-icon">Back</button>
+        <div class="top-app-bar-actions"><div class="top-app-bar-action-group"><button class="top-app-bar-icon">Refresh</button></div></div>
+      </div></div>`);
+  });
+  for (const phase of ['collapsed', 'floating']) {
+    await page.locator('.top-app-bar').evaluate((bar, phase) => bar.setAttribute('data-appbar-phase', phase), phase);
+    for (const control of ['.top-app-bar-container > .top-app-bar-icon', '.top-app-bar-action-group']) {
+      await expect(page.locator(control)).toHaveCSS('background-color', /^rgb\(/);
+      await expect(page.locator(control)).toHaveCSS('backdrop-filter', 'none');
+    }
+  }
+  await expect(page.locator('.top-app-bar-action-group .top-app-bar-icon')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await page.evaluate(() => { document.documentElement.dataset.progressiveBlur = 'true'; });
+  await expect(page.locator('.top-app-bar-action-group')).toHaveCSS('backdrop-filter', /blur/);
 });

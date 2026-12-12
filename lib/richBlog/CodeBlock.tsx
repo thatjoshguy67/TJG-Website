@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { whenNearViewport } from './nearViewport';
 import { Button } from './shadcn/button';
 import { Badge } from './shadcn/badge';
 import { CardAction, CardHeader, CardTitle } from './shadcn/card';
@@ -22,9 +23,8 @@ export function CodeBlock({ block }: { block: Block }) {
     const load = () => { void import('./highlightCode').then(module => module.highlightCode(code, language)).then(lines => {
       if (!cancelled) setHighlighted({ code, language, lines });
     }).catch(() => { /* Keep escaped, readable code if highlighting is unavailable. */ }); };
-    const observer = new IntersectionObserver(entries => { if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); load(); } }, { rootMargin: '200px' });
-    observer.observe(root.current);
-    return () => { cancelled = true; observer.disconnect(); };
+    const cancel = whenNearViewport(root.current, load);
+    return () => { cancelled = true; cancel(); };
   }, [code, language]);
   useEffect(() => () => { if (copyTimer.current) clearTimeout(copyTimer.current); }, []);
   const lines = highlighted?.code === code && highlighted.language === language ? highlighted.lines : code.split(/\r?\n/).map(text => [{ text }]);

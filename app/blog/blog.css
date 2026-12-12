@@ -79,6 +79,8 @@
   box-sizing: border-box;
 }
 
+.post-hero-fallback .post-hero-title { text-shadow: none; }
+
 .post-hero-fallback .post-hero-chip {
   background: var(--background);
   color: var(--secondary);
@@ -844,19 +846,31 @@
   border-radius: var(--br-9xl) !important;
   overflow: hidden !important;
 }
-.body-text .figma-wrapper iframe,
-.body-text .embed-wrapper iframe,
-.body-text .wp-block-embed iframe {
+.body-text :is(.blog-embed-link, .wp-block-embed__wrapper a:is([data-src],[data-iframe-src])) {
+  display: grid !important;
+  place-items: center;
   width: 100% !important;
   height: 450px !important;
-  border: none !important;
-  border-radius: var(--br-9xl) !important;
-  display: block !important;
+  border: 0 !important;
+  border-radius: var(--br-9xl);
+  background: var(--sesl-sys-surface, var(--card));
 }
+.body-text .blog-embed-slot {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--br-9xl);
+}
+.body-text .blog-embed-slot iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+.body-text .blog-embed-slot:not(.is-loaded) iframe,
+.body-text .blog-embed-slot.is-loaded > a { visibility: hidden; }
 @media (max-width: 768px) {
-  .body-text .figma-wrapper iframe,
-  .body-text .embed-wrapper iframe,
-  .body-text .wp-block-embed iframe {
+  .body-text :is(.blog-embed-link, .wp-block-embed__wrapper a:is([data-src],[data-iframe-src])) {
     height: 300px !important;
   }
 }
@@ -1137,7 +1151,6 @@ mark.post-search-hl {
 
 @media (max-width: 699px) {
   .post-search-anchor {
-    bottom: calc(24px + env(safe-area-inset-bottom, 0px) + var(--post-search-viewport-bottom, 0px));
     left: 0;
     right: 0;
     width: calc(100% - 32px);

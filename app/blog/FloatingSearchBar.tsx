@@ -2,6 +2,7 @@
 
 import { Chip } from '../components/ui/Button';
 import Menu from '../components/ui/Menu';
+import { followSearchViewport } from './searchViewport';
 import SearchShortcutChip from '../components/SearchShortcutChip';
 import './FloatingSearchBar.css';
 
@@ -51,16 +52,7 @@ export function BlogSearchControl({ categories, searchQuery, setSearchQuery, act
   useEffect(() => () => clearTimeout(collapseTimer.current), []);
   useEffect(() => {
     const anchor = anchorRef.current;
-    const viewport = window.visualViewport;
-    if (inline || !anchor || !viewport) return;
-    let frame = 0;
-    // Mobile keyboards can shrink only the visual viewport, hiding fixed elements behind them.
-    const update = () => { frame = 0; anchor.style.setProperty('--floating-search-keyboard', `${Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)}px`); };
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
-    update();
-    viewport.addEventListener('resize', schedule);
-    viewport.addEventListener('scroll', schedule);
-    return () => { cancelAnimationFrame(frame); viewport.removeEventListener('resize', schedule); viewport.removeEventListener('scroll', schedule); };
+    if (anchor && !inline) return followSearchViewport(anchor);
   }, [inline]);
   const inputRef = useRef<HTMLInputElement>(null);
   const [searchFocused, setSearchFocused] = useState(false);

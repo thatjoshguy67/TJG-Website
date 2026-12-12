@@ -11,7 +11,7 @@ const fontPath = path.join(root, 'lib/richBlog/interactiveFont.ts');
 if (process.argv.includes('--write')) await writeFile(fontPath, embeddedFont);
 const fontDrift = (await readFile(fontPath, 'utf8').catch(() => '')) !== embeddedFont;
 const runtime = ['ArticlePreview.tsx', 'article.ts', 'types.ts', 'chartData.ts', 'code.ts', 'highlightCode.ts', 'CodeBlock.tsx', 'validation.ts', 'interactiveDocument.ts', 'images.ts', 'Chart.tsx', 'RichBlogBlock.tsx', 'rich-blog.css', 'google-sans-code.ttf', 'google-sans-code-OFL.txt'];
-runtime.push('interactiveFont.ts', 'interactiveAppearance.ts', 'hintData.ts', 'Hint.tsx', 'one-ui-sans.woff2', 'csv.ts', 'tableData.ts', 'DataTable.tsx', 'Accordion.tsx');
+runtime.push('nearViewport.ts', 'ChartPlot.tsx', 'interactiveFont.ts', 'interactiveAppearance.ts', 'hintData.ts', 'Hint.tsx', 'one-ui-sans.woff2', 'csv.ts', 'tableData.ts', 'DataTable.tsx', 'Accordion.tsx');
 runtime.push(...(await readdir(path.join(root, 'lib/richBlog/shadcn'))).map(file => `shadcn/${file}`));
 const targets = [
   { directory: path.resolve(process.env.RICH_BLOG_ADMIN_ROOT || path.join(root, '../TJG-Admin'), 'src/lib/richBlog'), files: runtime },

@@ -29,12 +29,18 @@ export function parseChartData(csv: string): ChartData {
   return { series, rows };
 }
 
-export function chartDataError(csv: string, kind?: string): string | null {
+export function readChartData(csv: string, kind?: string) {
   try {
     const data = parseChartData(csv);
-    if (kind === 'scatter' && data.rows.some(row => !row.label.trim() || !Number.isFinite(Number(row.label)) || Math.abs(Number(row.label)) > 1e15)) return 'Scatter charts need numeric values within ±10¹⁵ in the first column.';
-    return null;
-  } catch (error) { return error instanceof Error ? error.message : 'Invalid chart data.'; }
+    if (kind === 'scatter' && data.rows.some(row => !row.label.trim() || !Number.isFinite(Number(row.label)) || Math.abs(Number(row.label)) > 1e15)) throw new Error('Scatter charts need numeric values within ±10¹⁵ in the first column.');
+    return { data, error: null };
+  } catch (error) {
+    return { data: null, error: error instanceof Error ? error.message : 'Invalid chart data.' };
+  }
+}
+
+export function chartDataError(csv: string, kind?: string): string | null {
+  return readChartData(csv, kind).error;
 }
 
 /** Summaries ignore missing observations, including when finding the latest value. */

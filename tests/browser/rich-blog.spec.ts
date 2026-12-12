@@ -15,7 +15,7 @@ test.beforeAll(async () => {
   css = bundle.outputFiles.find(file => file.path.endsWith('.css'))!.text;
 });
 async function fixture(page: Page, mode = 'reader', theme = 'light') {
-  await page.route('https://rich-blog.test/**', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><html data-theme="${theme}" data-sesl-redesign><head><title>Rich blog test</title></head><body><div id="fixture"></div></body></html>` }));
+  await page.route('https://rich-blog.test/**', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><html data-theme="${theme}" data-sesl-redesign><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rich blog test</title></head><body><div id="fixture"></div></body></html>` }));
   await page.route('https://rich-blog.test/fonts/**', route => {
     const filename = path.basename(new URL(route.request().url()).pathname);
     return ['oneuisans-subset.woff2', 'oneuisans.ttf'].includes(filename) ? route.fulfill({ contentType: filename.endsWith('woff2') ? 'font/woff2' : 'font/ttf', body: fs.readFileSync(path.join('public/fonts', filename)) }) : route.abort();
@@ -67,6 +67,7 @@ for (const width of [390, 1440]) for (const theme of ['light', 'dark']) {
 
 test('interactive code stays isolated, respects theme changes, and has a print fallback', async ({ page }) => {
   await fixture(page);
+  await page.locator('.rich-blog-interactive').scrollIntoViewIfNeeded();
   await expect(page.locator('iframe')).toHaveCount(1);
   await expect(page.getByRole('button', { name: /Load interactive|Close interactive|Fullscreen/ })).toHaveCount(0);
   await expect(page.locator('iframe')).toHaveCSS('border-width', '0px');
@@ -355,7 +356,7 @@ test('admin annotates selected text with a hint and preserves edits on save', as
 test('HTML inherits the site font, keeps author overrides and outlines only similar backgrounds', async ({ page }) => {
   await fixture(page, 'reader', 'light');
   const iframe = page.locator('iframe'); const frame = page.frameLocator('iframe');
-  await iframe.scrollIntoViewIfNeeded();
+  await page.locator('.rich-blog-interactive').scrollIntoViewIfNeeded();
   await expect(frame.locator('body')).toHaveCSS('font-family', /One UI Sans/);
   await expect(frame.locator('body')).toHaveCSS('padding', '0px');
   await expect(iframe).toHaveAttribute('data-outline', 'true'); await expect(iframe).toHaveCSS('outline-width', '1px');
@@ -427,4 +428,74 @@ test('shared draft preview keeps media within the canvas and isolates legacy mar
     expect((await paragraph.boundingBox())!.width).toBe((await page.locator('.rb-article-preview').boundingBox())!.width);
     await expect(page.frameLocator('iframe[title="HTML preview"]').locator('p')).toHaveText('Backup');
   }
+});
+
+test('reader stress – text, stable layout, fast jumps and resizing with a stalled embed', async ({page, browserName}) => {
+  test.setTimeout(90000);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  let release!: () => void;
+  const stall = new Promise<void>(resolve => { release = resolve; });
+  let requests = 0;
+  await page.route('https://www.youtube.com/embed/test', async route => {
+    requests++;
+    await stall;
+    await route.fulfill({contentType:'text/html', body:'<p>Video loaded</p>'});
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await fixture(page, 'stress', 'dark');
+  await expect(page.getByText('Introduction before the slow embed.')).toBeInViewport();
+  await expect(page.getByText('End of the article.')).toBeAttached();
+  await expect.poll(() => requests).toBe(1);
+  await expect(page.getByText('Video preview')).toBeInViewport();
+  const sections = page.locator('article > section');
+  const demo = sections.first().locator('.rich-blog-interactive');
+  const offset = () => sections.evaluateAll(items => items.map(item => item.getBoundingClientRect().top + scrollY));
+  const initial = await offset();
+  await expect(sections.last().locator('iframe, .recharts-surface')).toHaveCount(0);
+  await expect(sections.last().locator('.rich-blog-interactive-fallback')).toBeVisible();
+  await demo.scrollIntoViewIfNeeded();
+  const input = demo.frameLocator('iframe').getByRole('slider');
+  await input.press('ArrowRight');
+  await expect(input).toHaveValue('51');
+  await expect(sections.first().locator('.recharts-area-curve')).toHaveCount(2);
+  const empty = await page.evaluate(async () => {
+    const gaps: number[] = [];
+    const end = document.documentElement.scrollHeight - innerHeight;
+    const steps = Math.ceil(end / (innerHeight * .85));
+    for (let i = 0; i <= steps * 2; i++) {
+      const top = Math.round(end * (1 - Math.abs(steps - i) / steps));
+      window.scrollTo({ top, behavior: 'instant' });
+      await new Promise(requestAnimationFrame);
+      const painted = [.15, .35, .5, .7, .9].some(y =>
+        document.elementsFromPoint(innerWidth / 2, innerHeight * y).some(el =>
+          el.matches('p,h1,h2,a,button,pre,table,img,iframe,svg,.rich-blog-placeholder,.rich-blog-interactive-fallback') &&
+          getComputedStyle(el).visibility === 'visible'));
+      if (!painted) gaps.push(top);
+    }
+    return gaps;
+  });
+  expect(empty).toEqual([]);
+  release();
+  await expect(page.frameLocator('.blog-embed-slot iframe').getByText('Video loaded')).toBeVisible();
+  await expect(page.locator('.rich-blog-interactive.is-running')).toHaveCount(8);
+  await expect(page.locator('.recharts-area-curve')).toHaveCount(16);
+  await expect(input).toHaveValue('51');
+  const final = await offset();
+  expect(Math.max(...final.map((y, i) => Math.abs(y - initial[i])))).toBeLessThanOrEqual(2);
+  const widths = browserName === 'webkit' ? [320, 360, 390, 430, 600, 768, 820, 1024] :
+    [320, 375, 480, 600, 699, 700, 768, 769, 900, 1024, 1280, 1440, 1920, 2560];
+  for (const width of widths) {
+    await page.setViewportSize({width, height: width === 820 ? 390 : 900});
+    const overflows = await page.evaluate(async () => {
+      await new Promise(requestAnimationFrame);
+      await new Promise(requestAnimationFrame);
+      return [...document.querySelectorAll('html, article, section:first-of-type :is(.rich-blog,.rich-blog-code-header,.rich-blog-chart-header,.rich-blog-interactive,.rich-blog-accordion)')]
+        .filter(el => el.scrollWidth > el.clientWidth + 1)
+        .map(el => [el.className || el.tagName, el.scrollWidth, el.clientWidth]);
+    });
+    expect.soft(overflows, 'overflow at ' + width).toEqual([]);
+  }
+  await expect(input).toHaveValue('51');
+  expect(errors).toEqual([]);
 });

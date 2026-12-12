@@ -127,7 +127,13 @@ export async function fetchBlogPostBySlug(slug: string): Promise<BlogPost | null
   ]);
   if (post) {
     const mappedPost = wpPostToBlogPost(post, catMap, tagMap);
-    return isPostVisibleOnEdition(mappedPost.tags, edition) ? mappedPost : null;
+    if (!isPostVisibleOnEdition(mappedPost.tags, edition)) return null;
+    // Only WordPress can need a separate media lookup. Reuse this post rather
+    // than fetching the entire article again for metadata and the hero.
+    if (!mappedPost.featuredImageUrl && post.featured_media) {
+      mappedPost.featuredImageUrl = await wp.getFeaturedImageUrlAsync(post, apiBaseUrl);
+    }
+    return mappedPost;
   }
 
   const page = await wp.fetchPageBySlug(slug, apiBaseUrl);
@@ -137,29 +143,6 @@ export async function fetchBlogPostBySlug(slug: string): Promise<BlogPost | null
   }
 
   return null;
-}
-
-export async function fetchBlogPostFeaturedImage(slug: string): Promise<string | null> {
-  const [source, edition] = await Promise.all([
-    getBlogContentSource(),
-    getBlogEdition(),
-  ]);
-
-  if (source === 'sanity') {
-    const post = await sanity.fetchPostBySlug(slug, edition);
-    return post?.featuredImageUrl ?? null;
-  }
-
-  const apiBaseUrl = await getWordpressSourceUrl();
-  const [post, { catMap, tagMap }] = await Promise.all([
-    wp.fetchPostBySlug(slug, apiBaseUrl),
-    wpSlugMaps(apiBaseUrl),
-  ]);
-  if (!post) return null;
-  const mappedPost = wpPostToBlogPost(post, catMap, tagMap);
-  return isPostVisibleOnEdition(mappedPost.tags, edition)
-    ? wp.getFeaturedImageUrlAsync(post, apiBaseUrl)
-    : null;
 }
 
 export async function fetchBlogCategories(): Promise<BlogCategory[]> {

@@ -4,7 +4,7 @@ import PortableTextContent from '../../PortableTextContent';
 import type { Metadata } from "next";
 import { cache, Suspense } from "react";
 import Image from "next/image";
-import { fetchBlogPostBySlug, fetchBlogPostFeaturedImage, type BlogPost } from "../../../../lib/blog";
+import { fetchBlogPostBySlug, type BlogPost } from "../../../../lib/blog";
 import { notFound } from "next/navigation";
 import LightboxClient from "../../../components/LightboxClient";
 import { LoadingDots } from "../../../components/LoadingAnim";
@@ -69,7 +69,7 @@ async function SectionBody({ slug, section }: { slug: string; section: string })
   const matched = sections.find(s => s.slug === section);
   if (!matched) return notFound();
 
-  const featuredImageUrl = content.featuredImageUrl ?? await fetchBlogPostFeaturedImage(slug);
+  const featuredImageUrl = content.featuredImageUrl;
   const sectionContent = processContentWithEmbeds(
     matched.html.replace(/^<h1[^>]*>[\s\S]*?<\/h1>\s*/i, '')
   );

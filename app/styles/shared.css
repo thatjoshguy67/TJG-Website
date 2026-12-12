@@ -2331,6 +2331,17 @@ top: 0;
 bottom: 0;
 }
 
+/* Keep the group as a single solid capsule, including on hover. */
+html:root[data-progressive-blur="false"] .top-app-bar:is([data-appbar-phase="collapsed"], [data-appbar-phase="floating"], :not([data-appbar-phase])) :is(
+  .top-app-bar-container > .top-app-bar-icon,
+  .top-app-bar-actions > .top-app-bar-icon,
+  .top-app-bar-action-group
+) {
+  background: var(--sesl-toolbar-floating-fill, var(--container-background)) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
 html[data-progressive-blur="false"] .progressive-blur-overlay {
 display: none;
 }

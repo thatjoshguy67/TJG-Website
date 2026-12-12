@@ -57,7 +57,14 @@ html[data-theme=dark] .rb-shadcn { --rb-fallback-foreground:#e9e9ec; }
 .rich-blog [data-slot=table] tbody tr:last-child{border-bottom:0}
 .rich-blog [data-slot=table] tbody tr:hover{background:var(--accent)}
 .rich-blog [data-slot=table] caption{padding:12px 16px 16px;margin:0;text-align:center;white-space:normal;color:var(--muted-foreground);font-size:13px}
-.rich-blog-interactive {min-width:0}.rich-blog .rich-blog-frame{display:block;width:100%;max-width:100%;border:0;border-radius:0;background:transparent;color-scheme:light}
+.rich-blog-placeholder,.rich-blog-interactive-fallback{display:grid;place-content:center;text-align:center;color:var(--muted-foreground);overflow-wrap:anywhere}
+@media screen{
+  .rich-blog-interactive{display:grid;min-width:0;grid-template:var(--frame-height) / minmax(0,1fr)}
+  .rich-blog-interactive>*{grid-area:1/1;min-height:0}
+  .rich-blog-interactive-fallback{overflow:auto;align-content:safe center}
+  .rich-blog-interactive:not(.is-running) .rich-blog-frame{visibility:hidden}
+}
+.rich-blog .rich-blog-frame{display:block;width:100%;max-width:100%;border:0;border-radius:0;background:transparent;color-scheme:light}
 html[data-theme=dark] .rich-blog .rich-blog-frame{color-scheme:dark}
 .rich-blog .rich-blog-interactive-fallback img{display:block;width:100%;height:auto;max-height:480px;object-fit:contain}.rich-blog-interactive-fallback p{margin:12px 0;color:var(--muted-foreground)}.rich-blog-interactive.is-running .rich-blog-interactive-fallback{display:none}
 .rich-blog-code {overflow:hidden;border:0;border-radius:var(--sesl-radius-xl,22px);background:var(--muted)}
