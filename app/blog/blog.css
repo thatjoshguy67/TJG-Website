@@ -1688,7 +1688,7 @@ body.post-reading-compact .body-text.portable-text { row-gap: 12px; }
     z-index: 110;
     display: flex;
     align-items: flex-start;
-    font: 400 14px/1.45 var(--body, 'One UI Sans'), sans-serif;
+    font: 400 14px/1.45 var(--sesl-font-family, 'One UI Sans', sans-serif);
     color: var(--secondary);
   }
   .post-outline-trigger {

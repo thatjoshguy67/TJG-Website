@@ -11,16 +11,45 @@ test.beforeAll(async () => {
   styles = bundle.outputFiles.find(file => file.path.endsWith('.css'))?.text || '';
 });
 async function fixture(page: Page, query = '', theme = 'dark') {
-  await page.route('https://outline.test/**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html data-theme="dark" data-sesl-redesign><body class="nav-collapsed"><div id="fixture"></div></body></html>' }));
+  await page.route('https://outline.test/**', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html data-theme="dark" data-sesl-redesign><meta name="viewport" content="width=device-width, initial-scale=1"><body class="nav-collapsed"><div id="fixture"></div></body></html>' }));
+  await page.route('https://outline.test/fonts/oneuisans-subset.woff2', route =>
+    route.fulfill({ path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2' }));
   await page.goto(`https://outline.test/article${query}`);
   await page.evaluate(value => localStorage.setItem('theme', value), theme);
   for (const file of ['app/styles/shared.css', 'app/globals.css', 'app/styles/sesl-tokens.css', 'app/styles/sesl-typography.css', 'app/styles/ui.css', 'app/styles/sesl-skin.css', 'app/blog/blog.css']) await page.addStyleTag({ content: fs.readFileSync(file, 'utf8').replace(/@import[^;]+;/g, '') });
-  await page.addStyleTag({ content: styles + `@font-face{font-family:'One UI Sans';src:url(data:font/woff2;base64,${fs.readFileSync('lib/richBlog/one-ui-sans.woff2').toString('base64')}) format('woff2');font-weight:100 900}body{margin:0;background:var(--background);color:var(--primary);font-family:'One UI Sans',sans-serif}` });
+  await page.addStyleTag({ content: styles + `body{margin:0;background:var(--background);color:var(--primary);font-family:'One UI Sans',sans-serif}` });
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (value: string) => { (window as unknown as { copied: string }).copied = value; } } }));
   await page.addScriptTag({ content: script });
   await expect(page.getByRole('heading', { name: 'Outline test' })).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
+
+test.describe('unfolded phone', () => {
+  test.use({ viewport: { width: 934, height: 568 }, deviceScaleFactor: 2.14, hasTouch: true, isMobile: true });
+
+  test('outline labels use the downloaded article font', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Font inspection requires Chromium.');
+    await fixture(page, '?long');
+    await page.getByRole('button', { name: 'Table of contents', exact: true }).tap();
+    await expect(page.locator('.post-outline-title').first()).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    // A matching CSS family string can still end up using a system fallback.
+    const session = await page.context().newCDPSession(page);
+    await session.send('DOM.enable');
+    await session.send('CSS.enable');
+    const { root } = await session.send('DOM.getDocument');
+    const fontsFor = async (selector: string) => {
+      const { nodeId } = await session.send('DOM.querySelector', { nodeId: root.nodeId, selector });
+      const { fonts } = await session.send('CSS.getPlatformFontsForNode', { nodeId });
+      return fonts.map(({ familyName, isCustomFont }) => ({ familyName, isCustomFont }));
+    };
+    const article = await fontsFor('.body-text p');
+    expect(article).toEqual([{ familyName: expect.stringMatching(/One UI Sans/i), isCustomFont: true }]);
+    expect(await fontsFor('.post-outline-row[data-current] .post-outline-title')).toEqual(article);
+    expect(await fontsFor('.post-outline-row:not([data-current]) .post-outline-title')).toEqual(article);
+  });
+});
 
 test('desktop rail opens on hover, indents nested headings and excludes block labels', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 }); await fixture(page);
