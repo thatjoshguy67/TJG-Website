@@ -26,7 +26,9 @@ export function Chart({ block }: { block: ChartBlock }) {
   const config: ChartConfig = Object.fromEntries(data.series.map((name, index) => [`s${index}`, { label: name, color: `var(--chart-${index + 1})` }]));
   const rows = data.rows.map(row => ({ label: row.label, ...Object.fromEntries(row.values.map((value, index) => [`s${index}`, value])) }));
   const active = data.series.includes(selected || '') ? selected : data.series[0];
-  const visible = data.series.map((name, index) => ({ name, index })).filter(({ name }) => kind === 'bar' ? name === active : !hidden.includes(name));
+  const series = data.series.map((name, index) => ({ name, index }));
+  const enabledSeries = series.filter(({name}) => kind === 'bar' ? name === active : !hidden.includes(name));
+  const visible = enabledSeries.length ? enabledSeries : series;
   const summaries = chartSummaries(data, block.summary);
   const summaryLabel = block.summary === 'mean' ? 'Mean' : block.summary === 'latest' ? 'Latest' : 'Total';
   const grid = <CartesianGrid vertical={false} />;
@@ -42,13 +44,17 @@ export function Chart({ block }: { block: ChartBlock }) {
   return <Card className="rich-blog-chart-card">
     <CardHeader className="rich-blog-chart-header">
       <div className="rich-blog-chart-intro"><CardTitle className="rich-blog-title">{block.title || 'Chart'}</CardTitle>{block.caption && <CardDescription>{block.caption}</CardDescription>}</div>
-      <div className="rich-blog-chart-metrics" style={{ gridTemplateColumns: `repeat(${Math.min(data.series.length, 3)}, minmax(0, 1fr))` }} aria-label="Chart series">
+      <div className="rich-blog-chart-metrics" data-series={Math.min(data.series.length, 3)} aria-label="Chart series">
         {data.series.map((name, index) => {
           const enabled = visible.some(series => series.index === index);
-          return <button key={name} type="button" className="rich-blog-chart-metric" aria-label={name} aria-pressed={enabled} data-active={enabled} onClick={() => kind === 'bar' ? setSelected(name) : setHidden(current => current.includes(name) ? current.filter(item => item !== name) : [...current, name])}>
+          const number = summaries[index]?.toLocaleString('en-GB', { maximumFractionDigits: 1 }) ?? '—';
+          const detail = summaryLabel + (block.unit ? ' · ' + block.unit : '');
+          const last = kind !== 'bar' && enabled && visible.length === 1;
+          return <button key={name} aria-describedby={gradientId+"-summary-"+index} aria-disabled={last} type="button" className="rich-blog-chart-metric" aria-label={name} aria-pressed={enabled} data-active={enabled} onClick={() => last ? undefined : kind === 'bar' ? setSelected(name) : setHidden(current => current.includes(name) ? current.filter(item => item !== name) : [...current, name])}>
             <span className="rich-blog-chart-metric-label"><i className="rich-blog-swatch" style={{ background: `linear-gradient(135deg, var(--chart-${index + 1}), var(--chart-${index + 1}-end))` }} />{name}</span>
-            <strong>{summaries[index] === null ? '—' : summaries[index].toLocaleString('en-GB', { maximumFractionDigits: 1 })}</strong>
-            <span className="rich-blog-chart-metric-detail">{summaryLabel}{block.unit ? ` · ${block.unit}` : ''}</span>
+            <span hidden id={gradientId+"-summary-"+index}>{number} {detail}</span>
+            <strong>{number}</strong>
+            <span className="rich-blog-chart-metric-detail">{detail}</span>
           </button>;
         })}
       </div>

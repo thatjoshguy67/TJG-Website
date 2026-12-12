@@ -10,12 +10,12 @@ export const interactiveFont = ${JSON.stringify('data:font/woff2;base64,' + (awa
 const fontPath = path.join(root, 'lib/richBlog/interactiveFont.ts');
 if (process.argv.includes('--write')) await writeFile(fontPath, embeddedFont);
 const fontDrift = (await readFile(fontPath, 'utf8').catch(() => '')) !== embeddedFont;
-const runtime = ['types.ts', 'chartData.ts', 'code.ts', 'highlightCode.ts', 'CodeBlock.tsx', 'validation.ts', 'interactiveDocument.ts', 'images.ts', 'Chart.tsx', 'RichBlogBlock.tsx', 'rich-blog.css', 'google-sans-code.ttf', 'google-sans-code-OFL.txt'];
+const runtime = ['ArticlePreview.tsx', 'article.ts', 'types.ts', 'chartData.ts', 'code.ts', 'highlightCode.ts', 'CodeBlock.tsx', 'validation.ts', 'interactiveDocument.ts', 'images.ts', 'Chart.tsx', 'RichBlogBlock.tsx', 'rich-blog.css', 'google-sans-code.ttf', 'google-sans-code-OFL.txt'];
 runtime.push('interactiveFont.ts', 'interactiveAppearance.ts', 'hintData.ts', 'Hint.tsx', 'one-ui-sans.woff2', 'csv.ts', 'tableData.ts', 'DataTable.tsx', 'Accordion.tsx');
 runtime.push(...(await readdir(path.join(root, 'lib/richBlog/shadcn'))).map(file => `shadcn/${file}`));
 const targets = [
-  { directory: path.resolve(root, '../TJG-Admin/src/lib/richBlog'), files: runtime },
-  { directory: path.resolve(root, '../tjg-sanity-studio/shared/richBlog'), files: [...runtime, 'schema.ts', 'StudioPreview.tsx'] },
+  { directory: path.resolve(process.env.RICH_BLOG_ADMIN_ROOT || path.join(root, '../TJG-Admin'), 'src/lib/richBlog'), files: runtime },
+  { directory: path.resolve(process.env.RICH_BLOG_STUDIO_ROOT || path.join(root, '../tjg-sanity-studio'), 'shared/richBlog'), files: [...runtime, 'schema.ts', 'StudioPreview.tsx'] },
 ];
 let drift = fontDrift;
 for (const target of targets) {
@@ -28,6 +28,15 @@ for (const target of targets) {
       const existing = await readFile(destination).catch(() => null);
       if (!existing?.equals(source)) { console.error(`Rich-blog contract differs: ${destination}`); drift = true; }
     }
+  }
+}
+for (const file of ['post.ts','postBody.ts']) {
+  const source = (await readFile(path.join(root,'sanity/schemas',file),'utf8')).replaceAll('../../lib/richBlog/', '../shared/richBlog/');
+  const destination = path.join(targets[1].directory, '../../schemas', file);
+  if (process.argv.includes('--write')) await writeFile(destination,source);
+  else if (await readFile(destination,'utf8').catch(() => '') !== source) {
+    console.error('Post schema differs',destination);
+    drift = true;
   }
 }
 if (drift) process.exitCode = 1;

@@ -1,3 +1,4 @@
+import { articleWords } from '../../../lib/richBlog/article';
 import PostOutline from '../PostOutline';
 import { canonicalContentHref } from '../../../lib/contentUrls';
 import { extractPostSections } from '../../../lib/fmpSections';
@@ -17,7 +18,7 @@ import { getInPostSearchBarEnabled } from "../../../lib/getInPostSearchBarFlag";
 import { getInPostSearchBarFmpEnabled } from "../../../lib/getInPostSearchBarFmpFlag";
 import TopAppBar from "../../components/TopAppBar";
 import PostActions from "../PostActions";
-import { getDisplayWordCount, processContentWithEmbeds } from "../../../lib/blogContentProcessing";
+import { processContentWithEmbeds } from "../../../lib/blogContentProcessing";
 import { portableTextToPlainText, stripHtmlAndDecode } from "../../../lib/portableText";
 import { getSiteContext } from "../../../lib/siteEdition";
 import PageTransition from '../../components/ui/PageTransition';
@@ -153,8 +154,7 @@ async function BlogPostBody({ slug }: { slug: string }) {
   ]);
   const featuredImageUrl = resolvedFeaturedImage;
   const legacyHtml = content.content?.rendered || '';
-  const portablePlainText = portableTextToPlainText(content.portableBody);
-  const displayedWordCount = getDisplayWordCount(content.wordCount, legacyHtml || portablePlainText);
+  const displayedWordCount = articleWords({contentSource:content.contentSource, body:content.portableBody, legacyHtml});
   const titleText = stripHtmlAndDecode(content.title?.rendered) || "Blog Post";
 
   return (

@@ -1,13 +1,19 @@
 // shadcn/ui (MIT). See LICENSE.md and README.md in this directory.
 "use client"
 
+import { observeTableEdges } from "./tableEdges"
 import * as React from "react"
 import { cn } from "./utils"
 import { TABLE_STYLES } from "./tableStyles"
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
+  const frame = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    if (frame.current) return observeTableEdges(frame.current)
+  }, [])
   return (
     <div
+      ref={frame}
       data-slot="table-container"
       className={TABLE_STYLES.container}
       tabIndex={0}

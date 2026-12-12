@@ -166,12 +166,17 @@ export async function fetchBlogCategories(): Promise<BlogCategory[]> {
   const source = await getBlogContentSource();
 
   if (source === 'sanity') {
-    return sanity.fetchCategories();
+    return sanity.fetchCategories(await getBlogEdition());
   }
 
   const apiBaseUrl = await getWordpressSourceUrl();
-  const cats = await wp.fetchCategories(apiBaseUrl);
-  return cats.map(c => ({ id: c.slug, name: c.name, slug: c.slug }));
+  const [{cats, tags}, edition] = await Promise.all([wpSlugMaps(apiBaseUrl),getBlogEdition()]);
+  const college = tags.find(t => t.slug === 'college')?.id;
+  if (!college && edition === 'college') return [];
+  const posts = await wp.fetchAllPosts({ apiBaseUrl, summary:true,
+    ...(edition === 'college' ? {tagId: college} : {excludeTagId: college}) });
+  const used = new Set(posts.flatMap(post => post.categories || []));
+  return cats.filter(c => used.has(c.id)).map(c => ({ id: c.slug, name: c.name, slug: c.slug }));
 }
 
 export async function fetchBlogTags(): Promise<BlogTag[]> {

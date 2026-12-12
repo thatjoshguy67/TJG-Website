@@ -1,5 +1,5 @@
 'use client';
-import { useState, useEffect, createContext, useContext } from 'react';
+import { useRef, useState, useEffect, createContext, useContext } from 'react';
 import type { BlogPage, BlogSummary } from '../../lib/blog';
 interface BlogSearchContextType {
   activeCategory: string | null; setActiveCategory: (category: string | null) => void;
@@ -21,7 +21,29 @@ export function BlogSearchProvider({ initialPage, children }: { initialPage: Blo
   const [result, setResult] = useState(initialPage);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Associate summaries with this history entry only, so a fresh visit starts clean.
+  const resumed = useRef(false);
   useEffect(() => {
+    const saved = window.history.state?.blogIndex;
+    if (!saved || saved.path !== location.pathname) return;
+    resumed.current = true;
+    setQuery(saved.searchQuery); setCategory(saved.activeCategory);
+    setPage(saved.page); setResult(saved.result);
+    const frame = requestAnimationFrame(() => window.scrollTo({ top:saved.top, behavior:'instant' }));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  useEffect(() => {
+    function remember(event: MouseEvent) {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
+          !(event.target instanceof Element) || !event.target.closest('.blog-posts-slide-wrapper a[href]')) return;
+      const blogIndex = { path:location.pathname, searchQuery, activeCategory, page, result, top:window.scrollY };
+      try { history.replaceState({...history.state, blogIndex}, ''); } catch { /* Page remains navigable when storage is full. */ }
+    }
+    document.addEventListener('click', remember, true);
+    return () => document.removeEventListener('click', remember, true);
+  }, [activeCategory, searchQuery, page, result]);
+  useEffect(() => {
+    if (resumed.current) return;
     if (page === 1 && !searchQuery.trim() && !activeCategory && revision === 0) {
       setResult(initialPage); setError(null); setLoading(false); return;
     }
@@ -43,9 +65,9 @@ export function BlogSearchProvider({ initialPage, children }: { initialPage: Blo
     return () => { clearTimeout(timer); controller.abort(); };
   }, [searchQuery, activeCategory, page, revision, initialPage]);
   return <BlogSearchContext.Provider value={{ activeCategory, searchQuery,
-    setActiveCategory: value => { setCategory(value); setPage(1); },
-    setSearchQuery: value => { setQuery(value.slice(0, 200)); setPage(1); },
+    setActiveCategory: value => { resumed.current = false; setCategory(value); setPage(1); },
+    setSearchQuery: value => { resumed.current = false; setQuery(value.slice(0, 200)); setPage(1); },
     filteredPosts: result.posts, hasMore: result.hasMore, loading, error,
-    loadMore: () => setPage(p => p + 1), retry: () => setRevision(r => r + 1),
+    loadMore: () => { resumed.current = false; setPage(p => p + 1); }, retry: () => setRevision(r => r + 1),
   }}>{children}</BlogSearchContext.Provider>;
 }

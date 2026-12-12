@@ -16,7 +16,7 @@ const image = (name: string, required = false) => defineField({ name, type: 'ima
 });
 
 export const richBlogBlocks = [
-  defineArrayMember({ name: 'accordion', type: 'object', title: 'Expandable sections (SESL)',
+  defineArrayMember({ name: 'accordion', type: 'object', title: 'Expandable sections',
     initialValue: { multipleOpen: false }, fields: [
       defineField({ name: 'title', type: 'string', validation: rule => rule.max(200) }),
       defineField({ name: 'multipleOpen', title: 'Allow several sections open', type: 'boolean', initialValue: false }),
@@ -93,7 +93,7 @@ export const richBlogBlocks = [
 ];
 
 function HintAnnotation(props: BlockAnnotationProps) {
-  return createElement(Hint, { definition: props.value as HintDefinition, editable: true, children: props.renderDefault(props) });
+  return createElement(Hint, { definition: props.value as HintDefinition, editable: true }, props.renderDefault(props));
 }
 export const hintAnnotation = defineField({
   name: 'hint', title: 'Hint', type: 'object',

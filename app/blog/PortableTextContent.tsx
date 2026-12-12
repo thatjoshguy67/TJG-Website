@@ -1,6 +1,6 @@
 import { calloutHtml } from '../../lib/callout';
 import { uniqueHeadingId } from '../../lib/headings';
-import { safeContentHref } from '../../lib/contentUrls';
+import { safeContentHref, opensExternally } from '../../lib/contentUrls';
 import Image from 'next/image';
 import { BLOG_IMAGE_SIZES, LEADING_IMAGE_TEXT_LIMIT } from '../../lib/blogImages';
 import type React from 'react';
@@ -33,10 +33,12 @@ function renderSpan(span: PortableTextSpan, markDefs: PortableTextMarkDef[] | un
       node = <Hint key={`${span._key || index}-${mark}`} definition={{ ...def, _type: 'hint', text: def.text }}>{node}</Hint>;
     } else if (def?._type === 'link' && def.href) {
       node = (
-        <a key={`${span._key || index}-${mark}`} href={safeContentHref(def.href) || undefined} target="_blank" rel="noopener noreferrer">
+        <a key={`${span._key || index}-${mark}`} href={safeContentHref(def.href) || undefined} target={opensExternally(def.href) ? '_blank' : undefined} rel="noopener noreferrer">
           {node}
         </a>
       );
+    } else if (mark === 'strike-through') {
+      node = <s key={mark}>{node}</s>;
     } else if (mark === 'strong') {
       node = <strong key={`${span._key || index}-${mark}`}>{node}</strong>;
     } else if (mark === 'em') {
@@ -87,6 +89,10 @@ function PortableImage({ block, leading }: { block: PortableTextBlock; leading: 
   );
 }
 
+function alignment(block: PortableTextBlock): React.CSSProperties | undefined {
+  return block.alignment === 'center' || block.alignment === 'right' ? {textAlign:block.alignment} : undefined;
+}
+
 function renderBlock(block: PortableTextBlock, index: number, leading: boolean, heading?: { id: string; level: number }) {
   const key = block._key || index;
 
@@ -117,17 +123,17 @@ function renderBlock(block: PortableTextBlock, index: number, leading: boolean, 
   if (!children?.length) return null;
 
   if (block.listItem === 'bullet') {
-    return <li key={key}>{children}</li>;
+    return <li key={key} style={alignment(block)}>{children}</li>;
   }
   if (block.listItem === 'number') {
-    return <li key={key}>{children}</li>;
+    return <li key={key} style={alignment(block)}>{children}</li>;
   }
 
   if (heading) {
     const Tag = `h${heading.level}` as 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
-    return <Tag key={key} id={heading.id} className={`content-heading-${block.style}`}>{children}</Tag>;
+    return <Tag key={key} style={alignment(block)} id={heading.id} className={`content-heading-${block.style}`}>{children}</Tag>;
   }
-  return block.style === 'blockquote' ? <blockquote key={key}>{children}</blockquote> : <p key={key}>{children}</p>;
+  return block.style === 'blockquote' ? <blockquote key={key} style={alignment(block)}>{children}</blockquote> : <p key={key} style={alignment(block)}>{children}</p>;
 }
 
 export default function PortableTextContent({ blocks }: PortableTextContentProps) {
@@ -153,7 +159,7 @@ export default function PortableTextContent({ blocks }: PortableTextContentProps
       while (index < blocks.length && blocks[index].listItem && Math.max(1, Math.min(6, blocks[index].level || 1)) > level) {
         nested.push(list(Math.max(1, Math.min(6, blocks[index].level || 1)), blocks[index].listItem!));
       }
-      children.push(<li key={key}>{renderChildren(block)}{nested}</li>);
+      children.push(<li key={key} style={alignment(block)}>{renderChildren(block)}{nested}</li>);
     }
     const Tag = type === 'number' ? 'ol' : 'ul';
     return <Tag key={`list-${start}`}>{children}</Tag>;

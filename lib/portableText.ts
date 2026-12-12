@@ -20,6 +20,7 @@ export type PortableTextBlock = {
   _key?: string;
   _type: string;
   style?: string;
+  alignment?: 'left' | 'center' | 'right';
   listItem?: 'bullet' | 'number';
   level?: number;
   children?: PortableTextSpan[];

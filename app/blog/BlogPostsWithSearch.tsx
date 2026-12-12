@@ -10,7 +10,7 @@ interface BlogPostsWithSearchProps {
 }
 
 export default function BlogPostsWithSearch({ categoryMap }: BlogPostsWithSearchProps) {
-  const { filteredPosts, loading, error, hasMore, loadMore, retry } = useBlogSearch();
+  const { filteredPosts, loading, error, hasMore, loadMore, retry, searchQuery, activeCategory, setSearchQuery, setActiveCategory } = useBlogSearch();
   const initialImageIds = new Set(
     filteredPosts
       .filter((post) => Boolean(post.featuredImageUrl))
@@ -21,6 +21,10 @@ export default function BlogPostsWithSearch({ categoryMap }: BlogPostsWithSearch
   return (
     <>
       <div className="blog-posts-slide-wrapper" aria-busy={loading}>
+        {(searchQuery || activeCategory) && <div className="blog-filter-summary">
+          <span role="status">{!loading && !error && `${filteredPosts.length}${hasMore ? '+' : ''} article${filteredPosts.length === 1 && !hasMore ? '' : 's'}`}</span>
+          <button type="button" onClick={() => {setSearchQuery(''); setActiveCategory(null);}}>Clear filters</button>
+        </div>}
         {(loading || error) && (
           <p role="status" aria-live="polite">{loading ? 'Loading articles…' : error}</p>
         )}

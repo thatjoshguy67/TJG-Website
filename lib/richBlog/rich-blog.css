@@ -88,20 +88,33 @@ html[data-theme=dark] .rich-blog .rich-blog-frame{color-scheme:dark}
 @media print{.rich-blog{break-inside:avoid}.rich-blog-legend,.rich-blog-frame,.rich-blog-code-header button{display:none!important}.rich-blog-interactive.is-running .rich-blog-interactive-fallback{display:block}.rich-blog-compare{display:grid;grid-template-columns:1fr 1fr;gap:8px;aspect-ratio:auto}.rich-blog-compare-image{position:relative;clip-path:none!important;aspect-ratio:var(--rb-image-ratio)}.rich-blog-compare-divider,.rich-blog-compare-handle{display:none}.rich-blog.rich-blog .rich-blog-code-scroll{max-height:none;overflow:visible}}
 
 /* shadcn chart-bar-interactive: a single chart panel with selectable summaries. */
-.rich-blog .rich-blog-chart-card{gap:0;padding:0;border:1px solid var(--border);border-radius:var(--sesl-radius-xl,24px);box-shadow:none;overflow:hidden}
+.rich-blog .rich-blog-chart-card{container-type:inline-size;gap:0;padding:0;border:1px solid var(--border);border-radius:var(--sesl-radius-xl,24px);box-shadow:none;overflow:hidden}
 .rich-blog .rich-blog-chart-header{display:flex;flex-wrap:wrap;align-items:stretch;padding:0;gap:0;border-bottom:1px solid var(--border)}
 .rich-blog-chart-intro{display:flex;flex:1 1 230px;min-width:0;flex-direction:column;justify-content:center;gap:8px;padding:24px}
 .rich-blog .rich-blog-chart-intro .rich-blog-title{margin:0;font-size:18px;line-height:1.4}
-.rich-blog-chart-metrics{display:grid;flex:1 1 240px;min-width:0;max-width:100%}
+.rich-blog-chart-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));flex:1 1 240px;min-width:0;max-width:100%}
 .rich-blog .rich-blog-chart-metric{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;min-width:0;padding:20px 24px;border:0;border-left:1px solid var(--border);background:transparent;text-align:start;font:inherit;cursor:pointer;transition:background-color 150ms}
 .rich-blog .rich-blog-chart-metric:is([data-active=true],:hover){background:var(--accent)}
 .rich-blog-chart-metric-label{display:flex;align-items:center;gap:6px;max-width:100%;color:var(--muted-foreground);font-size:12px;overflow-wrap:anywhere}
-.rich-blog-chart-metric strong{display:block;max-width:100%;font-size:32px;font-weight:700;line-height:1.1;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.rich-blog-chart-metric strong{display:block;max-width:100%;font-size:32px;font-weight:700;line-height:1.1;letter-spacing:-.03em;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .rich-blog-chart-metric-detail{font-size:11px;color:var(--muted-foreground)}
 .rich-blog .rich-blog-chart-content{padding:20px;container-type:inline-size}
 .rich-blog .rich-blog-chart-content .rich-blog-chart{height:clamp(220px,55cqw,320px)}
 .rich-blog-chart-metric[data-active=false] .rich-blog-swatch{opacity:.4}
-@media(max-width:640px){.rich-blog-chart-intro{flex-basis:100%;padding:20px}.rich-blog-chart-metrics{flex-basis:100%;border-top:1px solid var(--border)}.rich-blog .rich-blog-chart-metric{padding:16px 20px}.rich-blog .rich-blog-chart-metric:first-child{border-left:0}.rich-blog-chart-metric strong{font-size:26px}.rich-blog .rich-blog-chart-content{padding:16px}}
+.rich-blog-chart-metrics[data-series="1"]{grid-template-columns:1fr}
+.rich-blog-chart-metrics[data-series="2"]{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rich-blog-chart-metrics[data-series="3"]{grid-template-columns:repeat(3,minmax(0,1fr));flex-basis:400px}
+.rich-blog-chart-metric strong{font-size:clamp(22px,4cqw,32px)}
+@container (max-width:740px){
+  .rich-blog-chart-intro{flex-basis:100%;padding:20px}
+  .rich-blog-chart-header .rich-blog-chart-metrics{flex-basis:100%;border-top:1px solid var(--border)}
+  .rich-blog .rich-blog-chart-metric{padding:14px clamp(10px,3cqw,20px)}
+  .rich-blog .rich-blog-chart-metric:first-child{border-left:0}
+  .rich-blog .rich-blog-chart-content{padding:16px}
+}
+@container (max-width:340px){
+  .rich-blog-chart-header .rich-blog-chart-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr))}
+}
 @media print{.rich-blog-chart-metrics{display:none}}
 
 .rich-blog-hint-trigger{color:inherit;font:inherit;text-decoration:underline dotted;text-decoration-color:var(--sesl-sys-primary,#387aff);text-underline-offset:4px;text-decoration-thickness:1.5px;cursor:help;border-radius:3px;background:color-mix(in srgb,var(--sesl-sys-primary,#387aff) 8%,transparent)}
@@ -126,3 +139,20 @@ html[data-theme=dark] .rich-blog .rich-blog-frame{color-scheme:dark}
 @media(prefers-reduced-motion:reduce){.rich-blog-compare-handle{transition:none}.rich-blog-compare-handle:is(:hover,:focus-visible){transform:translate(-50%,-50%)}}
 
 .rich-blog .rich-blog-frame[data-outline=true]{outline:1px solid var(--border);outline-offset:-1px;border-radius:28px}
+
+.rb-article-preview { display:flex;flex-direction:column;gap:18px;max-width:920px;margin:auto;min-width:0;font:18px/1.65 'One UI Sans',system-ui,sans-serif;overflow-wrap:anywhere }
+.rb-article-preview > * { margin-block:0; min-width:0 }
+.rb-article-preview > :is(p,h2,h3,h4,h5,h6,blockquote,ol,ul,aside) {width:100%;max-width:70ch;margin-inline:auto;box-sizing:border-box;white-space:pre-wrap}
+.rb-article-preview > :is(h2,h3,h4,h5,h6){margin-top:6px;line-height:1.35}
+.rb-article-preview > figure {margin-inline:0}
+.rb-article-preview > figure > img {display:block;max-width:100%;width:auto;height:auto;max-height:70vh;margin:auto;border-radius:28px}
+.rb-article-preview figcaption {font-size:13px;text-align:center;margin:8px auto 0}
+.rb-article-preview code {font-family:'Google Sans Code',monospace}
+.rb-article-preview > aside,.rb-preview-button {padding:12px 18px;background:color-mix(in srgb,currentColor 7%,transparent);border-radius:20px}
+.rb-preview-button {align-self:center}
+.rb-studio-action {cursor:pointer;padding:8px 16px;border:0;border-radius:18px;color:inherit;font:500 14px 'One UI Sans',system-ui;background:color-mix(in srgb,currentColor 12%,transparent)}
+[data-slot=table-container][data-more-left] {--rb-left:transparent}
+[data-slot=table-container][data-more-right] {--rb-right:transparent}
+[data-slot=table-container]:is([data-more-left],[data-more-right]) {
+  mask-image:linear-gradient(90deg,var(--rb-left,black),black 24px,black calc(100% - 24px),var(--rb-right,black));
+}

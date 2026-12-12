@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { ArrowRight, Link, Selected } from '@thatjoshguy/oneui-icons';
 import { copyHeadingLink } from '../../lib/articleActions';
 import { headingSlug } from '../../lib/headings';
-import { postHeadingOffset, scrollToPostHeading } from '../../lib/postNavigation';
+import { isArticleHeading, postHeadingOffset, scrollToPostHeading } from '../../lib/postNavigation';
 
 const DESKTOP = '(min-width: 700px)';
 const HEADINGS = '.body-text :is(h1,h2,h3,h4,h5,h6)[class*="content-heading-"]';
@@ -32,8 +32,7 @@ function outlineTree(headings: Heading[]) {
 /** The page's authored headings only; rich-block labels never become sections. */
 function collectHeadings(root: HTMLElement): Heading[] {
   const used = new Set<string>();
-  const elements = [...root.querySelectorAll<HTMLElement>(HEADINGS)].filter(element =>
-    !element.closest('[data-rich-block], .rich-blog-accordion, [hidden]') && element.getClientRects().length > 0 && element.textContent?.trim());
+  const elements = [...root.querySelectorAll<HTMLElement>(HEADINGS)].filter(isArticleHeading);
   const base = Math.min(...elements.map(element => Number(element.tagName[1])));
   return elements.map(element => {
     const title = element.textContent!.trim(), original = element.id || headingSlug(title);
@@ -151,7 +150,7 @@ export default function PostOutline() {
     </li>;
   }
 
-  return <><span hidden ref={anchor} />{headings.map(heading => createPortal(<button type="button" data-heading-link className="post-heading-link" aria-label={`Copy link to ${heading.title}`} title={copied === heading.id ? 'Link copied' : 'Copy link to heading'} onClick={() => void copy(heading)}>
+  return <><span hidden ref={anchor} data-has-outline={desktop && headings.length >= 2 || undefined} />{headings.map(heading => createPortal(<button type="button" data-heading-link className="post-heading-link" aria-label={`Copy link to ${heading.title}`} title={copied === heading.id ? 'Link copied' : 'Copy link to heading'} onClick={() => void copy(heading)}>
     {copied === heading.id ? <Selected size={18} color="currentColor" aria-hidden="true" /> : <Link size={18} color="currentColor" aria-hidden="true" />}
   </button>, heading.element, heading.id))}{headings.length ? createPortal(<span role="status" className="post-heading-link-status">{notice}</span>, document.body) : null}{desktop && headings.length >= 2 ? createPortal(
     <div ref={shell} className="post-outline" data-open={open || undefined}

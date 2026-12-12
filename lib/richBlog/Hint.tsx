@@ -3,7 +3,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from './shadcn/hover-card';
 import { hintError, type HintDefinition } from './hintData';
 
-export function Hint({ definition, children, editable = false }: { definition: HintDefinition; children: ReactNode; editable?: boolean }) {
+export function Hint({ definition, children, editable = false }: { definition: HintDefinition; children?: ReactNode; editable?: boolean }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const trigger = useRef<HTMLSpanElement>(null), content = useRef<HTMLDivElement>(null);

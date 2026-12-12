@@ -1,45 +1,53 @@
 import { defineType, defineField } from 'sanity';
-import { hintAnnotation, richBlogBlocks } from '../../lib/richBlog/schema';
+import { hasArticleBody, slugPattern, usesHtml, type Article } from '../../lib/richBlog/article';
+import { BodyInput, PostInput } from '../../lib/richBlog/StudioPreview';
+import { postBodyMembers } from './postBody';
 
 export default defineType({
   name: 'post',
   title: 'Blog Post',
   type: 'document',
+  components: { input: PostInput },
+  groups: [
+    { name: 'write', title: 'Write', default: true },
+    { name: 'publish', title: 'Publish' },
+    { name: 'discoverability', title: 'Discoverability' },
+  ],
   fields: [
     defineField({
-      name: 'title',
+      name: 'title', group: 'write',
       title: 'Title',
       type: 'string',
       validation: (rule) => rule.required(),
     }),
     defineField({
-      name: 'slug',
+      name: 'slug', group: 'publish',
       title: 'Slug',
       type: 'slug',
       options: { source: 'title', maxLength: 96 },
-      validation: (rule) => rule.required(),
+      validation: rule => rule.required().custom(value => value?.current && value.current.length <= 96 && slugPattern.test(value.current) ? true : 'Use letters, numbers and single hyphens, up to 96 characters.'),
     }),
     defineField({
-      name: 'publishedAt',
-      title: 'Published At',
+      name: 'publishedAt', group: 'publish',
+      title: 'Article date', description: 'For display and sorting. A future date does not schedule publication.', initialValue: () => new Date().toISOString(),
       type: 'datetime',
       validation: (rule) => rule.required(),
     }),
     defineField({
-      name: 'hideFromBlogLists',
+      name: 'hideFromBlogLists', group: 'publish',
       title: 'Hide from blog lists',
       type: 'boolean',
       description: 'Keep the direct post URL available, but exclude this post from the blog index, search, and recent-post lists.',
       initialValue: false,
     }),
     defineField({
-      name: 'excerpt',
+      name: 'excerpt', group: 'discoverability',
       title: 'Excerpt',
       type: 'text',
       rows: 3,
     }),
     defineField({
-      name: 'featuredImage',
+      name: 'featuredImage', group: 'write',
       title: 'Featured Image',
       type: 'image',
       options: { hotspot: true },
@@ -48,12 +56,12 @@ export default defineType({
           name: 'alt',
           title: 'Alt Text',
           type: 'string',
-          validation: (rule) => rule.required(),
+          validation: rule => rule.required().warning('Describe the featured image.'),
         }),
       ],
     }),
     defineField({
-      name: 'seo',
+      name: 'seo', group: 'discoverability',
       title: 'SEO',
       type: 'object',
       fields: [
@@ -74,20 +82,20 @@ export default defineType({
       ],
     }),
     defineField({
-      name: 'categories',
+      name: 'categories', group: 'publish',
       title: 'Categories',
       type: 'array',
       of: [{ type: 'reference', to: [{ type: 'category' }] }],
     }),
     defineField({
-      name: 'tags',
-      title: 'Tags',
+      name: 'tags', group: 'publish',
+      title: 'Tags', description: 'Use the College tag for the College edition. All other posts appear on Main.',
       type: 'array',
       of: [{ type: 'reference', to: [{ type: 'tag' }] }],
     }),
     defineField({
       name: 'contentSource',
-      title: 'Content Source',
+      title: 'Content source', readOnly: true, hidden: true,
       type: 'string',
       options: {
         list: [
@@ -98,107 +106,23 @@ export default defineType({
       initialValue: 'portableText',
     }),
     defineField({
-      name: 'body',
+      name: 'body', group: 'write',
       title: 'Body (Portable Text)',
       type: 'array',
-      of: [
-        ...richBlogBlocks,
-        defineField({
-          name: 'callout', title: 'Callout', type: 'object',
-          initialValue: { tone: 'info', title: '' },
-          fields: [
-            defineField({ name: 'tone', title: 'Tone', type: 'string', initialValue: 'info',
-              options: { list: [{ title: 'Information', value: 'info' }, { title: 'Tip', value: 'tip' }, { title: 'Warning', value: 'warning' }] },
-              validation: (rule) => rule.required().custom((value) => ['info', 'tip', 'warning'].includes(value || '') ? true : 'Choose a callout tone.') }),
-            defineField({ name: 'title', title: 'Title', type: 'string' }),
-            defineField({ name: 'text', title: 'Body', type: 'text', rows: 4,
-              validation: (rule) => rule.required().custom((value) => typeof value === 'string' && value.trim().length > 0 ? true : 'Enter a callout message.') }),
-            defineField({ name: 'icon', title: 'Icon (optional)', type: 'object', fields: [
-              defineField({ name: 'name', title: 'Icon name', type: 'string', validation: (rule) => rule.max(100) }),
-              defineField({ name: 'svg', title: 'SVG', type: 'text', rows: 5,
-                description: 'Paste an SVG icon. Only inert shapes are displayed on the website.',
-                validation: (rule) => rule.max(50000) }),
-            ] }),
-          ],
-          preview: { select: { title: 'title', text: 'text', tone: 'tone' },
-            prepare: ({ title, text, tone }) => ({ title: title || 'Callout', subtitle: `${tone || 'info'} — ${text || 'No message'}` }) },
-        }),
-        { type: 'block', marks: { annotations: [{ name: 'link', title: 'Link', type: 'object', fields: [{ name: 'href', title: 'URL', type: 'url' }] }, hintAnnotation] } },
-        {
-          type: 'image',
-          options: { hotspot: true },
-          fields: [
-            defineField({ name: 'alt', title: 'Alt Text', type: 'string' }),
-            defineField({ name: 'caption', title: 'Caption', type: 'string' }),
-          ],
-        },
-        defineField({
-          name: 'blogButton',
-          title: 'Blog Button',
-          type: 'object',
-          fields: [
-            defineField({ name: 'label', title: 'Label', type: 'string', validation: (rule) => rule.required() }),
-            defineField({ name: 'href', title: 'URL', type: 'url', validation: (rule) => rule.required() }),
-            defineField({ name: 'iconName', title: 'Icon Name', type: 'string' }),
-          ],
-          preview: {
-            select: { title: 'label', subtitle: 'href' },
-          },
-        }),
-        defineField({
-          name: 'embed',
-          title: 'Reusable Embed',
-          type: 'object',
-          fields: [
-            defineField({
-              name: 'embedKey',
-              title: 'Embed Key',
-              type: 'string',
-              options: {
-                list: [
-                  'story-mindmap',
-                  'gdd-results',
-                  'story-results',
-                  'google-doc-name',
-                  'figma-ux-workflow',
-                  'maps-embed',
-                  'figma-prototype',
-                  'figma-fmp-design',
-                  'fmp-pitch-embed',
-                  'fmp-mindmap',
-                ],
-              },
-              validation: (rule) => rule.required(),
-            }),
-          ],
-          preview: {
-            select: { title: 'embedKey' },
-          },
-        }),
-        defineField({
-          name: 'legacyHtml',
-          title: 'Legacy HTML Snippet',
-          type: 'object',
-          fields: [
-            defineField({ name: 'html', title: 'HTML', type: 'text', rows: 6, validation: (rule) => rule.required() }),
-          ],
-          preview: {
-            prepare() {
-              return { title: 'Legacy HTML snippet' };
-            },
-          },
-        }),
-      ],
-      hidden: ({ parent }) => parent?.contentSource === 'legacyHtml',
+      of: postBodyMembers,
+      components: { input: BodyInput },
+      validation: rule => rule.custom((_,ctx) => usesHtml(ctx.document as Article) || hasArticleBody(ctx.document as Article) || 'Add content before publishing.'),
+      hidden: ({ parent }) => usesHtml(parent || {}),
     }),
     defineField({
-      name: 'legacyHtml',
-      title: 'Legacy HTML Content',
+      name: 'legacyHtml', group: 'write',
+      title: 'Legacy HTML',
+      validation: rule => rule.custom((_,ctx) => !usesHtml(ctx.document as Article) || hasArticleBody(ctx.document as Article) || 'Add HTML before publishing.'),
       type: 'text',
-      hidden: ({ parent }) => parent?.contentSource !== 'legacyHtml',
+      hidden: ({ parent }) => !usesHtml(parent || {}),
     }),
     defineField({
-      name: 'wordCount',
+      name: 'wordCount', readOnly: true, hidden: true,
       title: 'Word Count',
       type: 'number',
     }),

@@ -1,3 +1,8 @@
+export function isArticleHeading(element: HTMLElement) {
+  return !element.closest('[data-rich-block], .rich-blog-accordion, [hidden], .ui-subheader')
+    && element.getClientRects().length > 0 && Boolean(element.textContent?.trim());
+}
+
 /** Include the fading edge of the toolbar blur when positioning a heading. */
 export function postHeadingOffset() {
   let bottom = 80;

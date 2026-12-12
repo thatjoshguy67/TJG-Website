@@ -1,3 +1,4 @@
+import { opensExternally } from '../../lib/contentUrls';
 import {
   Add,
   Apps,
@@ -46,7 +47,7 @@ export default function BlogButton({ label, href, iconName }: BlogButtonProps) {
 
   return (
     <div className="blog-button-wrapper">
-      <LinkButton href={resolvedHref} target="_blank" rel="noopener noreferrer">
+      <LinkButton href={resolvedHref} target={opensExternally(resolvedHref) ? '_blank' : undefined} rel="noopener noreferrer">
         {IconComponent && <IconComponent size={20} color="currentColor" />}
         <span>{label}</span>
       </LinkButton>

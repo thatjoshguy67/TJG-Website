@@ -3,7 +3,7 @@
 import SearchShortcutChip from '../components/SearchShortcutChip';
 
 import { rankPostSections, searchWords } from '../../lib/postSearch';
-import { postHeadingOffset, scrollToPostHeading } from '../../lib/postNavigation';
+import { isArticleHeading, postHeadingOffset, scrollToPostHeading } from '../../lib/postNavigation';
 import { isKeyboardInput } from '../../lib/keyboard';
 import { useReadingPreferences } from './useReadingPreferences';
 import { useSesl } from '../components/ThemeProvider';
@@ -21,18 +21,28 @@ const FAB_HANDOFF_MS = 450;
 function postHeadings() {
   const visible = Array.from(document.querySelectorAll<HTMLElement>(
     '.body-text :is(h1,h2,h3,h4,h5,h6)'
-  )).filter(el => el.getClientRects().length > 0 && el.textContent?.trim());
+  )).filter(isArticleHeading);
   const sections = visible.filter(el => el.matches('.content-heading-h1,h1'));
   return sections.length ? sections : visible.filter(el => el.tagName === 'H2');
+}
+
+function revealAnswer(target: Element | null) {
+  const panel = target?.closest('.rich-blog-accordion-panel[hidden]');
+  if (panel) document.getElementById(panel.getAttribute('aria-labelledby') || '')?.click();
+}
+
+function searchable(element: HTMLElement | null) {
+  if (!element || element.closest('script,style,textarea,input,button:not([data-accordion-trigger]),[aria-hidden=true],svg,[hidden]:not(.rich-blog-accordion-panel)')) return false;
+  return Boolean(element.closest('.rich-blog-accordion-panel[hidden]') || element.getClientRects().length);
 }
 
 export default function PostSearchBar({ enabledByDefault = true }: { enabledByDefault?: boolean }) {
   const sesl = useSesl();
   const { hasSavedPreferences } = useReadingPreferences();
   const [searchQuery, setSearchQuery] = useState('');
-  const [matchCount, setMatchCount] = useState(0);
+  const [matches, setMatches] = useState<Range[]>([]);
+  const matchCount = matches.length;
   const [matchIndex, setMatchIndex] = useState(0);
-  const rangesRef = useRef<Range[]>([]);
   const [results, setResults] = useState<{ title: string; excerpt: string; target: HTMLElement }[]>([]);
   const [activeResult, setActiveResult] = useState(0);
   const [resultsQuery, setResultsQuery] = useState('');
@@ -48,7 +58,8 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
     const result = results[index];
     if (!result) return;
     inputRef.current?.blur();
-    scrollToHeading(result.target);
+    revealAnswer(result.target);
+    requestAnimationFrame(() => scrollToHeading(result.target));
   }
   const inputRef = useRef<HTMLInputElement>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -155,17 +166,23 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
 
   // CSS ranges leave React-owned text nodes intact, including during rerenders.
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const rebuild = () => {
       CSS.highlights?.delete('post-search');
       const query = searchQuery.trim().toLocaleLowerCase();
-      if (!query) { rangesRef.current = []; setMatchCount(0); setMatchIndex(0); setResults([]); setResultsQuery(searchQuery); return; }
+      if (!query) { setMatches([]); setMatchIndex(0); setResults([]); setResultsQuery(searchQuery); return; }
       const sections: { title: string; text: string; target: HTMLElement }[] = [];
       document.querySelectorAll<HTMLElement>('.body-text').forEach(root => {
         if (root.parentElement?.closest('.body-text') || !root.getClientRects().length) return;
         let section = { title: 'Introduction', text: '', target: root };
-        root.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6,p,li,figcaption,td').forEach(element => {
-          if (!element.getClientRects().length || element.closest('button,script,style')) return;
+        root.querySelectorAll<HTMLElement>('h1,h2,h3,h4,h5,h6,p,li,figcaption,td,th,.rich-blog-accordion-panel').forEach(element => {
+          if (!searchable(element)) return;
+          if (element.matches('.rich-blog-accordion-panel')) {
+            const trigger = document.getElementById(element.getAttribute('aria-labelledby') || '');
+            sections.push({title:trigger?.textContent?.trim() || section.title, text:element.textContent || '', target:element});
+            return;
+          }
           if (/^H[1-6]$/.test(element.tagName)) {
+            if (!isArticleHeading(element)) return;
             if (section.text.trim()) sections.push(section);
             section = { title: element.textContent?.trim() || 'Section', text: '', target: element };
           } else if (!element.parentElement?.closest('p,li,td')) {
@@ -186,9 +203,9 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
       setResultsQuery(searchQuery);
       const ranges: Range[] = [];
       document.querySelectorAll('.body-text').forEach(root => {
-        if (root.parentElement?.closest('.body-text')) return;
+        if (root.parentElement?.closest('.body-text') || !root.getClientRects().length) return;
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-          acceptNode: node => node.parentElement?.closest('script,style,input,textarea,button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+          acceptNode: node => searchable(node.parentElement) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
         });
         let node: Node | null;
         while ((node = walker.nextNode()) && ranges.length < 10000) {
@@ -199,28 +216,43 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
         }
       });
       if (typeof Highlight !== 'undefined' && CSS.highlights) CSS.highlights.set('post-search', new Highlight(...ranges));
-      rangesRef.current = ranges;
-      setMatchCount(ranges.length);
+      setMatches(ranges);
       setMatchIndex(0);
-    }, 200);
-    return () => { clearTimeout(timer); CSS.highlights?.delete('post-search'); };
+    };
+    let timer = setTimeout(rebuild, 200);
+    const observer = new MutationObserver(records => {
+      if (!records.some(record => {
+        const el = record.target instanceof Element ? record.target : record.target.parentElement;
+        return !el?.closest('.recharts-wrapper,[data-heading-link]');
+      })) return;
+      clearTimeout(timer);
+      timer = setTimeout(rebuild, 100);
+    });
+    if (searchQuery.trim()) document.querySelectorAll('.post-reading-content, .body-text').forEach(root =>
+      observer.observe(root, {childList:true,characterData:true,subtree:true}));
+    return () => { observer.disconnect(); clearTimeout(timer); CSS.highlights?.delete('post-search'); };
   }, [searchQuery]);
 
   // SESL find: one active occurrence in solid blue; previous/next wrap around.
   useEffect(() => {
-    const range = rangesRef.current[matchIndex];
+    const range = matches[matchIndex];
     if (!sesl || !matchCount || !range || typeof Highlight === 'undefined' || !CSS.highlights) return;
     CSS.highlights.set('post-search-active', new Highlight(range));
     return () => { CSS.highlights?.delete('post-search-active'); };
-  }, [sesl, matchCount, matchIndex]);
+  }, [sesl, matches, matchCount, matchIndex]);
   const stepMatch = (direction: 1 | -1) => {
-    const count = rangesRef.current.length;
-    if (count < 2) return;
+    const count = matches.length;
+    if (!count) return;
     const next = (matchIndex + direction + count) % count;
     setMatchIndex(next);
-    const rect = rangesRef.current[next].getBoundingClientRect();
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: window.scrollY + rect.top - window.innerHeight / 3, behavior: reduce ? 'auto' : 'smooth' });
+    const range = matches[next];
+    revealAnswer(range.startContainer.parentElement);
+    requestAnimationFrame(() => {
+      if (!range.startContainer.isConnected) return;
+      const rect = range.getBoundingClientRect();
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: window.scrollY + rect.top - window.innerHeight / 3, behavior: reduce ? 'auto' : 'smooth' });
+    });
   };
 
 
@@ -353,7 +385,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
                   <span className="post-search-find-count" role="status">{matchIndex + 1} of {matchCount}</span>
                   <span className="post-search-find-divider" aria-hidden="true" />
                   {([-1, 1] as const).map(direction => (
-                    <button key={direction} type="button" className="post-search-find-step" disabled={matchCount < 2}
+                    <button key={direction} type="button" className="post-search-find-step"
                       aria-label={direction < 0 ? 'Previous match' : 'Next match'}
                       onMouseDown={event => event.preventDefault()} onClick={() => stepMatch(direction)}>
                       <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style={{ rotate: direction < 0 ? '0deg' : '180deg' }}>

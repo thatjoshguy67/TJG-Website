@@ -42,3 +42,8 @@ export function canonicalContentHref(value: string): string {
   } catch { /* Relative references retain their existing metadata behavior. */ }
   return href;
 }
+
+export function opensExternally(value: string): boolean {
+  const href = safeContentHref(value);
+  return /^https?:/i.test(href) && !/^(?:https?:\/\/)(?:(?:www|college|beta|college\.beta)\.)?(?:tjg\.gg|thatjoshguy\.me)(?:[/?#]|$)/i.test(href);
+}

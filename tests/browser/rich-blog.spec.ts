@@ -98,7 +98,8 @@ test('admin saves retain unfamiliar objects, crops, annotations and rich blocks'
 test('admin authors charts, imports data and renders the saved result', async ({ page }) => {
   test.skip(!hasAdmin, 'Requires the sibling TJG-Admin checkout and dependencies.');
   await fixture(page, 'admin'); await expect(page.locator('.tiptap')).toBeVisible();
-  await page.getByRole('button', { name: 'Chart', exact: true }).click();
+  await page.getByRole('button', { name: 'Insert', exact: true }).click();
+  await page.getByRole('option', { name: 'Chart', exact: true }).click();
   const dialog = page.getByRole('dialog'); await dialog.getByLabel('Title', { exact: true }).fill('New benchmark');
   await dialog.getByLabel('Import CSV').setInputFiles({ name: 'benchmark.csv', mimeType: 'text/csv', buffer: Buffer.from('Version,Time\n1,20\n2,12') });
   await expect(dialog.getByLabel('Row 2, column 2')).toHaveValue('20'); await dialog.getByLabel('Row 2, column 2').fill('18');
@@ -113,7 +114,8 @@ test('admin authors comparisons and HTML demos, then edits and saves them again'
   test.skip(!hasAdmin, 'Requires the sibling TJG-Admin checkout and dependencies.');
   await fixture(page, 'admin'); await expect(page.locator('.tiptap')).toBeVisible();
   await page.route('**/api/content/images', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ assetRef: 'image-uploaded-1200x800-png' }) }));
-  await page.getByRole('button', { name: 'Compare images', exact: true }).click();
+  await page.getByRole('button', { name: 'Insert', exact: true }).click();
+  await page.getByRole('option', { name: 'Image comparison', exact: true }).click();
   let dialog = page.getByRole('dialog'); await dialog.getByLabel('Title', { exact: true }).fill('New comparison');
   const before = dialog.getByRole('group', { name: 'Before image', exact: true });
   const after = dialog.getByRole('group', { name: 'After image', exact: true });
@@ -123,7 +125,8 @@ test('admin authors comparisons and HTML demos, then edits and saves them again'
   await after.getByLabel('Existing Sanity asset reference').fill('image-after-1200x800-png'); await after.getByLabel('Alternative text').fill('Updated interface');
   await dialog.getByLabel('Direction').selectOption('vertical'); await dialog.getByLabel('Initial position (%)').fill('35');
   await dialog.getByRole('button', { name: 'Save block' }).click();
-  await page.getByRole('button', { name: 'Interactive HTML', exact: true }).click();
+  await page.getByRole('button', { name: 'Insert', exact: true }).click();
+  await page.getByRole('option', { name: 'Interactive HTML', exact: true }).click();
   dialog = page.getByRole('dialog'); await dialog.getByLabel('Title', { exact: true }).fill('New simulation'); await dialog.getByLabel('Text explanation / fallback').fill('Explore the value with the slider.');
   await dialog.getByRole('tab', { name: 'Preview', exact: true }).click();
   await expect(dialog.frameLocator('iframe').getByRole('slider')).toBeVisible();
@@ -198,7 +201,8 @@ test('code blocks highlight safely, copy raw code, follow the theme and scroll l
 test('admin authors code blocks with keyboard tabs and preserves them on save', async ({ page }) => {
   test.skip(!hasAdmin, 'Requires the sibling TJG-Admin checkout and dependencies.');
   await fixture(page, 'admin'); await expect(page.locator('.tiptap')).toBeVisible();
-  await page.getByRole('button', { name: 'Code block', exact: true }).click();
+  await page.getByRole('button', { name: 'Insert', exact: true }).click();
+  await page.getByRole('option', { name: 'Code block', exact: true }).click();
   const dialog = page.getByRole('dialog'); await dialog.getByLabel('Filename').fill('Main.kt'); await dialog.getByLabel('Language', { exact: true }).selectOption('kotlin');
   await dialog.getByLabel('Code', { exact: true }).fill('fun main() {\n  println("<script> is text")\n}');
   await dialog.getByLabel('Highlight lines (for example 1,3-5)').fill('2');
@@ -260,19 +264,26 @@ test('native and preserved article tables use shadcn and retain headings and lin
   await expect(native).toHaveAttribute('aria-describedby', await nativeCaption.getAttribute('id') as string);
   const caption = page.getByText('Example legacy caption', { exact: true });
   await expect(caption).toHaveCSS('text-align', 'center'); expect(await caption.evaluate(element => element.getBoundingClientRect().width <= element.parentElement!.getBoundingClientRect().width - 20)).toBe(true);
-  const scroll = native.locator('..'); await expect(scroll).toHaveCSS('border-radius', '28px'); await expect(legacy.locator('..')).toHaveCSS('border-radius', '28px'); await scroll.focus(); await expect(scroll).toBeFocused();
+  const scroll = native.locator('..');
+  await expect(scroll).toHaveAttribute('data-more-right','');
+  await scroll.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+  await expect(scroll).toHaveAttribute('data-more-left','');
+  await expect(scroll).not.toHaveAttribute('data-more-right','');
+  await expect(scroll).toHaveCSS('border-radius', '28px'); await expect(legacy.locator('..')).toHaveCSS('border-radius', '28px'); await scroll.focus(); await expect(scroll).toBeFocused();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('admin authors tables and expandable sections and preserves them on save', async ({ page }) => {
   test.skip(!hasAdmin, 'Requires the sibling TJG-Admin checkout and dependencies.');
   await fixture(page, 'admin'); await expect(page.locator('.tiptap')).toBeVisible();
-  await page.getByRole('button', { name: 'Table', exact: true }).click();
+  await page.getByRole('button', { name: 'Insert', exact: true }).click();
+  await page.getByRole('option', { name: 'Table', exact: true }).click();
   let dialog = page.getByRole('dialog'); await dialog.getByLabel('Title', { exact: true }).fill('New compatibility table');
   await dialog.getByLabel('Data (CSV)', { exact: true }).fill('Feature,Support\nTables,Yes\nSections,Yes');
   await dialog.getByLabel('Row 2, column 2').fill('Available'); await expect(dialog.getByRole('table', { name: 'Editable data cells' })).toHaveAttribute('data-slot', 'table');
   await dialog.getByRole('button', { name: 'Save block' }).click();
-  await page.getByRole('button', { name: 'Expandable sections', exact: true }).click();
+  await page.getByRole('button', { name: 'Insert', exact: true }).click();
+  await page.getByRole('option', { name: 'Expandable sections', exact: true }).click();
   dialog = page.getByRole('dialog'); await dialog.getByLabel('Title', { exact: true }).fill('New FAQ');
   await dialog.getByLabel('Heading', { exact: true }).fill('How do I edit this?'); await dialog.getByLabel('Content', { exact: true }).fill('Use the block editor.');
   await dialog.getByRole('button', { name: 'Add section' }).click();
@@ -343,4 +354,63 @@ test('HTML inherits the site font, keeps author overrides and outlines only simi
   const pageColour = await page.locator('html').evaluate(element => getComputedStyle(element).backgroundColor);
   await frame.locator('body').evaluate((element, colour) => { element.style.backgroundColor = colour; }, pageColour);
   await expect(iframe).toHaveAttribute('data-outline', 'true');
+});
+
+test('chart totals respond to the card width and keep one series visible', async ({page}) => {
+  await page.setViewportSize({width:1440,height:900});
+  await fixture(page,'stacked');
+  await expect(page.locator('.rich-blog-chart-metric strong')).toHaveCount(3);
+  for (const width of [756,612,499,390,320]) {
+    await page.locator('main').evaluate((el,w) => {el.style.width=w+'px';},width);
+    expect(await page.locator('.rich-blog-chart-metric strong').evaluateAll(nodes =>
+      nodes.length === 3 && nodes.every(el => el.scrollWidth <= el.clientWidth && el.clientHeight <= parseFloat(getComputedStyle(el).lineHeight) + 1))).toBe(true);
+  }
+  await expect(page.getByRole('button',{name:'Fetch'})).toHaveAccessibleDescription('31.7 Mean · ms');
+  await page.getByRole('button',{name:'Fetch'}).click();
+  await page.getByRole('button',{name:'Process'}).click();
+  await expect(page.getByRole('button',{name:'Render'})).toBeDisabled();
+  await expect(page.locator('.recharts-bar')).toHaveCount(1);
+});
+
+test('article search reveals collapsed answers and updates equal-count highlights', async ({page}) => {
+  await page.setViewportSize({width:1440,height:900});
+  await fixture(page,'search-article');
+  const input = page.locator('.post-search-input');
+  for (const word of ['workload','explanation']) {
+    await input.fill(word);
+    await expect.poll(() => page.evaluate(() => String([...CSS.highlights.get('post-search-active') || []][0]))).toBe(word);
+    await expect(page.locator('.post-search-find-count')).toHaveText('1 of 1');
+    await page.getByRole('button',{name:'Next match'}).click();
+    await expect(page.locator('.rich-blog-accordion-panel:visible')).toContainText(word);
+  }
+});
+
+test('returning from an article restores filters, loaded pages and scroll', async ({page}) => {
+  await fixture(page,'list');
+  await page.route('https://rich-blog.test/api/blog/posts*',route => {
+    const params = new URL(route.request().url()).searchParams;
+    return route.fulfill({json:{posts:[{slug:params.get('q')+'-'+params.get('page')}],hasMore:true}});
+  });
+  await page.getByRole('textbox').fill('cards');
+  await page.getByText('Design',{exact:true}).click();
+  await expect(page.locator('output')).toHaveText('design cards-1');
+  await page.getByText('Load more').click();
+  await expect(page.locator('output')).toHaveText('design cards-1,cards-2');
+  await page.getByText('Read',{exact:true}).click();
+  await page.goBack();
+  await page.addScriptTag({content:script});
+  await expect(page.getByRole('textbox')).toHaveValue('cards');
+  await expect(page.locator('output')).toHaveText('design cards-1,cards-2');
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
+});
+
+test('shared draft preview keeps media within the canvas and isolates legacy markup', async ({page}) => {
+  await fixture(page,'preview','dark');
+  for (const width of [390,612,1440]) {
+    await page.setViewportSize({width,height:900});
+    await expect(page.locator('.rich-blog-chart-metric')).toHaveCount(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await expect(page.locator('p:has(s)')).toHaveCSS('text-align','center');
+    await expect(page.frameLocator('iframe[title="HTML preview"]').locator('p')).toHaveText('Backup');
+  }
 });

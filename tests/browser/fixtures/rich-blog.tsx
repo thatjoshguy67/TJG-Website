@@ -1,15 +1,30 @@
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ArticlePreview } from '../../../lib/richBlog/ArticlePreview';
+import { BlogSearchProvider, useBlogSearch } from '../../../app/blog/BlogSearchWrapper';
 import { Hint } from '../../../lib/richBlog/Hint';
 import { RichBlogBlock } from '../../../lib/richBlog/RichBlogBlock';
 import { isRichBlogBlock, type RichBlogBlock as Block } from '../../../lib/richBlog/types';
 import { BodyEditor } from 'tjg-admin-body-editor';
+import PostSearchBar from '../../../app/blog/PostSearchBar';
 import BlogContent from '../../../app/blog/BlogContent';
 import { normalizeBlogTables } from '../../../lib/normalizeBlogTables';
 import SiteRichBlogBlock from '../../../app/blog/SiteRichBlogBlock';
 import { CategoryHeader } from '../../../app/components/ui/Rows';
 import { ThemeProvider } from '../../../app/components/ThemeProvider';
 import '../../../lib/richBlog/rich-blog.css';
+
+function ListProbe() {
+  const state = useBlogSearch();
+  return <div className="blog-posts-slide-wrapper">
+    <input aria-label="Filter" value={state.searchQuery} onChange={event => state.setSearchQuery(event.target.value)}/>
+    <button onClick={() => state.setActiveCategory('design')}>Design</button>
+    <button disabled={state.loading} onClick={state.loadMore}>Load more</button>
+    <output>{state.activeCategory} {state.filteredPosts.map(post => post.slug).join(',')}</output>
+    <div style={{height:1600}}/>
+    <a href="/article">Read</a>
+  </div>;
+}
 
 const image = (name: string) => ({ _type: 'image' as const, asset: { _type: 'reference' as const, _ref: `image-${name}-1200x800-png` }, alt: `${name} screenshot` });
 export const samples: Block[] = [
@@ -28,8 +43,19 @@ const originals = [
 ];
 function Fixture() {
   const [saved, setSaved] = useState('');
+  if (location.pathname === '/list') return <BlogSearchProvider initialPage={{posts:[],hasMore:true}}>
+    <h1>List</h1><ListProbe/>
+  </BlogSearchProvider>;
+  if (location.pathname === '/preview') return <ArticlePreview post={{title:'Draft', body:[...samples,
+    {_type:'block',alignment:'center',children:[{text:'Centred',marks:['strike-through']}]},
+    {_type:'legacyHtml',html:'<p>Backup</p><script>document.body.innerHTML="ran"</script>'}
+  ]}} images={{projectId:'test123',dataset:'production'}}/>;
   const isAdmin = location.pathname === '/admin';
   if (location.pathname === '/article-spacing') return <ThemeProvider seslRedesign><main style={{ maxWidth: 800, margin: '20px auto', padding: 16 }}><h1>Article spacing</h1><article className="body-text portable-text"><p>A paragraph introducing the table.</p><SiteRichBlogBlock block={samples.find(block => block._type === 'dataTable')!} images={{ projectId: 'test123', dataset: 'production' }} /><h3 className="content-heading-h2">Expandable sections</h3><p>A paragraph introducing the accordion.</p><SiteRichBlogBlock block={samples.find(block => block._type === 'accordion')!} images={{ projectId: 'test123', dataset: 'production' }} /></article></main></ThemeProvider>;
+  if (location.pathname === '/search-article') return <ThemeProvider seslRedesign><main><h1>Search</h1><PostSearchBar/><article className="body-text">
+    <div hidden>workload</div><SiteRichBlogBlock block={samples.find(block => block._type === 'accordion')!} images={{ projectId: 'test123', dataset: 'production' }} />
+  </article></main></ThemeProvider>;
+  if (location.pathname === '/stacked') return <main style={{width:612}}><h1>Chart</h1><RichBlogBlock block={{_type:'chart',title:'Work across three stages',chartType:'stackedBar',summary:'mean',unit:'ms',data:'Run,Fetch,Process,Render\nA,32,21,16\nB,28,19,17\nC,35,16,15'}} images={{projectId:'test123',dataset:'production'}}/></main>;
   if (location.pathname === '/bar-chart') return <main className="body-text" style={{ maxWidth: 1000, margin: '0 auto', padding: 16 }}><h1>Interactive chart</h1><RichBlogBlock block={{ _type: 'chart', title: 'Visitors', caption: 'Synthetic daily visitors in April', chartType: 'bar', data: 'Day,Desktop,Mobile\n' + Array.from({ length: 30 }, (_, index) => `2026-04-${String(index + 1).padStart(2, '0')},${100 + index * 5},${80 + index * 7}`).join('\n') }} images={{ projectId: 'test123', dataset: 'production' }} /></main>;
   if (location.pathname === '/accordion-site') return <ThemeProvider seslRedesign><main style={{ maxWidth: 800, margin: '20px auto', padding: 16 }}><CategoryHeader>Reference category</CategoryHeader><article className="body-text"><SiteRichBlogBlock block={samples.find(block => block._type === 'accordion')!} images={{ projectId: 'test123', dataset: 'production' }} /></article></main></ThemeProvider>;
   return <main style={{ maxWidth: 920, margin: '0 auto', padding: 16 }}>

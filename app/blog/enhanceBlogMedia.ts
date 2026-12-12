@@ -1,3 +1,4 @@
+import { observeTableEdges } from "../../lib/richBlog/shadcn/tableEdges";
 interface BlogMediaFeatures {
   hasAudio: boolean;
   hasEmbedPlaceholders: boolean;
@@ -41,6 +42,8 @@ function containOffscreenMedia(element: HTMLElement) {
  */
 export function enhanceBlogMedia(scope: HTMLElement): BlogMediaFeatures {
   const controller = new AbortController();
+  scope.querySelectorAll<HTMLElement>('.rich-blog-legacy-table').forEach(frame =>
+    controller.signal.addEventListener('abort', observeTableEdges(frame), {once:true}));
   const features: BlogMediaFeatures = {
     hasAudio: false,
     hasEmbedPlaceholders: false,

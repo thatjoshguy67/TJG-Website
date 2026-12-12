@@ -1,3 +1,4 @@
+import { opensExternally } from './contentUrls';
 import 'server-only';
 import sanitizeHtml from 'sanitize-html';
 import { iconTags, iconAttributes, filterIconAttributes } from './calloutSvg';
@@ -46,6 +47,7 @@ export function sanitizeBlogHtml(html: string, { prioritizeLeadingImage = true }
       if (a.id) { const base = a.id; let n = 2; while (ids.has(a.id)) a.id = `${base}-${n++}`; ids.add(a.id); }
       if (tagName === 'a') {
         a.href = safeContentHref(a.href || '');
+        if (!opensExternally(a.href)) delete a.target;
         if (a.target === '_blank') a.rel = 'noopener noreferrer';
         for (const key of ['data-src', 'data-iframe-src']) if (a[key]) a[key] = safeEmbedHref(a[key]);
       }

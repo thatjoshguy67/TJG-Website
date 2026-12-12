@@ -1,3 +1,4 @@
+import { articleSearch } from "./richBlog/article";
 import 'server-only';
 import { createClient, type SanityClient } from '@sanity/client';
 import { createImageUrlBuilder } from '@sanity/image-url';
@@ -171,7 +172,7 @@ export async function fetchPostPage(options: { edition: SiteEdition; tagSlug?: s
   if (options.tagSlug) { filters.push(`references(*[_type == "tag" && slug.current == $tagSlug]._id)`); params.tagSlug = options.tagSlug; }
   if (options.category) { filters.push(`references(*[_type == "category" && slug.current == $category]._id)`); params.category = options.category; }
   if (options.search) {
-    filters.push(`(title match $search || excerpt match $search || pt::text(body) match $search || legacyHtml match $search)`);
+    filters.push(`(title match $search || excerpt match $search || ${articleSearch("search")})`);
     params.search = options.search;
   }
   const docs = await getClient().fetch<SanityPostDoc[]>(
@@ -201,9 +202,11 @@ export async function fetchPostBySlug(
   return doc ? mapPost(doc) : null;
 }
 
-export async function fetchCategories(): Promise<BlogCategory[]> {
+export async function fetchCategories(edition: SiteEdition): Promise<BlogCategory[]> {
   const docs = await getClient().fetch<Array<{ _id: string; title: string; slug: { current: string } }>>(
-    `*[_type == "category"] | order(title asc) { _id, title, slug }`,
+    `*[_type == "category" && defined(slug.current) && _id in *[
+      _type == "post" && defined(slug.current) && coalesce(hideFromBlogLists,false) == false && ${editionFilter(edition)}
+    ].categories[]._ref] | order(title asc) { _id, title, slug }`,
     {},
     fetchOptions(),
   );
