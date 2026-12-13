@@ -23,7 +23,7 @@ export default function ChartPlot({ block, data, visible, gradientId }: {
   const grid = <CartesianGrid vertical={false} />;
   const xAxis = <XAxis dataKey="label" axisLine={false} tickLine={false} tickMargin={10} minTickGap={24} tickFormatter={formatLabel} />;
   const yAxis = <YAxis hide={kind === 'bar'} axisLine={false} tickLine={false} tickMargin={8} width={40} tickFormatter={format} />;
-  const tooltip = <ChartTooltip cursor={kind !== 'line'} content={<ChartTooltipContent indicator={kind === 'line' ? 'line' : 'dot'} />} />;
+  const tooltip = <ChartTooltip isAnimationActive={false} cursor={kind !== 'line'} content={<ChartTooltipContent indicator={kind === 'line' ? 'line' : 'dot'} />} />;
   const gradients = <defs>{data.series.map((name, index) => <g key={name}>
     <linearGradient id={`${gradientId}-fill-${index}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={`var(--chart-${index + 1})`} /><stop offset="100%" stopColor={`var(--chart-${index + 1}-end)`} /></linearGradient>
     <linearGradient id={`${gradientId}-line-${index}`} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100%" y2="0"><stop offset="0%" stopColor={`var(--chart-${index + 1})`} /><stop offset="100%" stopColor={`var(--chart-${index + 1}-end)`} /></linearGradient>

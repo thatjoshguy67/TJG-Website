@@ -191,7 +191,7 @@ function ChartTooltipContent({
   return (
     <div
       className={cn(
-        "rb:grid rb:min-w-[8rem] rb:items-start rb:gap-1.5 rb:rounded-lg rb:border rb:border-border/50 rb:bg-background rb:px-2.5 rb:py-1.5 rb:text-xs rb:shadow-xl",
+        "rich-blog-chart-tooltip rb:grid rb:min-w-[8rem] rb:items-start rb:gap-1.5 rb:rounded-lg rb:border rb:border-border/50 rb:bg-background rb:px-2.5 rb:py-1.5 rb:text-xs rb:shadow-xl",
         className
       )}
     >
@@ -202,7 +202,7 @@ function ChartTooltipContent({
           .map((item, index) => {
             const key = `${nameKey ?? item.name ?? item.dataKey ?? "value"}`
             const itemConfig = getPayloadConfigFromPayload(config, item, key)
-            const indicatorColor = color ?? item.payload?.fill ?? item.color
+            const indicatorColor = color ?? itemConfig?.color ?? config[String(item.dataKey)]?.color ?? item.payload?.fill ?? item.color
 
             return (
               <div
@@ -242,7 +242,7 @@ function ChartTooltipContent({
                     )}
                     <div
                       className={cn(
-                        "rb:flex rb:flex-1 rb:justify-between rb:leading-none",
+                        "rich-blog-chart-tooltip-row rb:flex rb:flex-1 rb:justify-between rb:leading-none",
                         nestLabel ? "rb:items-end" : "rb:items-center"
                       )}
                     >
@@ -253,9 +253,9 @@ function ChartTooltipContent({
                         </span>
                       </div>
                       {item.value != null && (
-                        <span className="rb:font-mono rb:font-medium rb:text-foreground rb:tabular-nums">
+                        <span className="rich-blog-chart-tooltip-value rb:font-medium rb:text-foreground rb:tabular-nums">
                           {typeof item.value === "number"
-                            ? item.value.toLocaleString()
+                            ? item.value.toLocaleString("en-GB", { maximumFractionDigits: 15 })
                             : String(item.value)}
                         </span>
                       )}

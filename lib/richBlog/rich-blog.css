@@ -46,7 +46,13 @@ html[data-theme=dark] .rb-shadcn { --rb-fallback-foreground:#e9e9ec; }
 .rich-blog-compare-handle {position:absolute;z-index:3;top:50%;left:clamp(22px,var(--rb-position),calc(100% - 22px));display:grid;place-items:center;width:32px;height:56px;transform:translate(-50%,-50%);border:1px solid #0002;border-radius:999px;background:#fff;color:#252528;box-shadow:0 1px 6px #0003;cursor:ew-resize;touch-action:none;user-select:none;transition:transform 150ms var(--sesl-ease-standard,ease)}
 .rich-blog-compare[data-orientation=vertical] .rich-blog-compare-divider {top:var(--rb-position);bottom:auto;left:0;right:0;width:auto;height:2px}
 .rich-blog-compare[data-orientation=vertical] .rich-blog-compare-handle {top:clamp(22px,var(--rb-position),calc(100% - 22px));left:50%;width:56px;height:32px;cursor:ns-resize}.rich-blog-compare[data-orientation=vertical] .rich-blog-compare-handle svg{transform:rotate(90deg)}
-.rich-blog-chart{min-width:0}.rich-blog [data-slot=chart] svg{overflow:visible}.rich-blog [data-slot=chart] text{font-family:var(--body,'One UI Sans'),system-ui,sans-serif}
+.rich-blog--chart { --body:'One UI Sans'; font-family:'One UI Sans',system-ui,sans-serif; }
+.rich-blog-chart{min-width:0}.rich-blog [data-slot=chart] svg{overflow:visible}.rich-blog [data-slot=chart] text{font-family:inherit}
+.rich-blog .recharts-tooltip-wrapper{pointer-events:none}
+.rich-blog .rich-blog-chart-tooltip{max-width:min(260px,calc(100cqw - 24px));font-family:inherit;overflow-wrap:anywhere}
+.rich-blog .rich-blog-chart-tooltip-row{min-width:0;gap:12px;line-height:1.35}
+.rich-blog .rich-blog-chart-tooltip-row > div{min-width:0}
+.rich-blog .rich-blog-chart-tooltip-value{flex:none;white-space:nowrap;font-family:inherit;font-variant-numeric:tabular-nums}
 :is(.rich-blog[data-slot=table-container],.rich-blog [data-slot=table-container]){margin-top:0;outline-offset:3px;border-radius:28px;overflow-x:auto;overflow-y:hidden;background:var(--card)}
 .rich-blog [data-slot=table]{width:100%;margin:0;box-shadow:none;background:transparent;border-collapse:collapse;border-spacing:0;border-radius:0;text-align:start;font-size:14px;line-height:1.6}
 .rich-blog [data-slot=table] :is(th,td){padding:12px 16px;min-width:130px;border:0;background:transparent;box-shadow:none;color:inherit;vertical-align:top;white-space:normal;overflow-wrap:break-word;text-align:start}

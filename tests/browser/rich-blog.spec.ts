@@ -325,6 +325,31 @@ test('interactive shadcn bar chart switches series through its totals', async ({
   await page.setViewportSize({ width: 1440, height: 1000 }); await page.screenshot({ path: 'test-results/interactive-chart-dark-desktop.png', fullPage: true });
 });
 
+test('chart hover uses One UI Sans and gives the label and value room on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await fixture(page, 'bar-chart', 'dark');
+  const chart = page.locator('[data-rich-block="chart"]');
+  const bars = chart.locator('.recharts-bar-rectangle path');
+  const tooltip = chart.locator('.rich-blog-chart-tooltip');
+  await expect(chart.locator('.recharts-cartesian-axis-tick text').first()).toHaveCSS('font-family', /One UI Sans/);
+  for (const i of [0, 1]) {
+    await bars.nth(i).hover();
+    const row = tooltip.locator('.rich-blog-chart-tooltip-row');
+    const value = row.locator('.rich-blog-chart-tooltip-value');
+    await expect(row).toContainText('Desktop');
+    await expect(value).toHaveText(i === 0 ? '100' : '105');
+    await expect(value).toHaveCSS('font-family', /One UI Sans/);
+    const labelBox = (await row.getByText('Desktop', { exact: true }).boundingBox())!;
+    const valueBox = (await value.boundingBox())!;
+    expect(valueBox.x - labelBox.x - labelBox.width).toBeGreaterThanOrEqual(8);
+    const box = (await tooltip.boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  }
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toBeHidden();
+});
+
 test('text hints support hover, focus, Escape and tap without exposing markup', async ({ page }) => {
   await fixture(page, 'reader', 'dark');
   const trigger = page.getByRole('button', { name: 'annotated text', exact: true });
