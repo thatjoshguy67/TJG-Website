@@ -128,7 +128,7 @@ a.ui-row:any-link { color: var(--sesl-text1); }
 }
 @media (min-width: 700px) {
   /* Share the floating search bar's axis, which is centred beside the navigation rail. */
-  body:has(.floating-search-anchor:not(.floating-search-anchor--inline), .post-search-anchor) .ui-go-to-top { left: calc(50% + max(8%, 88px) / 2); }
+  body:has(.floating-search-anchor:not(.floating-search-anchor--inline), .post-search-anchor) .ui-go-to-top { left: calc(50% + var(--desktop-rail-offset) / 2); }
 }
 .ui-go-to-top[data-visible] { opacity: .9; scale: 1; pointer-events: auto; transition: opacity 150ms cubic-bezier(.33, 0, .3, 1), scale 350ms var(--sesl-ease-standard); }
 @supports (backdrop-filter: blur(1px)) { html:not([data-progressive-blur="false"]) .ui-go-to-top[data-visible] { opacity: 1; } }

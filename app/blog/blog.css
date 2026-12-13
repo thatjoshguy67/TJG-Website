@@ -1219,7 +1219,8 @@ mark.post-search-hl {
 @media (min-width: 700px) {
   .post-search-anchor {
     /* Keep the toolbar over the reading area when the drawer opens. */
-    left: max(8%, 88px);
+    left: var(--desktop-rail-offset);
+    right: var(--post-outline-gutter, 0px);
     padding: 0 10px;
   }
 }
@@ -1746,7 +1747,11 @@ body.post-reading-compact .body-text.portable-text { row-gap: 12px; }
 .post-outline, .post-outline * { box-sizing: border-box; }
 .post-reading-content { width: 100%; min-width: 0; }
 @media (min-width: 700px) {
-  .post-reader:has([data-has-outline]) .post-reading-content { width: calc(100% - 54px); margin-inline-end: 54px; }
+  .post-reader:has([data-has-outline]) { --post-outline-gutter: 54px; }
+  .post-reader:has([data-has-outline]) .post-reading-content {
+    width: calc(100% - var(--post-outline-gutter));
+    margin-inline-end: var(--post-outline-gutter);
+  }
   .post-outline {
     position: fixed;
     top: 50%;

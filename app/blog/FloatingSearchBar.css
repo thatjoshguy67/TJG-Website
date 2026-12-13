@@ -31,7 +31,7 @@
 @media (min-width: 700px) {
   .floating-search-anchor:not(.floating-search-anchor--inline) {
     /* Match the post toolbar's stable position beside the navigation rail. */
-    left: max(8%, 88px);
+    left: var(--desktop-rail-offset);
     padding: 0 10px;
   }
 }

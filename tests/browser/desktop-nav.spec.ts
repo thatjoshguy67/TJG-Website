@@ -6,7 +6,7 @@ for (const scheme of ['dark', 'light'] as const) {
       name: `ff-${flag}-enabled`, value: 'true', url: baseURL!,
     })));
     await page.setViewportSize({ width: 1360, height: 840 });
-    await page.emulateMedia({ colorScheme: scheme });
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'no-preference' });
     await page.goto('/blog');
     const rail = page.locator('.desktop-nav');
     const selected = rail.locator('a[aria-current="page"]');
@@ -25,14 +25,55 @@ for (const scheme of ['dark', 'light'] as const) {
       await selected.hover();
       await expect(selected).toHaveCSS('background-color', fill);
       await expect(selected).toHaveCSS('transform', 'none');
+      const label = shop.locator('.nav-label');
+      await expect(label).toHaveCSS('font-weight', '400');
+      if (expanded) await label.evaluate(el => {
+        el.addEventListener('transitionrun', event => {
+          if ((event as TransitionEvent).propertyName === 'font-weight') el.setAttribute('data-weight-animated', '');
+        });
+      });
       await shop.hover();
+      if (expanded) {
+        await expect(label).toHaveAttribute('data-weight-animated', '');
+        await expect(label).toHaveCSS('font-weight', '700');
+        await expect(selected.locator('.nav-label-selected')).toHaveCSS('font-weight', '700');
+      }
       await expect(shop).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
       await expect(shop).toHaveCSS('transform', 'none');
       await expect(shop).toHaveCSS('border-radius', '8px');
       await expect(selected).toHaveCSS('background-color', fill);
+      await page.mouse.move(800, 250);
+      await expect(label).toHaveCSS('font-weight', '400');
     }
   });
 }
+
+test('article search stays centred between the navigation and the outline', async ({ page, context, baseURL }) => {
+  await context.addCookies(['sesl-redesign', 'blog', 'in-post-search-bar'].map(flag => ({
+    name: `ff-${flag}-enabled`, value: 'true', url: baseURL!,
+  })));
+  await page.setViewportSize({ width: 860, height: 900 });
+  await page.goto('/blog/oneui-design-kit');
+  await expect(page.locator('[data-has-outline]')).toHaveCount(1);
+  const article = page.locator('.post-reading-content');
+  const bar = page.locator('.post-search-bar');
+  const difference = async () => {
+    const content = await article.boundingBox();
+    const search = await bar.boundingBox();
+    return Math.abs((content!.x + content!.width / 2) - (search!.x + search!.width / 2));
+  };
+  for (const width of [860, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(bar).toBeVisible();
+    await expect.poll(difference).toBeLessThan(1);
+    await bar.locator('input').focus();
+    const available = (await article.boundingBox())!.width - 40;
+    await expect(bar).toHaveCSS('width', Math.min(720, available) + 'px');
+    await expect.poll(difference).toBeLessThan(1);
+    await bar.locator('input').blur();
+    await expect(bar).toHaveCSS('width', '440px');
+  }
+});
 
 test('drawer overlays the blog and dismisses on Escape or outside click at both widths', async ({ page, context, baseURL }) => {
   await context.addCookies(['sesl-redesign', 'blog'].map(flag => ({
@@ -59,6 +100,18 @@ test('drawer overlays the blog and dismisses on Escape or outside click at both 
     const before = await bounds();
     await expand.click();
     await expect(rail).toHaveCSS('width', '300px');
+    const geometry = await rail.evaluate(nav => {
+      const drawer = nav.getBoundingClientRect();
+      const toggle = nav.querySelector('.sidebar-toggle')!.getBoundingClientRect();
+      const row = nav.querySelector('a[aria-current="page"]')!.getBoundingClientRect();
+      const settings = nav.querySelector('a[href="/settings"]')!.getBoundingClientRect();
+      return {
+        top: toggle.top - drawer.top, left: toggle.left - drawer.left,
+        right: drawer.right - row.right, bottom: drawer.bottom - settings.bottom,
+        toggle: toggle.width, row: row.width,
+      };
+    });
+    expect(geometry).toEqual({ top: 14, left: 14, right: 14, bottom: 14, toggle: 44, row: 272 });
     await expect(rail.locator('a[aria-current="page"] .nav-label-selected')).toHaveCSS('font-weight', '700');
     for (const label of await rail.locator('a:not([aria-current]) .nav-label').all()) {
       await expect(label).toHaveCSS('font-weight', '400');

@@ -1442,12 +1442,6 @@ button.media-card:hover {
       width: 100%;
       padding: 0;
   }
-  body.nav-collapsed .main-content {
-      margin-left: max(8%, 88px) !important;
-      width: calc(100% - max(8%, 88px)) !important;
-      padding-left: 10px !important;
-      padding-right: 10px !important;
-  }
 }
 
 /* Remove the ultra-wide screen centering behavior to keep navigation on the left */
@@ -2692,10 +2686,12 @@ justify-content: flex-start;
 }
 
 @media screen and (min-width: 700px) {
+  /* Fixed controls use the viewport, while .page-body stops at 1600px. */
+  :root { --desktop-rail-offset: clamp(88px, 8%, 128px); }
   .main-content,
   body.nav-collapsed .main-content {
-    margin-left: max(8%, 88px) !important;
-    width: calc(100% - max(8%, 88px)) !important;
+    margin-left: var(--desktop-rail-offset) !important;
+    width: calc(100% - var(--desktop-rail-offset)) !important;
     padding-left: 10px !important;
     padding-right: 10px !important;
   }

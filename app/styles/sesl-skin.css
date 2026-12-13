@@ -354,6 +354,9 @@
   transition: none !important;
 }
 @media (hover: hover) {
+  :root[data-sesl-redesign] .desktop-nav:not(.collapsed) a.nav-icon-container:hover .nav-label {
+    font-weight: 700;
+  }
   :root[data-sesl-redesign] .tab-container.desktop-nav .nav-icon-container:hover {
     background-color: color-mix(in srgb, var(--sesl-state-selected-on-surface) 60%, transparent);
     transition: background-color 100ms linear !important;
@@ -572,6 +575,7 @@
   :root[data-sesl-redesign] .desktop-nav-shadow.collapsed { opacity: 0; }
   :root[data-sesl-redesign] .desktop-nav-resize-handle { display: block; }
   :root[data-sesl-redesign] .tab-container.desktop-nav {
+    padding: 0; /* The rows and footer already supply the 14px perimeter. */
     background: transparent; overflow: hidden;
     -webkit-backdrop-filter: none; backdrop-filter: none;
     transition: width var(--sesl-drawer-motion);
@@ -622,7 +626,9 @@
   :root[data-sesl-redesign] .desktop-nav svg { flex: 0 0 24px; }
   :root[data-sesl-redesign] body .desktop-nav :is(.nav-label, .nav-label-selected) {
     flex: none; max-width: none; transform: none; font: var(--sesl-type-drawer-label);
-    opacity: 1; transition: opacity 180ms var(--sesl-ease-standard) 40ms;
+    opacity: 1;
+    transition: opacity 180ms var(--sesl-ease-standard) 40ms,
+      font-weight var(--sesl-duration-short) var(--sesl-ease-standard);
   }
   :root[data-sesl-redesign] body .desktop-nav .nav-label-selected { font-weight: 700; }
   :root[data-sesl-redesign] body .desktop-nav.collapsed :is(.nav-label, .nav-label-selected) {
