@@ -11,9 +11,16 @@ const HEIGHT_PROPORTIONS: ReadonlyArray<[minHeight: number, proportion: number]>
 const EXTENDED_FADE_END = .36465;
 const COMPACT_FADE_START = .35;
 const COMPACT_FADE_RANGE = .2431;
-/** Snap back to expanded when less than this fraction of the collapse range was scrolled. */
-const SNAP_THRESHOLD = .43;
-const SNAP_DURATION = 250;
+/** Positive velocity collapses the bar. The browser has already applied
+ * momentum by scrollend, so only use a recent gesture to break a tie. */
+export function appBarSnap(offset: number, range: number, lifted: boolean, velocity: number) {
+  const speed = Math.abs(velocity);
+  const collapse = speed > 300 ? velocity > 0 : offset > range * (lifted ? .52 : .43);
+  const target = collapse ? range : 0;
+  const duration = Math.abs(target - offset) < 10 || speed >= 2000 ? 0
+    : speed ? Math.min(450, Math.max(250, (3000 - speed) * .4)) : 250;
+  return { target, duration };
+}
 
 /** floating: the header has scrolled away; only the floating controls remain (SESL 9.5). */
 export type AppBarPhase = 'expanded' | 'collapsing' | 'collapsed' | 'floating';
@@ -27,10 +34,14 @@ export function expandedHeight(viewportHeight: number) {
   return Math.trunc(viewportHeight * proportion);
 }
 
-function stateFor(scrollY: number, height: number, collapsedAt: number): SeslAppBarState {
+// A short second scroll clears the title. The full fade still determines
+// where the first section rests when the toolbar snaps.
+const COLLAPSED_TRAVEL = 20;
+
+export function stateFor(scrollY: number, height: number, collapsedAt: number): SeslAppBarState {
   if (!height) return { height: 0, offset: 0, extendedAlpha: 0, compactAlpha: 1, phase: 'collapsed' };
   const offset = Math.min(height, Math.max(0, scrollY));
-  if (scrollY > height) return { height, offset, extendedAlpha: 0, compactAlpha: 1, phase: 'floating' };
+  if (scrollY >= collapsedAt + COLLAPSED_TRAVEL) return { height, offset: height, extendedAlpha: 0, compactAlpha: 0, phase: 'floating' };
   if (offset >= collapsedAt - 0.5) return { height, offset, extendedAlpha: 0, compactAlpha: 1, phase: 'collapsed' };
   const fadeStart = COMPACT_FADE_START * height;
   const fadeEnd = Math.min(collapsedAt, fadeStart + COMPACT_FADE_RANGE * height);
@@ -57,6 +68,10 @@ export function useSeslAppBar(enabled: boolean, heroRef: RefObject<HTMLElement |
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     // The web toolbar's fade extends below its buttons. Use the same visible
     // boundary for the title handoff and the resting scroll position.
+    let lifted = false;
+    let sampleY = window.scrollY;
+    let sampledAt = 0;
+    let velocity = 0;
     let height = 0;
     let range = 0;
     const heroTop = () => {
@@ -68,7 +83,9 @@ export function useSeslAppBar(enabled: boolean, heroRef: RefObject<HTMLElement |
       return parent ? parent.getBoundingClientRect().top + window.scrollY + parent.clientTop + hero.offsetTop : hero.offsetTop;
     };
     const update = () => {
-      const next = stateFor(window.scrollY - heroTop(), height, range);
+      const scroll = window.scrollY - heroTop();
+      if (scroll <= 0 || scroll >= range) lifted = scroll > 0;
+      const next = stateFor(scroll, height, range);
       setState(current => current && current.offset === next.offset && current.height === next.height && current.phase === next.phase ? current : next);
     };
     const cancelSnap = () => { cancelAnimationFrame(snapFrame); snapFrame = 0; };
@@ -85,10 +102,13 @@ export function useSeslAppBar(enabled: boolean, heroRef: RefObject<HTMLElement |
       const top = heroTop();
       const offset = window.scrollY - top;
       if (snapFrame || range <= 0 || offset <= 0 || offset >= range) return;
-      const target = top + (offset <= range * SNAP_THRESHOLD ? 0 : range);
+      const plan = appBarSnap(offset, range, lifted, performance.now() - sampledAt < 180 ? velocity : 0);
+      velocity = 0;
+      sampledAt = 0;
+      const target = top + plan.target;
       const from = window.scrollY;
-      if (Math.abs(target - from) < 10) return;
-      if (reducedMotion.matches) { window.scrollTo({ top: target, behavior: 'instant' }); return; }
+      if (Math.abs(target - from) < .5) return;
+      if (!plan.duration || reducedMotion.matches) { window.scrollTo({ top: target, behavior: 'instant' }); return; }
       const start = performance.now();
       // cubic-bezier(.17,.17,.2,1) sampled with a Newton solve for x(t) = progress.
       const ease = (p: number) => {
@@ -102,7 +122,7 @@ export function useSeslAppBar(enabled: boolean, heroRef: RefObject<HTMLElement |
         return 3 * (1 - t) ** 2 * t * .17 + 3 * (1 - t) * t ** 2 + t ** 3;
       };
       const step = (now: number) => {
-        const progress = Math.min(1, (now - start) / SNAP_DURATION);
+        const progress = Math.min(1, (now - start) / plan.duration);
         window.scrollTo({ top: from + (target - from) * ease(progress), behavior: 'instant' });
         snapFrame = progress < 1 ? requestAnimationFrame(step) : 0;
       };
@@ -110,6 +130,14 @@ export function useSeslAppBar(enabled: boolean, heroRef: RefObject<HTMLElement |
     };
     const settle = () => { clearTimeout(settleTimer); settleTimer = setTimeout(snap, 140); };
     const onScroll = () => {
+      // Ignore single jumps (history restoration, programmatic scrolling)
+      // and never feed our own snap back into the next fling.
+      const now = performance.now();
+      const elapsed = now - sampledAt;
+      velocity = !snapFrame && sampledAt && elapsed > 0 && elapsed < 90
+        ? (window.scrollY - sampleY) * 1000 / elapsed : 0;
+      sampleY = window.scrollY;
+      sampledAt = snapFrame ? 0 : now;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(update);
       if (!snapFrame && !('onscrollend' in window)) settle();

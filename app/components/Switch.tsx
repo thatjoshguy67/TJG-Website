@@ -7,8 +7,8 @@ import { useSesl } from './ThemeProvider';
 /** Thumb travel inside the 32dp SESL track (32 - 20), and in the legacy slider. */
 const SESL_TRAVEL = 12;
 const LEGACY_TRAVEL = 14;
-/** A swipe shorter than this decides by direction rather than distance. */
-const FLICK_MS = 250;
+// Prefer recent direction on release, including a reversal during a drag.
+const FLICK_SPEED = .3; // CSS px/ms
 
 interface SwitchProps {
   id: string;
@@ -28,7 +28,7 @@ export default function Switch({ id, checked, onChange, disabled, style, classNa
   const TRAVEL = sesl ? SESL_TRAVEL : LEGACY_TRAVEL;
   const container = useRef<HTMLDivElement & HTMLLabelElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const gesture = useRef<{ x: number; y: number; start: number; startedAt: number; dragging: boolean; rtl: boolean } | null>(null);
+  const gesture = useRef<{ x: number; y: number; start: number; lastX: number; lastAt: number; speed: number; dragging: boolean; rtl: boolean } | null>(null);
   const suppressClick = useRef(false);
   const reset = () => {
     gesture.current = null;
@@ -41,7 +41,7 @@ export default function Switch({ id, checked, onChange, disabled, style, classNa
     suppressClick.current = false;
     input.current?.focus({ preventScroll: true });
     const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
-    gesture.current = { x: event.clientX, y: event.clientY, start: checked ? TRAVEL : 0, startedAt: event.timeStamp, dragging: false, rtl };
+    gesture.current = { x: event.clientX, y: event.clientY, start: checked ? TRAVEL : 0, lastX: event.clientX, lastAt: event.timeStamp, speed: 0, dragging: false, rtl };
     container.current?.classList.add('is-active');
     container.current?.setPointerCapture(event.pointerId);
   };
@@ -52,6 +52,12 @@ export default function Switch({ id, checked, onChange, disabled, style, classNa
     if (!current.dragging && Math.abs(event.clientY - current.y) > Math.max(4, Math.abs(dx))) { cancel(); return; }
     if (Math.abs(dx) > 4) current.dragging = true;
     if (!current.dragging) return;
+    const elapsed = event.timeStamp - current.lastAt;
+    if (elapsed > 0) {
+      current.speed = (event.clientX - current.lastX) / elapsed;
+      current.lastX = event.clientX;
+      current.lastAt = event.timeStamp;
+    }
     const position = Math.max(0, Math.min(TRAVEL, current.start + dx * (current.rtl ? -1 : 1)));
     container.current?.classList.add('is-dragging');
     container.current?.style.setProperty('--knob-x', `${position * (current.rtl ? -1 : 1)}px`);
@@ -62,7 +68,9 @@ export default function Switch({ id, checked, onChange, disabled, style, classNa
     if (current.dragging && !disabled) {
       const dx = (event.clientX - current.x) * (current.rtl ? -1 : 1);
       const position = Math.max(0, Math.min(TRAVEL, current.start + dx));
-      const next = event.timeStamp - current.startedAt < FLICK_MS && Math.abs(dx) > 8 ? dx > 0 : position >= TRAVEL / 2;
+      const velocity = (current.rtl ? -1 : 1) * current.speed;
+      const next = event.timeStamp - current.lastAt < 80 && Math.abs(velocity) > FLICK_SPEED
+        ? velocity > 0 : position >= TRAVEL / 2;
       suppressClick.current = true;
       if (next !== checked) onChange(next);
     }

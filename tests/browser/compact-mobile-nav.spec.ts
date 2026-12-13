@@ -1,0 +1,109 @@
+import { expect, test, type Locator } from '@playwright/test';
+
+async function expectCompactPill(tabs: Locator) {
+  const selected = tabs.locator('.mobile-nav-tab--active');
+  await expect(selected).toHaveCSS('width', '52px');
+  await expect(selected).toHaveCSS('height', '44px');
+  await expect(selected).toHaveCSS('box-shadow', 'none');
+  await expect.poll(() => selected.evaluate(tab => {
+    const pill = getComputedStyle(tab, '::after');
+    return [pill.width, pill.height, pill.left, pill.right, pill.borderRadius];
+  })).toEqual(['60px', '44px', '-4px', '-4px', '999px']);
+  await expect(tabs).toHaveCSS('padding-inline-start', '8px');
+  await expect(tabs).toHaveCSS('padding-inline-end', '8px');
+}
+
+test.use({ viewport: { width: 390, height: 800 } });
+
+test('the separate mobile navigation override can be enabled in feature flags', async ({ page, context, baseURL }) => {
+  await context.addCookies([
+    { name: 'ff-sesl-redesign-enabled', value: 'true', url: baseURL! },
+    { name: 'ff-compact-mobile-nav-enabled', value: 'false', url: baseURL! },
+  ]);
+  await page.goto('/settings/feature-flags');
+  const toggle = page.getByRole('switch', { name: 'Compact Mobile Nav Enabled' });
+  await expect(toggle).not.toBeChecked();
+  await page.locator('label[for="flag-toggle-compact-mobile-nav-enabled"]:visible').click();
+  await expect(toggle).toBeChecked();
+  await page.goto('/contact');
+  await expect(page.locator('.mobile-nav-tabs')).toHaveAttribute('data-scroll-labels', 'shown');
+});
+
+for (const [sesl, compact] of [[true, true], [true, false], [false, true]]) {
+  test(`scrolling tab labels with SESL=${sesl}, compact=${compact}`, async ({ page, context, baseURL }) => {
+    await context.addCookies([
+      { name: 'ff-sesl-redesign-enabled', value: String(sesl), url: baseURL! },
+      { name: 'ff-compact-mobile-nav-enabled', value: String(compact), url: baseURL! },
+      { name: 'ff-blog-enabled', value: 'false', url: baseURL! },
+    ]);
+    await page.goto('/contact');
+    await page.addStyleTag({ content: '#main-content { min-height: 2400px !important }' });
+    if (sesl) await expect(page.locator('html')).toHaveAttribute('data-sesl-redesign');
+    else await expect(page.locator('html')).not.toHaveAttribute('data-sesl-redesign');
+    const tabs = page.locator('.mobile-nav-tabs');
+    const home = tabs.getByRole('link', { name: 'Home' });
+    const label = home.locator('.mobile-nav-label');
+    const scroll = (y: number) => page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), y);
+    await expect(label).toHaveCSS('opacity', '1');
+    if (!sesl || !compact) {
+      await scroll(600);
+      await expect(tabs).not.toHaveAttribute('data-scroll-labels');
+      await expect(label).toHaveCSS('opacity', '1');
+      return;
+    }
+
+    await expect(tabs).toHaveAttribute('data-scroll-labels', 'shown');
+    const before = await tabs.boundingBox();
+    await scroll(600);
+    await expect(label).toHaveCSS('opacity', '0');
+    await expect(home).toHaveAccessibleName('Home');
+    await expect.poll(() => home.evaluate(link => {
+      const icon = link.querySelector('svg')!.getBoundingClientRect();
+      const box = link.getBoundingClientRect();
+      return Math.abs(icon.y + icon.height / 2 - box.y - box.height / 2);
+    })).toBeLessThan(1);
+    await expect(tabs).toHaveCSS('width', '172px');
+    await expect(tabs).toHaveCSS('height', '52px');
+    await expectCompactPill(tabs);
+    await scroll(598);
+    await expect(tabs).toHaveAttribute('data-scroll-labels', 'hidden');
+    await scroll(560);
+    await expect(label).toHaveCSS('opacity', '1');
+    await expect.poll(() => tabs.boundingBox()).toEqual(before);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await scroll(700);
+    await expect(label).toHaveCSS('opacity', '0');
+    await scroll(0);
+    await expect(label).toHaveCSS('opacity', '1');
+    await page.setViewportSize({ width: 900, height: 800 });
+    await expect(tabs).not.toHaveAttribute('data-scroll-labels');
+    await page.setViewportSize({ width: 390, height: 800 });
+    await expect(tabs).toHaveAttribute('data-scroll-labels', 'shown');
+  });
+}
+
+test('four compact tabs stay centred with search and expand when it opens', async ({ page, context, baseURL }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await context.addCookies(['sesl-redesign', 'compact-mobile-nav', 'blog'].map(flag => ({
+    name: `ff-${flag}-enabled`, value: 'true', url: baseURL!,
+  })));
+  await page.goto('/blog');
+  await page.addStyleTag({ content: '#main-content { min-height: 2400px !important }' });
+  const tabs = page.locator('.mobile-nav-tabs');
+  const search = page.locator('.mobile-search-fab');
+  await expect(search).toBeEnabled();
+  await expect(tabs).toHaveAttribute('data-scroll-labels', 'shown');
+  await page.evaluate(() => window.scrollTo({ top: 600, behavior: 'instant' }));
+  await expect(tabs).toHaveCSS('width', '224px');
+  await expect(tabs).toHaveCSS('height', '52px');
+  await expectCompactPill(tabs);
+  const rail = (await tabs.boundingBox())!;
+  const fab = (await search.boundingBox())!;
+  expect(fab.x - rail.x - rail.width).toBeCloseTo(5, 0);
+  expect(fab.y + fab.height / 2).toBeCloseTo(rail.y + rail.height / 2, 0);
+  expect(rail.x).toBeCloseTo(390 - fab.x - fab.width, 0);
+  await search.click();
+  await expect(tabs).toHaveCSS('width', '304px');
+  await expect(tabs).toHaveCSS('height', '56px');
+  await expect(tabs.locator('.mobile-nav-label').first()).toHaveCSS('opacity', '1');
+});

@@ -151,3 +151,15 @@ export const seslRedesignEnabled = flag({
     { value: false, label: 'Disabled' },
   ],
 });
+
+const environment = process.env.VERCEL_ENV ?? process.env.NODE_ENV;
+export const compactMobileNavEnabled = flag({
+  key: 'compact-mobile-nav-enabled',
+  adapter: vercelAdapter(),
+  defaultValue: environment === 'development' || environment === 'preview',
+  description: 'Hide mobile tab labels on scroll down and restore them on scroll up. Requires the SESL redesign.',
+  options: [
+    { value: true, label: 'Enabled' },
+    { value: false, label: 'Disabled' },
+  ],
+});

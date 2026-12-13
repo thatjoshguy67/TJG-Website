@@ -6,8 +6,8 @@ import { createPortal } from 'react-dom';
 import { useSesl } from '../ThemeProvider';
 
 /** SESL alert dialog: title, body and an equal-width flat button bar. */
-export default function ConfirmDialog({ title, text, children, cancelLabel = 'Cancel', confirmLabel = 'Apply', destructive = false, onCancel, onConfirm }: {
-  title: string; text?: string; children?: ReactNode; cancelLabel?: string; confirmLabel?: string; destructive?: boolean; onCancel: () => void; onConfirm: () => void;
+export default function ConfirmDialog({ title, text, children, cancelLabel = 'Cancel', confirmLabel = 'Apply', destructive = false, sheet = false, onCancel, onConfirm }: {
+  title: string; text?: string; children?: ReactNode; cancelLabel?: string; confirmLabel?: string; destructive?: boolean; sheet?: boolean; onCancel: () => void; onConfirm: () => void;
 }) {
   const sesl = useSesl();
   const ref = useRef<HTMLDialogElement>(null);
@@ -48,13 +48,27 @@ export default function ConfirmDialog({ title, text, children, cancelLabel = 'Ca
       </div>
     </div>
   </div>, document.body);
-  return createPortal(<dialog ref={ref} className="ui-dialog ui-surface-floating" data-smooth-corners data-closing={result ? true : undefined}
+  return createPortal(<dialog ref={ref} className="ui-dialog ui-surface-floating" data-sheet={sheet || undefined} data-smooth-corners data-closing={result ? true : undefined}
     aria-labelledby={`${id}-title`} aria-describedby={text ? `${id}-text` : undefined}
     onCancel={event => { event.preventDefault(); finish('cancel'); }} onClick={event => {
       if (event.target !== event.currentTarget) return;
       const rect = event.currentTarget.getBoundingClientRect();
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) finish('cancel');
     }}>
+    {sheet && <div className="ui-sheet-handle" aria-hidden="true"
+      onPointerDown={event => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        event.currentTarget.dataset.start = String(event.clientY);
+      }}
+      onPointerMove={event => {
+        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+        const distance = event.clientY - Number(event.currentTarget.dataset.start);
+        ref.current?.style.setProperty('--drag', Math.max(0, distance) + 'px');
+      }}
+      onPointerUp={event => {
+        if (event.clientY - Number(event.currentTarget.dataset.start) > 72) finish('cancel');
+      }}
+      onLostPointerCapture={() => ref.current?.style.removeProperty('--drag')} />}
     <h2 className="ui-dialog-title" id={`${id}-title`}>{title}</h2>
     <div className="ui-dialog-body" id={`${id}-text`}>{text ?? children}</div>
     <div className="ui-dialog-actions">

@@ -359,7 +359,7 @@ html[data-theme="dark"] { --sesl-rim-color: rgb(255 255 255 / 10%); }
  * brightness) and the saturation with saturate(). Radius uses a provisional
  * 1/6 px scale pending calibration. */
 :root {
-  --sesl-blur-radius-unit: .1666667px;
+  --sesl-blur-radius-unit: calc(.1666667px * min(var(--blur-strength, 1), var(--blur-cap, 1)));
   --sesl-blur-radius-md: calc(240 * var(--sesl-blur-radius-unit));
   --sesl-blur-radius-lg: calc(270 * var(--sesl-blur-radius-unit));
   --sesl-blur-radius-xl: calc(300 * var(--sesl-blur-radius-unit));

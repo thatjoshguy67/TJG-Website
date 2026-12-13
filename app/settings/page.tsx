@@ -12,6 +12,7 @@ import { useSearchParams } from 'next/navigation';
 import { Home, Education, Labs, SecurityOutline, Selected } from '@thatjoshguy/oneui-icons';
 import { LoadingDots } from '../components/LoadingAnim';
 import TopAppBar from '../components/TopAppBar';
+import BlurPreference from '../components/BlurPreference';
 import ThemeChoices from '../components/ThemeChoices';
 import { ReadingPreferenceRows } from '../blog/ReadingPreferenceControls';
 import { useReadingPreferences } from '../blog/useReadingPreferences';
@@ -63,7 +64,7 @@ function SiteLinkGroup({ links, currentHostname }: { links: DeveloperSiteLink[];
 
 
 function SettingsContent() {
-  const { theme, setTheme, accentColor, setAccentColor, blurEnabled, setBlurEnabled, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable } = useTheme();
+  const { theme, setTheme, accentColor, setAccentColor, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [currentHostname, setCurrentHostname] = useState('');
   const [devOptionsEnabled, setDevOptionsEnabled] = useState(false);
@@ -141,7 +142,7 @@ function SettingsContent() {
               </div>
             </div>
             <ItemGroup>
-              <SwitchRow id="progressive-blur-toggle" checked={blurEnabled} onChange={setBlurEnabled} label={<>Blur effects</>} description={<>Enable or disable the blur effects on scroll</>} />
+              <BlurPreference />
 
               {cornerSmoothingAvailable && (
                 <SwitchRow id="corner-smoothing-toggle" checked={cornerSmoothing} onChange={setCornerSmoothing} disabled={!cornerSmoothingSupported} label={<>Corner smoothing</>} description={<>{cornerSmoothingSupported

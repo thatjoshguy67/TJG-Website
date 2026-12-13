@@ -17,6 +17,7 @@ import type {
 import { useBlogEnabled } from './BlogFlagProvider';
 import { HomeIcon, ShopIcon, BlogIcon, ContactIcon } from './NavIcons';
 import MobileSearchFab from './MobileSearchFab';
+import { useCompactMobileNav } from './useCompactMobileNav';
 import { routeHasSearchFab, useSearchFab } from '../../lib/searchFab';
 import { Drawer, Settings } from '@thatjoshguy/oneui-icons';
 import { useSesl, useTheme } from './ThemeProvider';
@@ -33,6 +34,7 @@ export function useNavCollapse() {
 }
 
 interface NavigationClientProps {
+  compactMobileNav?: boolean;
   hideMobile?: boolean;
   hideDesktop?: boolean;
   showBlog?: boolean;
@@ -45,6 +47,23 @@ const SIDEBAR_WIDTH_STORAGE_KEY = 'tjg-website-sidebar-expanded-width';
 const SIDEBAR_MIN_EXPANDED_WIDTH = 160;
 const SIDEBAR_MAX_EXPANDED_WIDTH = 360;
 const SIDEBAR_CONTENT_GUTTER = 18;
+const RAIL_WIDTH = 72;
+const DRAWER_WIDTH = 300;
+
+// Both ResponsivePaneElevation curves have control points (x, y), (0, 1).
+// Their input is the visible fraction, including during a drag or reversal.
+function paneAlpha(fraction: number, x: number, y: number) {
+  if (fraction <= 0) return 0;
+  if (fraction >= 1) return 1;
+  let low = 0, high = 1;
+  for (let i = 0; i < 12; i++) {
+    const t = (low + high) / 2;
+    if (3 * (1 - t) ** 2 * t * x + t ** 3 < fraction) low = t;
+    else high = t;
+  }
+  const t = (low + high) / 2;
+  return 3 * (1 - t) ** 2 * t * y + t ** 2 * (3 - 2 * t);
+}
 
 const DESKTOP_NAV_CORNERS = {
   radius: 12,
@@ -153,6 +172,7 @@ function DesktopNavButton({
 }
 
 export default function NavigationClient({
+  compactMobileNav = false,
   hideMobile = false,
   hideDesktop = false,
   showBlog: propShowBlog = false
@@ -182,11 +202,13 @@ export default function NavigationClient({
   const router = useRouter();
   const serverBlogEnabled = useBlogEnabled();
   const desktopNavRef = useRef<HTMLElement | null>(null);
+  const shadowRef = useRef<HTMLDivElement | null>(null);
   const desktopNavItemRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const previousDesktopNavIndexRef = useRef<number | null>(null);
   const previousDesktopNavCountRef = useRef<number | null>(null);
   const previousDesktopIndicatorLayoutRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
   const sidebarResizePointerIdRef = useRef<number | null>(null);
+  const drawerDrag = useRef({ start: 0, width: 0, requested: 0 });
   const sidebarResizeBoundsRef = useRef({
     min: SIDEBAR_MIN_EXPANDED_WIDTH,
     max: SIDEBAR_MAX_EXPANDED_WIDTH,
@@ -233,7 +255,6 @@ export default function NavigationClient({
   const searchFabRoute = sesl && routeHasSearchFab(pathname);
   const searchFabAvailable = searchFabRoute && !searchFabSuppressed;
   const [collapsed, setCollapsed] = useState(true);
-  const [collapsePreferenceReady, setCollapsePreferenceReady] = useState(false);
   const [expandedSidebarWidth, setExpandedSidebarWidth] = useState<number | null>(() => {
     if (typeof window === 'undefined') {
       return null;
@@ -303,55 +324,56 @@ export default function NavigationClient({
       return;
     }
 
-    const storedPreference = sessionPreferences.getItem('sidebar-collapsed');
-    setCollapsed(storedPreference === null ? true : storedPreference === 'true');
-    setCollapsePreferenceReady(true);
+    const phone = window.matchMedia('(max-width: 699px)');
+    const closeDrawer = () => { if (phone.matches) setCollapsed(true); };
+    phone.addEventListener('change', closeDrawer);
+    return () => phone.removeEventListener('change', closeDrawer);
   }, [hideDesktop]);
 
   useLayoutEffect(() => {
-    if (hideDesktop) {
-      return;
-    }
-
-    if (collapsePreferenceReady) {
-      sessionPreferences.setItem('sidebar-collapsed', collapsed ? 'true' : 'false');
-    }
-  }, [collapsePreferenceReady, collapsed, hideDesktop]);
-
-  useLayoutEffect(() => {
-    if (hideDesktop) {
-      return;
-    }
-
-    document.body.classList.toggle('nav-collapsed', collapsed);
-
-    return () => document.body.classList.remove('nav-collapsed');
-  }, [collapsed, hideDesktop]);
-
-  useLayoutEffect(() => {
-    if (hideDesktop) {
-      return;
-    }
-
-    if (expandedSidebarWidth === null) {
-      document.body.style.removeProperty('--sidebar-width');
-      document.body.style.removeProperty('--sidebar-content-offset');
-      document.body.classList.remove('sidebar-custom-width');
-    } else {
-      document.body.style.setProperty('--sidebar-width', `${expandedSidebarWidth}px`);
-      document.body.style.setProperty(
-        '--sidebar-content-offset',
-        `${expandedSidebarWidth + SIDEBAR_CONTENT_GUTTER}px`,
-      );
-      document.body.classList.add('sidebar-custom-width');
-    }
-
+    const nav = desktopNavRef.current;
+    const shadow = shadowRef.current;
+    if (!sesl || !nav || !shadow || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
+      const fraction = (width - RAIL_WIDTH) / ((expandedSidebarWidth ?? DRAWER_WIDTH) - RAIL_WIDTH);
+      nav.style.setProperty('--pane-alpha', String(paneAlpha(fraction, .22, .25)));
+      shadow.style.opacity = String(paneAlpha(fraction, .03, .86));
+    });
+    observer.observe(nav);
     return () => {
-      document.body.style.removeProperty('--sidebar-width');
-      document.body.style.removeProperty('--sidebar-content-offset');
-      document.body.classList.remove('sidebar-custom-width');
+      observer.disconnect();
+      nav.style.removeProperty('--pane-alpha');
+      shadow.style.removeProperty('opacity');
     };
-  }, [expandedSidebarWidth, hideDesktop]);
+  }, [sesl, hideDesktop, expandedSidebarWidth]);
+
+  // Full-bleed content and page gutters always reserve only the rail.
+  const railLayout = sesl || collapsed;
+  useLayoutEffect(() => {
+    if (hideDesktop) return;
+    document.body.classList.toggle('nav-collapsed', railLayout);
+    return () => document.body.classList.remove('nav-collapsed');
+  }, [railLayout, hideDesktop]);
+
+  const applySidebarWidth = useCallback((width: number | null) => {
+    const value = width === null ? '' : width + 'px';
+    if (sesl) {
+      // Keep drag updates local to the two fixed layers.
+      desktopNavRef.current?.style.setProperty('--sidebar-width', value);
+      shadowRef.current?.style.setProperty('--sidebar-width', value);
+      return;
+    }
+    document.body.style.setProperty('--sidebar-width', value);
+    document.body.style.setProperty('--sidebar-content-offset', width === null ? '' : (width + SIDEBAR_CONTENT_GUTTER) + 'px');
+    document.body.classList.toggle('sidebar-custom-width', width !== null);
+  }, [sesl]);
+
+  useLayoutEffect(() => {
+    if (hideDesktop) return;
+    applySidebarWidth(expandedSidebarWidth);
+    return () => applySidebarWidth(null);
+  }, [expandedSidebarWidth, hideDesktop, applySidebarWidth]);
 
   useEffect(() => {
     return () => {
@@ -595,6 +617,7 @@ export default function NavigationClient({
     pathname?.startsWith('/playground/') ||
     pathname?.startsWith('/work/')
   );
+  useCompactMobileNav(mobileNavRailRef, compactMobileNav && !shouldHideMobileNav && !searchFabOpen, pathname);
   mobileNavTabRefs.current.length = mobileNavCount;
 
   useEffect(() => {
@@ -809,13 +832,27 @@ export default function NavigationClient({
   };
 
   const toggleDesktopNav = useCallback(() => {
-    setDesktopNavIsResizing(true);
+    setDesktopNavIsResizing(!matchMedia('(prefers-reduced-motion: reduce)').matches);
     setDesktopIndicatorState((state) => ({
       ...state,
       instant: true,
     }));
-    setCollapsed((current) => !current);
-  }, []);
+    if (!sesl) sessionPreferences.setItem('sidebar-collapsed', String(!collapsed));
+    setCollapsed(!collapsed);
+  }, [collapsed, sesl]);
+
+  // Cancellation can mean another spring has already started in reverse.
+  // Keep the selection indicator still until the current width settles.
+  useEffect(() => {
+    if (!desktopNavIsResizing || desktopNavIsDragging) return;
+    let cancelled = false;
+    const tracks = desktopNavRef.current?.getAnimations().filter(track =>
+      'transitionProperty' in track && track.transitionProperty === 'width') ?? [];
+    void Promise.allSettled(tracks.map(track => track.finished)).then(() => {
+      if (!cancelled) setDesktopNavIsResizing(false);
+    });
+    return () => { cancelled = true; };
+  }, [desktopNavIsResizing, desktopNavIsDragging, collapsed, expandedSidebarWidth]);
 
   useEffect(() => {
     if (hideDesktop) return;
@@ -833,6 +870,13 @@ export default function NavigationClient({
   useEffect(() => {
     if (hideDesktop || collapsed) return;
     const navigateTabs = (event: globalThis.KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) {
+        event.preventDefault();
+        toggleDesktopNav();
+        desktopNavRef.current?.querySelector<HTMLElement>('.sidebar-toggle')?.focus({ preventScroll: true });
+        return;
+      }
+      if (!desktopNavRef.current?.contains(document.activeElement)) return;
       if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)
         || event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey
         || event.altKey || event.shiftKey || isKeyboardInput(event.target)
@@ -851,7 +895,7 @@ export default function NavigationClient({
     };
     window.addEventListener('keydown', navigateTabs);
     return () => window.removeEventListener('keydown', navigateTabs);
-  }, [hideDesktop, collapsed]);
+  }, [hideDesktop, collapsed, toggleDesktopNav]);
 
   useEffect(() => {
     if (hideDesktop || collapsed) {
@@ -935,6 +979,8 @@ export default function NavigationClient({
     }
 
     getSidebarResizeBounds();
+    const width = desktopNavRef.current?.offsetWidth ?? DRAWER_WIDTH;
+    drawerDrag.current = { width, start: event.clientX, requested: width };
     sidebarResizePointerIdRef.current = event.pointerId;
     event.currentTarget.setPointerCapture(event.pointerId);
     document.body.style.cursor = 'col-resize';
@@ -954,7 +1000,12 @@ export default function NavigationClient({
       return;
     }
 
-    resizeSidebarTo(event.clientX - nav.getBoundingClientRect().left);
+    const drag = drawerDrag.current;
+    const requested = drag.width + event.clientX - drag.start;
+    const { min, max } = sidebarResizeBoundsRef.current;
+    drag.requested = Math.max(sesl ? RAIL_WIDTH : min, requested > max ? max + (requested - max) * .02 : requested);
+    // Keep the handle under the pointer without writing storage on each move.
+    applySidebarWidth(drag.requested);
   };
 
   const finishSidebarResize = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -968,8 +1019,15 @@ export default function NavigationClient({
     }
     document.body.style.removeProperty('cursor');
     document.body.style.removeProperty('user-select');
-    setDesktopNavIsResizing(false);
+    const drag = drawerDrag.current;
+    const collapse = sesl && event.type === 'pointerup' && drag.requested < (drag.width + RAIL_WIDTH) / 2;
+    applySidebarWidth(expandedSidebarWidth);
     setDesktopNavIsDragging(false);
+    if (collapse) toggleDesktopNav();
+    else {
+      if (event.type === 'pointerup' && drag.requested !== drag.width) resizeSidebarTo(drag.requested);
+      setDesktopNavIsResizing(false);
+    }
   };
 
   const handleSidebarResizeKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -1054,7 +1112,8 @@ export default function NavigationClient({
       {!hideDesktop && (
         <>
           <div
-            className="desktop-nav-shadow"
+            ref={shadowRef}
+            className={`desktop-nav-shadow${collapsed ? ' collapsed' : ''}`}
             data-no-smooth-corners=""
             aria-hidden="true"
           />
@@ -1062,16 +1121,6 @@ export default function NavigationClient({
             ref={desktopNavRef}
             className={`tab-container desktop-nav${collapsed ? ' collapsed' : ''}${desktopNavIsResizing ? ' desktop-nav--resizing' : ''}${desktopNavIsDragging ? ' desktop-nav--dragging' : ''}`}
             data-no-smooth-corners=""
-            onTransitionEnd={(event) => {
-              if (event.currentTarget === event.target && event.propertyName === 'width') {
-                setDesktopNavIsResizing(false);
-              }
-            }}
-            onTransitionCancel={(event) => {
-              if (event.currentTarget === event.target && event.propertyName === 'width') {
-                setDesktopNavIsResizing(false);
-              }
-            }}
           >
           {!sesl && <div
             className={`desktop-nav-indicator${displayedDesktopNavIndex < 0 ? ' desktop-nav-indicator--hidden' : ''}${displayedDesktopNavIndex < 0 || desktopIndicatorState.instant || !desktopIndicatorState.hasMounted ? ' desktop-nav-indicator--instant' : ' desktop-nav-indicator--animate'}`}
@@ -1090,6 +1139,7 @@ export default function NavigationClient({
               className={`sidebar-toggle nav-icon-container ${collapsed ? 'sidebar-toggle-collapsed' : 'sidebar-toggle-expanded'}`}
               tabIndex={0}
               role="button"
+              aria-expanded={!collapsed}
               aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
               aria-describedby={descriptionId}
               aria-keyshortcuts="/"
@@ -1144,13 +1194,14 @@ export default function NavigationClient({
               aria-orientation="vertical"
               aria-valuemin={SIDEBAR_MIN_EXPANDED_WIDTH}
               aria-valuemax={SIDEBAR_MAX_EXPANDED_WIDTH}
-              aria-valuenow={Math.round(expandedSidebarWidth ?? SIDEBAR_MAX_EXPANDED_WIDTH)}
+              aria-valuenow={Math.round(expandedSidebarWidth ?? (sesl ? DRAWER_WIDTH : SIDEBAR_MAX_EXPANDED_WIDTH))}
               tabIndex={0}
               title="Drag to resize navigation. Double-click to reset."
               onPointerDown={handleSidebarResizePointerDown}
               onPointerMove={handleSidebarResizePointerMove}
               onPointerUp={finishSidebarResize}
               onPointerCancel={finishSidebarResize}
+              onLostPointerCapture={finishSidebarResize}
               onKeyDown={handleSidebarResizeKeyDown}
               onDoubleClick={resetSidebarWidth}
             />

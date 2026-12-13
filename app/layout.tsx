@@ -8,6 +8,7 @@ import { getBlogEnabled } from '../lib/getBlogFlag';
 import { getCornerSmoothingEnabled } from '../lib/getCornerSmoothingFlag';
 import { getFmpSeparatedViewEnabled } from '../lib/getFmpSeparatedViewFlag';
 import { getSeslRedesignEnabled } from '../lib/getSeslRedesignFlag';
+import { getCompactMobileNavEnabled } from '../lib/getCompactMobileNavFlag';
 import './globals.css';
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
@@ -90,9 +91,9 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [blogEnabledValue, cornerSmoothingEnabledValue, fmpSeparatedViewEnabledValue, site, seslRedesignValue] = await Promise.all([
+  const [blogEnabledValue, cornerSmoothingEnabledValue, fmpSeparatedViewEnabledValue, site, seslRedesignValue, compactMobileNav] = await Promise.all([
     getBlogEnabled(), getCornerSmoothingEnabled(), getFmpSeparatedViewEnabled(), getSiteContext(),
-    getSeslRedesignEnabled(),
+    getSeslRedesignEnabled(), getCompactMobileNavEnabled(),
   ]);
   
   return (
@@ -199,7 +200,7 @@ export default async function RootLayout({
                   var storedNavState = sessionStorage.getItem('sidebar-collapsed');
                   document.body.classList.toggle(
                     'nav-collapsed',
-                    storedNavState === null ? true : storedNavState === 'true'
+                    !!document.documentElement.dataset.seslRedesign || storedNavState !== 'false'
                   );
                 } catch (e) {
                   document.body.classList.add('nav-collapsed');
@@ -213,7 +214,7 @@ export default async function RootLayout({
             <a className="skip-link" href="#main-content" data-no-smooth-corners="">Skip to main content</a>
             <ProgressiveBlur />
             <ProgressiveBlur position="bottom" />
-            <Navigation />
+            <Navigation compactMobileNav={seslRedesignValue && compactMobileNav} />
             <main className="site-main" id="main-content">
               {children}
             </main>

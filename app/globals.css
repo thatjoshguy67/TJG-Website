@@ -6,6 +6,7 @@
 @import url('./styles/sesl-typography.css');
 @import url('./styles/sesl-motion.css');
 @import url('./styles/sesl-skin.css');
+@import url('./styles/sesl-controls.css');
 
 html {
     scroll-behavior: smooth;

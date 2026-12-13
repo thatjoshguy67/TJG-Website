@@ -1,0 +1,126 @@
+/* Voice Recorder 9.5 compound buttons, badges and seekbar dimensions. */
+.ui-badge {
+  display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box;
+  border-radius: var(--sesl-radius-full); min-width: 17px; min-height: 17px; padding-inline: 4px;
+  color: white; background: var(--sesl-sys-orange); font: var(--sesl-type-badge); vertical-align: middle;
+}
+.ui-split { padding-inline-start: 0; }
+.ui-split > button { flex: 1; border-radius: 0; background: transparent; }
+.ui-split > .ui-row-trailing { position: relative; padding-inline-start: 20px; }
+.ui-split > .ui-row-trailing::before {
+  content: ""; position: absolute; inset-inline-start: 0; height: 22px; width: 1px; background: var(--sesl-sys-outline-low);
+}
+.ui-check {
+  appearance: none; display: grid; place-items: center; flex: 0 0 20px; height: 20px; width: 20px;
+  margin: 0 14px 0 0; box-sizing: border-box; cursor: pointer;
+  border-radius: 6px; border: 1.5px solid var(--sesl-sys-surface-container-higher);
+  transition: background 150ms linear, border-color 150ms linear;
+}
+.ui-check:checked { background: var(--sesl-sys-primary); border-color: transparent; animation: ui-compound-recoil 283ms both; }
+.ui-check::after {
+  content: ""; width: 11px; height: 6px; border: solid white; border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg); clip-path: inset(0 100% 0 0);
+  transition: clip-path 180ms var(--sesl-ease-standard);
+}
+.ui-check:checked::after { clip-path: inset(0); }
+.ui-dialog .ui-row[data-row-kind="checkbox"] { padding-inline: 0; background: transparent; }
+.ui-edit, .ui-seek { display: flex; flex-wrap: wrap; padding-block: 10px; font: var(--sesl-type-list-label); color: var(--sesl-text1); }
+.ui-edit { flex-direction: column; gap: 4px; }
+.ui-edit > span { font: var(--sesl-type-subheader); color: var(--sesl-text4); }
+.ui-edit input {
+  min-width: 0; min-height: 40px; font: var(--sesl-type-list-label); color: inherit; background: transparent;
+  caret-color: var(--sesl-sys-primary); border: 0; border-bottom: 1px solid var(--sesl-sys-outline-low);
+}
+.ui-edit input:focus { outline: none; box-shadow: 0 2px var(--sesl-sys-primary); }
+.ui-edit input[aria-invalid="true"], .ui-edit [role="alert"] { border-color: var(--sesl-sys-red); color: var(--sesl-sys-red); }
+.ui-seek { justify-content: space-between; }
+.ui-seek > span + span { color: var(--sesl-sys-primary-bright); font-variant-numeric: tabular-nums; }
+.ui-seek input {
+  --track: 3px; --fill: var(--sesl-sys-primary); --rest: var(--sesl-sys-surface-container-higher);
+  appearance: none; margin: 0 7px; width: calc(100% - 14px); height: 44px; cursor: pointer;
+  background: linear-gradient(var(--fill) 0 0) left center no-repeat, linear-gradient(var(--rest) 0 0) center no-repeat;
+}
+.ui-seek input:dir(rtl) { background-position: right center, center; }
+.ui-seek input:active { --track: 13px; }
+.ui-seek input::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; border-radius: 50%; background: var(--fill); }
+.ui-seek input::-moz-range-thumb { width: 18px; height: 18px; border: none; border-radius: 50%; background: var(--fill); }
+.ui-progress { width: 100%; height: 4px; border: 0; border-radius: 4px; overflow: hidden; accent-color: var(--sesl-sys-primary); }
+.ui-subtabs {
+  display: flex; align-items: stretch; gap: 2px; padding: 4px; border-radius: 24px;
+  background: var(--sesl-sys-tone-on-tone); margin-block: 10px;
+}
+.ui-subtabs button {
+  flex: 1; min-height: 40px; padding: 4px 8px; background: transparent; border: 0; border-radius: 20px;
+  font: var(--sesl-type-tab); font-weight: 400; color: var(--sesl-text3); cursor: pointer;
+}
+.ui-subtabs button[aria-selected="true"] { color: var(--sesl-text1); font-weight: 600; background: var(--sesl-content-surface); }
+.ui-subtabs button:active { transform: scale(.95); }
+.ui-expand { border-radius: var(--ui-radius-group); background: var(--sesl-content-surface); }
+.ui-expand > div { display: grid; grid-template-rows: 0fr; }
+.ui-expand > div > div { min-height: 0; overflow: hidden; }
+.ui-expand > button[aria-expanded=true] + div { grid-template-rows: 1fr; }
+.ui-expand > button[aria-expanded=true] svg { rotate: 180deg; }
+.ui-sheet-handle { display: none; }
+.ui-sheet-handle + .ui-dialog-title { padding-top: 8px; }
+@media (max-width: 599px) {
+  .ui-dialog[data-sheet] { width: min(100% - 16px, 520px); transform: translateY(var(--drag, 0px)); }
+  .ui-sheet-handle { display: grid; place-items: center; min-height: 28px; touch-action: none; cursor: grab; }
+  .ui-sheet-handle::after { content: ""; width: 36px; height: 4px; background: var(--sesl-text5); border-radius: 4px; }
+}
+:root[data-sesl-redesign] .ui-toast.ui-snackbar {
+  display: flex; align-items: center; gap: 16px; width: max-content; border-radius: 24px;
+  pointer-events: auto; padding: 4px 16px; background: #303034; color: #fcfcff;
+}
+.ui-snackbar button { flex: none; min-height: 40px; background: none; border: 0; cursor: pointer; color: #aac6ff; font: var(--sesl-type-button); }
+.ui-selection-actions {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-evenly;
+  gap: 4px; padding: 4px; margin-block: 8px; background: var(--sesl-content-surface); border-radius: 26px;
+}
+.ui-selection-actions button + button { position: relative; }
+.ui-selection-actions button + button::before { content: ""; position: absolute; inset-inline-start: -2px; width: 1px; height: 18px; background: var(--sesl-sys-outline-low); }
+:is(.ui-check, .ui-seek input, .ui-snackbar button, .ui-subtabs button):focus-visible {
+  outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-expand > div, .ui-expand svg { transition: grid-template-rows 300ms var(--sesl-ease-standard), rotate 300ms var(--sesl-ease-standard); }
+  .ui-seek input { transition: background-size 200ms var(--sesl-ease-standard); }
+  .ui-subtabs button { transition: transform 250ms var(--sesl-ease-standard); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-check:checked, .ui-check::after, .ui-subtabs button:active { animation: none; transition: none; transform: none; }
+  .ui-check::after { transform: translateY(-1px) rotate(-45deg); }
+}
+@media (forced-colors: active) {
+  .ui-check, .ui-seek input { appearance: auto; }
+  .ui-check::after { display: none; }
+}
+.ui-selection { padding: 0 var(--sesl-list-padding-start) 12px; }
+.ui-selection .ui-group { margin-top: 8px; max-height: 45dvh; overflow-y: auto; overscroll-behavior: contain; }
+.ui-selection .ui-subtabs button[aria-selected=true] { background: var(--sesl-sys-surface-brightest); }
+.ui-selection-actions { background: var(--sesl-sys-tone-on-tone); }
+
+/* Voice Recorder thumb, Gallery month tip. Leave content beside the thumb clickable. */
+.ui-fast-scroll input {
+  position: fixed; inset-inline-end: 0; top: 104px; z-index: 90; width: 24px; height: calc(100dvh - 236px);
+  appearance: none; writing-mode: vertical-lr; margin: 0; opacity: 0; pointer-events: none;
+  background: transparent; transition: opacity 500ms linear;
+}
+.ui-fast-scroll input:is([data-show], :active, :focus-visible) { opacity: 1; transition-duration: 100ms; }
+.ui-fast-scroll input::-webkit-slider-thumb {
+  appearance: none; width: 24px; height: 48px; border-radius: 12px; background: var(--sesl-text4);
+  border: solid transparent; border-width: 4px 10px; background-clip: padding-box; cursor: grab; pointer-events: none;
+}
+.ui-fast-scroll input:is([data-show], :active)::-webkit-slider-thumb { pointer-events: auto; }
+.ui-fast-scroll input:active::-webkit-slider-thumb { border-inline-width: 4px; border-block-width: 3px; background-color: var(--sesl-sys-primary); }
+.ui-fast-scroll input::-moz-range-thumb { width: 5px; height: 40px; background: var(--sesl-text4); border-radius: 4px; border: 0; }
+.ui-fast-scroll input[data-show]::-moz-range-thumb { pointer-events: auto; }
+.ui-fast-scroll output {
+  position: fixed; left: 50%; top: calc(96px + env(safe-area-inset-top)); z-index: 91; translate: -50% 0;
+  background: var(--sesl-sys-surface-brightest); box-shadow: var(--sesl-elevation-md); color: var(--sesl-text1);
+  border-radius: 15px; padding: 6px 14px; font: var(--sesl-type-subheader); opacity: 0; pointer-events: none;
+  transition: opacity 150ms linear;
+}
+.ui-fast-scroll input:is(:active,:focus-visible) + output:not(:empty) { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .ui-fast-scroll :is(input, output) { transition: none; }
+}

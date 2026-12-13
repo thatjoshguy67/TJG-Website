@@ -1,7 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useId, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode } from 'react';
+import { useId, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode, type ComponentPropsWithRef } from 'react';
+import { Badge } from './Controls';
 import Switch from '../Switch';
 import { useSesl } from '../ThemeProvider';
 import Menu from './Menu';
@@ -27,7 +28,7 @@ function RowContent({ label, description, value, leading, trailing, dot, labelId
     {before}
     {leading && <span className="ui-row-leading" aria-hidden="true">{leading}</span>}
     <span className="ui-row-content">
-      <span className="ui-row-title" id={labelId}>{label}{dot && <span className="ui-row-dot" role="img" aria-label="New" />}</span>
+      <span className="ui-row-title" id={labelId}>{label}{dot && <Badge dot />}</span>
       {value != null && <span className="ui-row-value">{value}</span>}
       {description && <span className="ui-row-summary" id={descriptionId}>{description}</span>}
     </span>
@@ -58,7 +59,7 @@ export function Caption({ children, id }: { children: ReactNode; id?: string }) 
   return <p className="ui-caption" id={id}>{children}</p>;
 }
 
-export function ItemGroup({ className = '', children, ...props }: HTMLAttributes<HTMLDivElement>) {
+export function ItemGroup({ className = '', children, ...props }: ComponentPropsWithRef<'div'>) {
   const sesl = useSesl();
   return <div {...props} className={`${sesl ? 'ui-group' : 'list-group'} ${className}`} data-smooth-corners>{children}</div>;
 }
@@ -140,5 +141,28 @@ export function RadioRow({ name, value, label, description, checked, onChange, d
   return <label className={sesl ? 'ui-row ui-row-interactive' : 'list'} data-row-kind="radio" aria-disabled={disabled || undefined}>
     <RowContent label={label} description={description}
       before={<input className={sesl ? 'ui-radio' : undefined} type="radio" name={name} value={value} checked={checked} onChange={onChange} disabled={disabled} />} />
+  </label>;
+}
+
+/** Split preference. The primary target opens details independently of the toggle. */
+export function SwitchScreenRow({ id, label, description, checked, onChange, onOpen }: {
+  id: string; label: string; description?: string; checked: boolean;
+  onChange: (value: boolean) => void; onOpen: () => void;
+}) {
+  return <div className="ui-row ui-split" data-row-kind="switch-screen">
+    <ActionRow label={label} description={description} aria-haspopup="dialog" onClick={onOpen} />
+    <span className="ui-row-trailing">
+      <Switch id={id} checked={checked} onChange={onChange} ariaLabel={label} asLabel />
+    </span>
+  </div>;
+}
+
+export function CheckboxRow({ label, description, checked, onChange, disabled }: {
+  label: ReactNode; description?: ReactNode; checked: boolean; onChange: (value: boolean) => void; disabled?: boolean;
+}) {
+  return <label className="ui-row ui-row-interactive" data-row-kind="checkbox" aria-disabled={disabled || undefined}>
+    <RowContent label={label} description={description}
+      before={<input className="ui-check" type="checkbox" checked={checked} disabled={disabled}
+        onChange={event => onChange(event.currentTarget.checked)} />} />
   </label>;
 }

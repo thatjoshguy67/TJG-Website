@@ -10,6 +10,9 @@ import { useTheme, useSesl } from '../components/ThemeProvider';
 import { ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_LIGHT_BACKGROUNDS, ACCENT_DARK_CONTAINER_BACKGROUNDS, ACCENT_LIGHT_CONTAINER_BACKGROUNDS, type AccentColor } from '../../lib/themeColors';
 import TopAppBar from "../components/TopAppBar";
 import { Caption, CategoryHeader, ItemGroup, NavigationRow, InformationRow, SwitchRow } from '../components/ui/Rows';
+import BlurPreference from '../components/BlurPreference';
+import SelectionPanel from '../components/ui/SelectionPanel';
+import { Badge, LinearProgress } from '../components/ui/Controls';
 import { Button, Chip } from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import ThemeChoices from '../components/ThemeChoices';
@@ -171,8 +174,27 @@ function DemoTypography() {
 /* ------------------------------------------------------------------ */
 /*  Badge / chip variants                                              */
 /* ------------------------------------------------------------------ */
+const sampleOptions = ['Notifications', 'Dark mode sync', 'Experimental'].map(name => ({ key: name, name }));
+function DemoSelection() {
+  const [options, setOptions] = useState(sampleOptions);
+  const [previous, setPrevious] = useState(sampleOptions);
+  const [notice, setNotice] = useState(false);
+  return <>
+    <LinearProgress label="Options remaining" max={sampleOptions.length} value={options.length} />
+    {options.length ? <SelectionPanel options={options} label="Select options" action="Remove selected"
+      onApply={keys => {
+        setPrevious(options);
+        setOptions(options.filter(option => !keys.includes(option.key)));
+        setNotice(true);
+      }} /> : <Button onClick={() => setOptions(sampleOptions)}>Restore options</Button>}
+    {notice && <Toast message="Options removed" action={{ label: 'Undo', run: () => setOptions(previous) }}
+      onClose={() => setNotice(false)} />}
+  </>;
+}
+
 function DemoBadges() {
-  return <div className="playground-demo-actions"><span className="beta-chip">Beta</span></div>;
+  const sesl = useSesl();
+  return <div className="playground-demo-actions"><span className="beta-chip">Beta</span>{sesl && <><Badge dot /><Badge /><Badge count={12} /></>}</div>;
 }
 
 /* ------------------------------------------------------------------ */
@@ -249,6 +271,7 @@ function DemoColourPalette() {
 /*  Main playground content                                            */
 /* ------------------------------------------------------------------ */
 function PlaygroundContent() {
+  const sesl = useSesl();
   const [toggleA, setToggleA] = useState(true);
   const [toggleB, setToggleB] = useState(false);
   const [toggleC, setToggleC] = useState(true);
@@ -312,6 +335,15 @@ function PlaygroundContent() {
                 <ToggleRow id="demo-toggle-c" label="Experimental" description="Enable beta features" checked={toggleC} onChange={setToggleC} badge="Beta" />
               </ItemGroup>
             </Section>
+
+            {sesl && <>
+              <Section title="Display controls" description="Open the row to try the slider and checkbox. Changes stay in this preview." bare>
+                <ItemGroup><BlurPreference preview /></ItemGroup>
+              </Section>
+              <Section title="Selection" description="Filter options, select several and undo a removal." bare>
+                <DemoSelection />
+              </Section>
+            </>}
 
             {/* ---- Buttons ---- */}
             <Section title="Buttons" description="Primary, secondary, and disabled states">

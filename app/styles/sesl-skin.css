@@ -285,6 +285,59 @@
   :root[data-sesl-redesign] .mobile-nav-tab svg { width: 24px; height: 24px; }
   :root[data-sesl-redesign] .mobile-nav-label { font: 400 var(--sesl-font-size-5xs)/1.2 var(--sesl-font-family); color: inherit; }
   :root[data-sesl-redesign] .mobile-nav-tab--active .mobile-nav-label { font-weight: 600; }
+  /* The compact selection extends beyond the icon spacing. Reserve that
+   * overhang at both ends so the first and last pills follow the rail. */
+  :root[data-sesl-redesign] .mobile-nav-bar:has(> [data-scroll-labels="hidden"]):not(:has(:focus-visible)) {
+    --tab-overhang: 4px;
+    --compact-tabs: calc(var(--compact-tab-count, 4) * 52px + 2 * (var(--sesl-main-tab-inset) + var(--tab-overhang)));
+    --sesl-tab-width: min(100% - 32px, var(--compact-tabs));
+    --sesl-tab-fab-width: min(100% - 32px, var(--compact-tabs) + var(--sesl-fab-lane));
+    --sesl-main-tab-height: 52px;
+    --compact-tab-margin: 2px;
+  }
+  :root[data-sesl-redesign] .mobile-nav-bar:has(> [data-scroll-labels="hidden"][data-item-count="3"]) {
+    --compact-tab-count: 3;
+  }
+  :root[data-sesl-redesign] .mobile-nav-tabs {
+    margin-block: var(--compact-tab-margin, 0px);
+    padding-inline: calc(var(--sesl-main-tab-inset) + var(--tab-overhang, 0px));
+  }
+  /* Paint outside each link without overlapping the neighbouring hit targets. */
+  :root[data-sesl-redesign] [data-scroll-labels] .mobile-nav-tab--active {
+    background: transparent; border: 0; box-shadow: none;
+  }
+  :root[data-sesl-redesign] [data-scroll-labels] .mobile-nav-tab--active::after {
+    content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
+    border-radius: var(--sesl-radius-full); background: var(--sesl-main-tab-selected);
+  }
+  :root[data-sesl-redesign] [data-scroll-labels] .mobile-nav-tab::before,
+  :root[data-sesl-redesign] [data-scroll-labels] .mobile-nav-tab--active::after {
+    inset-inline: calc(-1 * var(--tab-overhang, 0px));
+  }
+  :root[data-sesl-redesign] [data-scroll-labels="hidden"] .mobile-nav-tab {
+    padding-block: 0;
+  }
+  :root[data-sesl-redesign] [data-scroll-labels="hidden"]:not(:has(:focus-visible)) .mobile-nav-tab-content {
+    translate: 0 calc(50% - 12px);
+  }
+  :root[data-sesl-redesign] [data-scroll-labels="hidden"]:not(:has(:focus-visible)) .mobile-nav-label {
+    opacity: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-sesl-redesign] .mobile-nav-tabs {
+      --tab-resize: 450ms var(--sesl-spring-search-margin);
+      transition: min-height var(--tab-resize), margin-block var(--tab-resize), padding-inline var(--tab-resize);
+    }
+    :root[data-sesl-redesign] [data-scroll-labels] .mobile-nav-tab--active::after {
+      transition: inset-inline var(--tab-resize);
+    }
+    :root[data-sesl-redesign] [data-scroll-labels] .mobile-nav-tab-content {
+      transition: translate var(--sesl-duration-default) var(--sesl-ease-standard);
+    }
+    :root[data-sesl-redesign] [data-scroll-labels] .mobile-nav-label {
+      transition: opacity var(--sesl-duration-short) linear;
+    }
+  }
 }
 
 /* A drawer row owns its selection and feedback. Keeping a single painted
@@ -406,12 +459,9 @@
   --plate-tint: var(--ui-blur-tint);
   --plate-solid: var(--ui-floating-fill);
 }
-/* Keep text readable if WebKit accepts the filter but skips painting the backdrop. */
-@supports (-webkit-backdrop-filter: blur(1px)) {
-  :root[data-sesl-redesign] :is(.ui-menu, .floating-search-bar) {
-    --plate-tint: color-mix(in srgb, var(--plate-solid) var(--sesl-non-blur-alpha-md), transparent);
-  }
-}
+/* Leave filtered surfaces transparent. Solid fallback below also covers
+ * browsers without a filter and the reduced-transparency preference. */
+:root[data-sesl-redesign][data-blur-quality="light"] { --blur-cap: .5; }
 :root[data-sesl-redesign] .top-app-bar {
   --plate-blur: var(--sesl-blur-toolbar);
   --plate-solid: var(--sesl-toolbar-floating-fill);
@@ -498,37 +548,87 @@
 :root[data-sesl-redesign] {
   --sesl-drawer-width: 300px;
   --sesl-drawer-inset: 10px;
-  --sesl-ease-elevation: cubic-bezier(.03, .86, 0, 1);
-  /* Critically damped spring (stiffness 361), sampled over 350ms. */
-  --sesl-spring-drawer: linear(0, .143 10%, .383 20%, .592 30%, .743 40%, .844 50%, .907 60%, .946 70%, .969 80%, .982 90%, 1);
+  --sesl-rail-width: 72px;
+  --sesl-drawer-motion: 440ms var(--sesl-spring-drawer);
+  --sesl-spring-drawer: cubic-bezier(.2, .55, .15, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  /* ResponsivePaneLayout: critical damping, stiffness 361. Sample
+   * 1 - (1 + 19t) exp(-19t) at 20ms intervals down to subpixel travel. */
+  :root[data-sesl-redesign] { --sesl-spring-drawer: linear(0, 0.0563, 0.1769, 0.3156, 0.4488, 0.5663, 0.6645, 0.744, 0.8067, 0.8554, 0.8926, 0.9208, 0.9418, 0.9575, 0.9691, 0.9776, 0.9838, 0.9883, 0.9916, 0.994, 0.9957, 0.9969, 1); }
 }
 @media screen and (min-width: 700px) {
   :root[data-sesl-redesign] body:not(.sidebar-custom-width) { --sidebar-width: var(--sesl-drawer-width); }
-  :root[data-sesl-redesign] .tab-container.desktop-nav {
+  /* The overlay grows independently of the permanently reserved rail. */
+  :root[data-sesl-redesign] .tab-container.desktop-nav,
+  :root[data-sesl-redesign] .desktop-nav-shadow {
+    width: var(--sidebar-width, var(--sesl-drawer-width));
     top: var(--sesl-drawer-inset); bottom: var(--sesl-drawer-inset); left: var(--sesl-drawer-inset);
     border-radius: var(--sesl-radius-lg);
-    background: color-mix(in srgb, var(--sesl-sys-surface-bright) var(--sesl-non-blur-alpha-lg), transparent);
-    -webkit-backdrop-filter: none; backdrop-filter: none;
-    transition: width 350ms var(--sesl-spring-drawer), background-color 350ms var(--sesl-ease-standard);
   }
-  :root[data-sesl-redesign]:not([data-progressive-blur="false"]) body:not(.nav-collapsed) .tab-container.desktop-nav {
-    background: var(--sesl-blur-dialog-tint);
-    -webkit-backdrop-filter: var(--sesl-blur-dialog); backdrop-filter: var(--sesl-blur-dialog);
+  :root[data-sesl-redesign] .desktop-nav.collapsed,
+  :root[data-sesl-redesign] .desktop-nav-shadow.collapsed { width: var(--sesl-rail-width); }
+  :root[data-sesl-redesign] .desktop-nav-shadow { opacity: 1; }
+  :root[data-sesl-redesign] .desktop-nav-shadow.collapsed { opacity: 0; }
+  :root[data-sesl-redesign] .desktop-nav-resize-handle { display: block; }
+  :root[data-sesl-redesign] .tab-container.desktop-nav {
+    background: transparent; overflow: hidden;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    transition: width var(--sesl-drawer-motion);
+  }
+  /* Keep the backdrop alive throughout closing. Only the surface fades,
+   * so the foreground icons stay sharp and stationary. */
+  :root[data-sesl-redesign] .tab-container.desktop-nav::before,
+  :root[data-sesl-redesign] .tab-container.desktop-nav::after {
+    content: ''; position: absolute; inset: 0; box-sizing: border-box; border-radius: inherit; pointer-events: none;
+    opacity: var(--pane-alpha, 1);
+  }
+  :root[data-sesl-redesign] .tab-container.desktop-nav::before {
+    background: color-mix(in srgb, var(--sesl-sys-surface-bright) var(--sesl-non-blur-alpha-lg), transparent);
+  }
+  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+    :root[data-sesl-redesign][data-progressive-blur="true"] .tab-container.desktop-nav::before {
+      background: var(--sesl-blur-dialog-tint);
+      -webkit-backdrop-filter: var(--sesl-blur-dialog); backdrop-filter: var(--sesl-blur-dialog);
+    }
   }
   :root[data-sesl-redesign] .tab-container.desktop-nav::after {
-    content: ''; position: absolute; inset: 0; z-index: 2; box-sizing: border-box; padding: 1px; border-radius: inherit; pointer-events: none;
-    background: linear-gradient(to bottom, var(--sesl-rim-color), transparent 75%);
+    z-index: 2; padding: 1px; background: linear-gradient(to bottom, var(--sesl-rim-color), transparent 75%);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-    opacity: 1; transition: opacity 350ms var(--sesl-ease-standard);
   }
-  :root[data-sesl-redesign] body.nav-collapsed .tab-container.desktop-nav { background: transparent; }
-  :root[data-sesl-redesign] body.nav-collapsed .tab-container.desktop-nav::after { opacity: 0; }
+  :root[data-sesl-redesign] body .tab-container.desktop-nav.collapsed::before,
+  :root[data-sesl-redesign] body .tab-container.desktop-nav.collapsed::after {
+    opacity: var(--pane-alpha, 0);
+  }
   :root[data-sesl-redesign] .desktop-nav-shadow {
-    top: var(--sesl-drawer-inset); bottom: var(--sesl-drawer-inset); left: var(--sesl-drawer-inset);
-    border-radius: var(--sesl-radius-lg); box-shadow: var(--sesl-elevation-lg);
-    transition: opacity 350ms var(--sesl-ease-elevation), width 350ms var(--sesl-spring-drawer);
+    box-shadow: var(--sesl-elevation-lg);
+    transition: width var(--sesl-drawer-motion);
   }
+
+  /* A fixed 44dp icon slot inside both the rail and drawer. Reveal the
+   * remaining row with the drawer edge instead of resizing its children. */
+  :root[data-sesl-redesign] body .tab-container.desktop-nav :is(.icon-container, .nav-footer) {
+    padding: 14px !important; align-items: stretch !important; gap: 12px !important; transition: none;
+  }
+  :root[data-sesl-redesign] body .tab-container.desktop-nav :is(.nav-icon-container, .nav-icon-container-selected, .sidebar-toggle) {
+    display: flex; flex: none; width: 100%; min-width: 0; max-width: none; height: 40px; min-height: 40px; max-height: none;
+    margin: 0 !important; padding: 0 10px !important; gap: 0; justify-content: flex-start; overflow: hidden;
+  }
+  :root[data-sesl-redesign] body .tab-container.desktop-nav .sidebar-toggle { width: 44px; }
+  :root[data-sesl-redesign] body .tab-container.desktop-nav .desktop-nav-content {
+    gap: 12px; padding: 0; transition: none;
+  }
+  :root[data-sesl-redesign] .desktop-nav svg { flex: 0 0 24px; }
+  :root[data-sesl-redesign] body .desktop-nav :is(.nav-label, .nav-label-selected) {
+    flex: none; max-width: none; transform: none; font: var(--sesl-type-drawer-label);
+    opacity: 1; transition: opacity 180ms var(--sesl-ease-standard) 40ms;
+  }
+  :root[data-sesl-redesign] body .desktop-nav .nav-label-selected { font-weight: 700; }
+  :root[data-sesl-redesign] body .desktop-nav.collapsed :is(.nav-label, .nav-label-selected) {
+    opacity: 0; transition: opacity 100ms linear;
+  }
+  :root[data-sesl-redesign] body:has(.desktop-nav--dragging) .desktop-nav-shadow { transition: none; }
 }
 
 /* Mobile main tabs fill the capped navigation row with equal tabs. */
@@ -743,4 +843,20 @@
   :root[data-sesl-redesign] .post-search-find { gap: 0; }
   :root[data-sesl-redesign] .post-search-find-count { padding-inline-end: 0; }
   :root[data-sesl-redesign] .post-search-field:has(.post-search-find) .post-search-bar { padding-inline: 12px 4px; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root[data-sesl-redesign][data-progressive-blur] .tab-container.desktop-nav::before {
+    background: var(--sesl-sys-surface-bright);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-sesl-redesign] .desktop-nav,
+  :root[data-sesl-redesign] .desktop-nav::before,
+  :root[data-sesl-redesign] .desktop-nav::after,
+  :root[data-sesl-redesign] .desktop-nav-shadow,
+  :root[data-sesl-redesign] .desktop-nav :is(.nav-label, .nav-label-selected) { transition: none !important; }
 }

@@ -104,7 +104,7 @@ a.ui-row:any-link { color: var(--sesl-text1); }
 @container (max-width: 250px) {
   .ui-row { --sesl-list-padding-start: 12px; --sesl-list-padding-end: 2px; --sesl-list-divider-inset: 10px; }
 }
-@container (max-width: 320px) {
+@container (max-width: 20rem) {
   .ui-row[data-row-kind="switch"] .ui-row-inner { flex-wrap: wrap; }
   .ui-row[data-row-kind="switch"] .ui-row-content { flex-basis: 100%; padding-bottom: 0; }
   .ui-row[data-row-kind="switch"] .ui-row-trailing { margin-inline-start: auto; padding-block: var(--sesl-space-sm-60); }

@@ -23,7 +23,8 @@ export function useExitCompletion(
       void Promise.allSettled(tracks.map(track => track.finished)).then(finish);
     }
     // Covers older browsers and animations interrupted by a hidden document.
-    timer = setTimeout(finish, 400);
+    const duration = Math.max(0, ...(tracks ?? []).map(track => Number(track.effect?.getComputedTiming().endTime) || 0));
+    timer = setTimeout(finish, Math.max(400, duration + 80));
     reduced.addEventListener('change', finish);
     return () => {
       done = true;

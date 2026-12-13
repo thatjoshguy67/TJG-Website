@@ -1,4 +1,10 @@
 'use client';
+import { Button } from '../components/ui/Button';
+import { ListMotion } from '../components/ui/ListMotion';
+import { LinearProgress } from '../components/ui/Controls';
+import { useMemo, useRef } from 'react';
+import { useTheme } from '../components/ThemeProvider';
+import FastScroller from '../components/ui/FastScroller';
 import BlogThumbnail from '../components/BlogThumbnail';
 import type { BlogSummary } from '../../lib/blog';
 import { stripHtmlAndDecode } from '../../lib/portableText';
@@ -42,7 +48,17 @@ interface BlogPostsWithSearchProps {
 
 export default function BlogPostsWithSearch({ categoryMap }: BlogPostsWithSearchProps) {
   const { layout, filteredPosts, loading, error, hasMore, loadMore, retry, searchQuery, activeCategory, setSearchQuery, setActiveCategory } = useBlogSearch();
+  const { hydrated, seslRedesign } = useTheme();
   const Group = layout === 'list' ? ItemGroup : 'div';
+  const list = useRef<HTMLDivElement>(null);
+  const months = useMemo(() => {
+    if (!seslRedesign || filteredPosts.length < 12) return [];
+    const formatter = new Intl.DateTimeFormat('en-GB', { year: 'numeric', month: 'long' });
+    return filteredPosts.map(post => {
+      const date = new Date(post.date);
+      return Number.isFinite(date.getTime()) ? formatter.format(date) : '';
+    });
+  }, [seslRedesign, filteredPosts]);
   const categoryLabel = activeCategory && (categoryMap[activeCategory] ?? activeCategory);
   const count = filteredPosts.length;
   const initialImageIds = new Set(
@@ -62,31 +78,32 @@ export default function BlogPostsWithSearch({ categoryMap }: BlogPostsWithSearch
               {count}{hasMore && '+'} {count === 1 && !hasMore ? 'article' : 'articles'}
             </>}
           </span>
-          <button type="button" onClick={() => {setSearchQuery(''); setActiveCategory(null);}}>Clear filters</button>
+          <Button emphasis="low" size="compact" onClick={() => {setSearchQuery(''); setActiveCategory(null);}}>Clear filters</Button>
         </div>}
-        {(loading || error) && (
-          <p role="status" aria-live="polite">{loading ? 'Loading articles…' : error}</p>
-        )}
-        {error && <button onClick={retry}>Retry search</button>}
+        {loading && <LinearProgress label="Loading articles" />}
+        {error && <p role="status">{error}</p>}
+        {error && <Button onClick={retry}>Retry search</Button>}
         {filteredPosts.length > 0 ? (
           <div className="section">
-            <Group className={layout === 'list' ? 'blog-post-list' : 'list-group blog-post-grid'}>
+            <Group ref={list} className={layout === 'list' ? 'blog-post-list' : 'list-group blog-post-grid'}>
               {filteredPosts.map((post) => {
                 const categories = post.categories
                   ?.map((catSlug: string) => categoryMap[catSlug] || catSlug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()))
                   .filter(Boolean) ?? [];
 
-                if (layout === 'list') return <BlogListRow key={post.id} post={post} categories={categories} />;
-                return (
-                  <BlogContentCard key={post.id} post={post} categories={categories} preload={initialImageIds.has(post.id)} />
-                );
+                return <ListMotion key={post.id} id={post.id}>
+                  {layout === 'list'
+                    ? <BlogListRow post={post} categories={categories} />
+                    : <BlogContentCard post={post} categories={categories} preload={initialImageIds.has(post.id)} />}
+                </ListMotion>;
               })}
             </Group>
+            {hydrated && months.length > 0 && <FastScroller list={list} labels={months} />}
           </div>
         ) : !loading && !error && (
           <EmptyState label="No Posts Found" description="No articles found. Try different keywords or categories." />
         )}
-        {hasMore && !error && <button className="blog-button" onClick={loadMore} disabled={loading}>Load more articles</button>}
+        {hasMore && !error && <Button onClick={loadMore} disabled={loading}>Load more articles</Button>}
       </div>
       <GoToTop />
     </>

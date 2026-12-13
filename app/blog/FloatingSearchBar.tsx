@@ -5,20 +5,15 @@ import { ListFilter } from '@thatjoshguy/oneui-icons';
 import type { BlogCategory } from '../../lib/blog';
 import { blogSortLabels, type BlogSort } from '../../lib/blogSort';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import { EntryChip } from '../components/ui/Button';
 import { RadioRow } from '../components/ui/Rows';
 import { useBlogSearch } from './BlogSearchWrapper';
-import { followSearchViewport } from './searchViewport';
+import { useSesl } from '../components/ThemeProvider';
+import { useSearchView } from './useSearchView';
 import SearchShortcutChip from '../components/SearchShortcutChip';
 import './FloatingSearchBar.css';
 
-import { useState, useRef, useEffect, useSyncExternalStore } from 'react';
-import { useSesl } from '../components/ThemeProvider';
-import { searchFab, useSearchFab } from '../../lib/searchFab';
-
-const MOBILE_QUERY = '(max-width: 699px)';
-const subscribeMobile = (onChange: () => void) => { const query = window.matchMedia(MOBILE_QUERY); query.addEventListener('change', onChange); return () => query.removeEventListener('change', onChange); };
-/** Matches the plate collapse animation (width spring). */
-const FAB_COLLAPSE_MS = 500;
+import { useEffectEvent, useLayoutEffect, useState, useRef } from 'react';
 
 interface FilterProps {
   categories: BlogCategory[];
@@ -71,50 +66,19 @@ interface BlogSearchControlProps extends FilterProps {
 
 export function BlogSearchControl({ searchQuery, setSearchQuery, inline = false, ...filters }: BlogSearchControlProps) {
   const { categories, activeCategory, sort, applyFilters } = filters;
+  const sesl = useSesl();
   const [editing, setEditing] = useState(false);
   const filterRef = useRef<HTMLButtonElement>(null);
-  const anchorRef = useRef<HTMLDivElement>(null);
-  const sesl = useSesl();
-  const mobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia(MOBILE_QUERY).matches, () => false);
-  const fabMode = sesl && !inline && mobile;
-  const { open: fabOpen } = useSearchFab();
-  const [collapsing, setCollapsing] = useState(false);
-  const collapseTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const fabState = !fabMode ? undefined : collapsing ? 'closing' : fabOpen ? 'open' : 'closed';
-  const collapse = () => {
-    if (!fabMode || !fabOpen || collapsing) return;
-    setCollapsing(true);
-    searchFab.startClosing();
-    collapseTimer.current = setTimeout(() => { setCollapsing(false); searchFab.close(); }, FAB_COLLAPSE_MS);
-  };
-  useEffect(() => () => clearTimeout(collapseTimer.current), []);
-  useEffect(() => {
-    const anchor = anchorRef.current;
-    if (anchor && !inline) return followSearchViewport(anchor);
-  }, [inline]);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const { anchorRef, inputRef, searchBarRef, fabState, mobile, collapse } = useSearchView({ inline, editing });
   const [searchFocused, setSearchFocused] = useState(false);
-  useEffect(() => {
-    if (!fabMode) return;
-    return searchFab.register(() => inputRef.current?.focus({ preventScroll: true }));
-  }, [fabMode]);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (editing || event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.shiftKey) return;
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        if (inputRef.current && document.activeElement === inputRef.current) {
-          inputRef.current.blur();
-            return;
-        }
-        inputRef.current?.focus();
-        inputRef.current?.select();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editing]);
+  // A fast typist can edit the server-rendered field before React attaches
+  // onChange. Adopt that value before a filter or layout update can clear it.
+  const adoptInitialInput = useEffectEvent(() => {
+    const typed = inputRef.current?.value;
+    if (typed && !searchQuery) setSearchQuery(typed);
+  });
+  useLayoutEffect(() => { adoptInitialInput(); }, []);
 
   const activeCategoryName = activeCategory
     ? categories.find(c => c.slug === activeCategory)?.name ?? activeCategory
@@ -127,6 +91,25 @@ export function BlogSearchControl({ searchQuery, setSearchQuery, inline = false,
 
   const filterLabel = activeCategoryName ? `Filter and sort, ${activeCategoryName}` : 'Filter and sort';
   const hidden = fabState === 'closed' || fabState === 'closing';
+  const filterButton = (
+    <button
+      ref={filterRef}
+      type="button"
+      className={activeCategoryName ? 'floating-search-filter-chip-label' : 'floating-search-filter-btn'}
+      aria-label={filterLabel}
+      aria-haspopup="dialog"
+      aria-expanded={editing}
+      title={`${filterLabel} · ${blogSortLabels[sort]}`}
+      data-sorted={sort !== 'newest' || undefined}
+      tabIndex={hidden ? -1 : undefined}
+      onClick={event => {
+        event.currentTarget.focus({ preventScroll: true });
+        setEditing(true);
+      }}
+    >
+      {activeCategoryName || <ListFilter size={24} color="currentColor" />}
+    </button>
+  );
 
   return (
     <>
@@ -147,6 +130,7 @@ export function BlogSearchControl({ searchQuery, setSearchQuery, inline = false,
           }}
         >
           <div
+            ref={searchBarRef}
             className="floating-search-bar"
             onMouseDown={event => {
               // WebKit can blur the current control before the button receives its click.
@@ -185,41 +169,10 @@ export function BlogSearchControl({ searchQuery, setSearchQuery, inline = false,
               </button>
             )}
 
-            <div className={activeCategoryName ? 'floating-search-filter-chip' : 'floating-search-filter'}>
-              <button
-                ref={filterRef}
-                type="button"
-                className={activeCategoryName ? 'floating-search-filter-chip-label' : 'floating-search-filter-btn'}
-                aria-label={filterLabel}
-                aria-haspopup="dialog"
-                aria-expanded={editing}
-                title={`${filterLabel} · ${blogSortLabels[sort]}`}
-                data-sorted={sort !== 'newest' || undefined}
-                tabIndex={hidden ? -1 : undefined}
-                onClick={event => {
-                  event.currentTarget.focus({ preventScroll: true });
-                  setEditing(true);
-                }}
-              >
-                {activeCategoryName || <ListFilter size={24} color="currentColor" />}
-              </button>
-              {activeCategoryName && (
-                <button
-                  type="button"
-                  className="floating-search-filter-chip-close"
-                  tabIndex={hidden ? -1 : undefined}
-                  onClick={() => {
-                    filterRef.current?.focus({ preventScroll: true });
-                    applyFilters(null, sort);
-                  }}
-                  aria-label="Clear category filter"
-                >
-                  <svg width="8" height="8" viewBox="0 0 10 10" fill="none">
-                    <path d="M1 1L9 9M9 1L1 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-                  </svg>
-                </button>
-              )}
-            </div>
+            <EntryChip label="Clear category filter" hidden={hidden} onRemove={activeCategoryName ? () => {
+              filterRef.current?.focus({ preventScroll: true });
+              applyFilters(null, sort);
+            } : undefined}>{filterButton}</EntryChip>
           </div>
         </div>
       </div>

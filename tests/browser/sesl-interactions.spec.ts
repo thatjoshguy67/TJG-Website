@@ -490,6 +490,25 @@ test('Blog options apply category and sort together across pages and article Bac
   expect(queries[2].has('category')).toBe(false);
 });
 
+test('blog search adopts text entered before hydration', async ({ page }) => {
+  await page.setViewportSize({ width: 1100, height: 840 });
+  let release!: () => void;
+  const ready = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/_next/static/**/*.js*', async route => {
+    await ready;
+    await route.continue();
+  });
+  const input = page.getByRole('textbox', { name: 'Search blog' });
+  try {
+    await page.goto('/blog', { waitUntil: 'commit' });
+    await input.fill('design', { timeout: 5000 });
+  } finally {
+    release();
+  }
+  await expect(page.locator('.floating-search-clear')).toBeVisible();
+  await expect(input).toHaveValue('design');
+});
+
 test('Desktop blog search opens the same filter and sort dialog and keeps typed text', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 840 });
   await page.goto('/blog');
@@ -539,4 +558,126 @@ test('Blog grid aligns mixed-length cards and reserves 16:9 for missing or broke
       if (width >= 700) expect(item.height).toBeCloseTo(measurements[0].height, 1);
     }
   }
+});
+
+test('the compact title releases after a short second scroll', async ({ page }) => {
+  await page.setViewportSize({ width: 510, height: 740 });
+  await page.goto('/settings');
+  const bar = page.locator('.top-app-bar');
+  await expect(bar).toHaveAttribute('data-appbar-phase', 'expanded');
+  await page.evaluate(() => window.scrollTo({ top: 130, behavior: 'instant' }));
+  await expect(bar).toHaveAttribute('data-appbar-phase', 'collapsed');
+  await page.evaluate(() => window.scrollBy({ top: 21, behavior: 'instant' }));
+  await expect(bar).toHaveAttribute('data-appbar-phase', 'floating');
+  await expect(bar.locator('.top-app-bar-title')).toHaveCSS('opacity', '0');
+  await expect(bar.locator('a[aria-label="Back"]')).toBeVisible();
+});
+
+test('keyboard search reveals the mobile field, preserves the query and hands back to the FAB', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/blog');
+  const plate = page.locator('.floating-search-anchor');
+  await expect(plate).toHaveAttribute('data-fab-state', 'closed');
+  await page.keyboard.press('Control+k');
+  await expect(plate).toHaveAttribute('data-fab-state', 'open');
+  const input = page.getByRole('textbox', { name: 'Search blog' });
+  await expect(input).toBeFocused();
+  await input.fill('design');
+  await input.press('Escape');
+  await expect(plate).toHaveAttribute('data-fab-state', 'closed');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(input).toHaveValue('design');
+});
+
+test('split preference edits strength independently and restores the saved value', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/settings');
+  const details = page.getByRole('button', { name: /^Blur effects/ });
+  const toggle = page.getByRole('switch', { name: 'Blur effects' });
+  await expect(toggle).toBeChecked();
+  await details.click();
+  const slider = page.getByRole('slider', { name: 'Strength' });
+  await slider.press('Home');
+  await page.getByRole('checkbox', { name: /^Adaptive blur/ }).uncheck();
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(details).toContainText('25%');
+  await expect(toggle).toBeChecked();
+  await page.reload();
+  await expect(details).toContainText('25%');
+  await details.click();
+  await expect(slider).toHaveValue('25');
+  await expect(page.getByRole('checkbox', { name: /^Adaptive blur/ })).not.toBeChecked();
+  await slider.press('End');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(details).toContainText('25%');
+});
+
+test('selection in Playground can be filtered, changed with tabs and undone', async ({ page }) => {
+  await page.goto('/playground');
+  await page.getByRole('button', { name: 'Select options' }).click();
+  const selection = page.locator('.ui-selection');
+  await selection.getByRole('searchbox').fill('notif');
+  await selection.getByRole('button', { name: 'Select all' }).click();
+  await selection.getByRole('tab', { name: 'All' }).press('ArrowRight');
+  await expect(selection.getByRole('checkbox')).toHaveCount(1);
+  await selection.getByRole('button', { name: 'Remove selected' }).click();
+  await expect(selection.getByRole('checkbox')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(selection.getByRole('checkbox')).toHaveCount(3);
+});
+
+test('long results expose a date tip and animate layout changes only inside the list', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  await page.route('**/api/blog/posts?*', route => route.fulfill({ json: {
+    posts: Array.from({ length: 24 }, (_, i) => ({
+      id: 'archive-' + i, slug: 'archive-' + i, title: { rendered: 'Archive article ' + i },
+      date: '2025-08-12', excerpt: { rendered: 'Description' }, categories: [], tags: [], featuredImageUrl: null,
+    })), hasMore: false,
+  } }));
+  await page.goto('/blog');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  const input = page.getByRole('textbox', { name: 'Search blog' });
+  await input.fill('archive');
+  await expect(page.locator('.blog-index-card')).toHaveCount(24);
+  await input.press('Escape');
+  const slider = page.getByRole('slider', { name: 'Scroll articles' });
+  await slider.focus();
+  await slider.press('End');
+  await expect(slider).toHaveAttribute('aria-valuetext', 'August 2025');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  await slider.press('Home');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.getByRole('button', { name: 'Change blog layout' }).click();
+  const frames = await page.evaluateHandle(() => {
+    const samples: string[] = [];
+    let remaining = 100;
+    function sample() {
+      if (document.documentElement.matches(':active-view-transition-type(sesl-list)')) {
+        for (const animation of document.getAnimations()) {
+          const pseudo = (animation.effect as KeyframeEffect)?.pseudoElement;
+          if (pseudo?.includes('item-archive-')) samples.push(pseudo);
+        }
+      }
+      if (!samples.length && --remaining) requestAnimationFrame(sample);
+    }
+    if (CSS.supports('selector(:active-view-transition-type(sesl-list))')) requestAnimationFrame(sample);
+    return samples;
+  });
+  await page.getByRole('menuitemradio', { name: 'List' }).click();
+  await expect(page.locator('.blog-list-row')).toHaveCount(24);
+  if (browserName === 'chromium') await expect.poll(() => frames.evaluate(samples => samples.length)).toBeGreaterThan(0);
+});
+
+test('resetting selected overrides leaves other settings intact and supports Undo', async ({ page, context }) => {
+  await page.goto('/settings/feature-flags');
+  await page.getByRole('button', { name: 'Select overrides' }).click();
+  const selection = page.locator('.ui-selection');
+  await expect(selection.getByRole('checkbox').first()).toBeVisible();
+  const before = (await context.cookies()).filter(cookie => cookie.name.startsWith('ff-'));
+  await selection.getByRole('checkbox').first().check();
+  await selection.getByRole('button', { name: 'Reset selected' }).click();
+  const remaining = (await context.cookies()).filter(cookie => cookie.name.startsWith('ff-'));
+  expect(remaining).toHaveLength(before.length - 1);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect.poll(async () => (await context.cookies()).filter(cookie => cookie.name.startsWith('ff-')).length).toBe(before.length);
 });

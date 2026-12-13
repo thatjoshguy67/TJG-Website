@@ -5,6 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { useState, useSyncExternalStore, useCallback, useRef, Suspense } from "react";
 import { LoadingDots } from "../../components/LoadingAnim";
 import TopAppBar from "../../components/TopAppBar";
+import { useSesl } from '../../components/ThemeProvider';
+import SelectionPanel from '../../components/ui/SelectionPanel';
+import Toast from '../../components/Toast';
 import Switch from "../../components/Switch";
 import { ActionRow, Caption, ChoiceRow, InformationRow, ItemSection } from "../../components/ui/Rows";
 import PageTransition from "../../components/ui/PageTransition";
@@ -293,21 +296,28 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
     notifyOverridesChanged();
   }, []);
 
-  const handleResetAll = useCallback(() => {
-    for (const flag of [...catalog.flags, CONTENT_PREVIEW]) {
-      if (flag.type !== 'boolean') {
-        setStringCookieOverride(flag.key, null);
-      } else {
-        setCookieOverride(flag.key, 'cloud');
-      }
+  const sesl = useSesl();
+  const [undo, setUndo] = useState<{ run: () => void } | null>(null);
+  const overrides = flags.filter(flag => flag.type === 'boolean'
+    ? booleanOverrides[flag.key] !== 'cloud' : stringOverrides[flag.key] !== null);
+
+  function reset(keys: string[]) {
+    const changed = overrides.filter(flag => keys.includes(flag.key));
+    for (const flag of changed) {
+      if (flag.type === 'boolean') setCookieOverride(flag.key, 'cloud');
+      else setStringCookieOverride(flag.key, null);
     }
     notifyOverridesChanged();
-  }, [catalog]);
-
-  const hasAnyOverride = (
-    Object.values(booleanOverrides).some(v => v !== 'cloud') ||
-    Object.values(stringOverrides).some(v => v !== null)
-  );
+    if (sesl) setUndo({ run() {
+      for (const flag of changed) {
+        // A later manual edit takes precedence over Undo.
+        if (getCookieValue(flag.key, document.cookie) !== null) continue;
+        if (flag.type === 'boolean') setCookieOverride(flag.key, booleanOverrides[flag.key]);
+        else setStringCookieOverride(flag.key, stringOverrides[flag.key]);
+      }
+      notifyOverridesChanged();
+    } });
+  }
 
   return (
     <>
@@ -363,9 +373,12 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
           })}
         </ItemSection>
 
-        {hasAnyOverride && (
+        {sesl && overrides.length > 1 && <SelectionPanel options={overrides} label="Select overrides"
+          action="Reset selected" onApply={reset} />}
+        {undo && <Toast message="Overrides reset" action={{ label: 'Undo', run: undo.run }} onClose={() => setUndo(null)} />}
+        {overrides.length > 0 && (
           <ItemSection>
-            <ActionRow onClick={handleResetAll} data-tone="destructive" label="Reset all overrides" description="Restore all flags to their cloud values" />
+            <ActionRow onClick={() => reset(overrides.map(flag => flag.key))} data-tone="destructive" label="Reset all overrides" description="Restore all flags to their cloud values" />
           </ItemSection>
         )}
 

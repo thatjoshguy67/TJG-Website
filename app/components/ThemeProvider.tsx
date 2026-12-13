@@ -5,6 +5,7 @@ import { localPreferences } from '../../lib/browserStorage';
 import React, { Suspense, createContext, lazy, useContext, useEffect, useState } from 'react';
 import { supportsLisseSmoothCorners } from '../utils/cornerSmoothingSupport';
 
+import { defaultQuality, useBlurQuality } from './useBlurQuality';
 import PressFeedback from './ui/PressFeedback';
 const LazyCornerSmoothingManager = lazy(
   () => import('./CornerSmoothingManager').then((module) => ({
@@ -20,6 +21,7 @@ interface ThemeContextType {
   accentColor: AccentColor;
   setAccentColor: (color: AccentColor) => void;
   blurEnabled: boolean;
+  blurQuality: ReturnType<typeof useBlurQuality>;
   setBlurEnabled: (enabled: boolean) => void;
   cornerSmoothing: boolean;
   setCornerSmoothing: (enabled: boolean) => void;
@@ -36,6 +38,7 @@ const ThemeContext = createContext<ThemeContextType>({
   accentColor: 'blue',
   setAccentColor: () => {},
   blurEnabled: true,
+  blurQuality: { quality: defaultQuality, save: () => {} },
   setBlurEnabled: () => {},
   cornerSmoothing: false,
   setCornerSmoothing: () => {},
@@ -91,6 +94,7 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
   const [theme, setTheme] = useState<Theme>('auto');
   const [accentColor, setAccentColorState] = useState<AccentColor>('blue');
   const [blurEnabled, setBlurEnabledState] = useState(true);
+  const blurQuality = useBlurQuality(seslRedesign && blurEnabled);
   const [cornerSmoothing, setCornerSmoothingState] = useState(false);
   const [cornerSmoothingSupported, setCornerSmoothingSupported] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -176,7 +180,7 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, accentColor, setAccentColor, blurEnabled, setBlurEnabled, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable, fmpSeparatedViewAvailable, seslRedesign, hydrated }}>
+    <ThemeContext.Provider value={{ theme, setTheme, accentColor, setAccentColor, blurEnabled, setBlurEnabled, blurQuality, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable, fmpSeparatedViewAvailable, seslRedesign, hydrated }}>
       {children}
       {seslRedesign && <PressFeedback />}
       {hydrated && cornerSmoothingAvailable && cornerSmoothing

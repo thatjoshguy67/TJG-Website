@@ -1,6 +1,6 @@
 'use client';
 
-import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from 'react';
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 import { useSesl } from '../ThemeProvider';
 
 /** SESL button emphasis: high (filled), medium (neutral contained), low (flat/borderless). */
@@ -18,7 +18,24 @@ export function LinkButton({ emphasis, size, className, ...props }: AnchorHTMLAt
   return <a {...props} className={classes(sesl, { emphasis, size, className })} data-smooth-corners />;
 }
 /** Selection chip. Legacy styling comes from the caller's class, or the playground chip. */
-export function Chip({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
+export function Chip({ className = '', kind = 'choice', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & {
+  kind?: 'choice' | 'filter' | 'action';
+}) {
   const sesl = useSesl();
-  return <button type="button" {...props} className={sesl ? `ui-chip ui-recoil ${className}` : className || 'playground-chip'} data-smooth-corners data-smooth-effects />;
+  return <button type="button" {...props} data-chip-kind={kind} className={sesl ? `ui-chip ui-recoil ${className}` : className || 'playground-chip'} data-smooth-corners data-smooth-effects />;
+}
+
+/** Label and removal are sibling targets. Never nest a button in a button. */
+export function EntryChip({ children, label, onRemove, hidden = false }: {
+  children: ReactNode; label: string; onRemove?: () => void; hidden?: boolean;
+}) {
+  return <div className={onRemove ? 'floating-search-filter-chip' : 'floating-search-filter'} data-chip-kind={onRemove ? 'entry' : undefined}>
+    {children}
+    {onRemove && <button type="button" className="floating-search-filter-chip-close" tabIndex={hidden ? -1 : undefined}
+      onClick={onRemove} aria-label={label}>
+      <svg width="8" height="8" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+        <path d="M1 1L9 9M9 1L1 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
+    </button>}
+  </div>;
 }

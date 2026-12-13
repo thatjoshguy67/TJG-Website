@@ -1,7 +1,7 @@
 'use client';
 
 import { SearchIcon, SearchClearIcon } from '../components/ui/SearchIcons';
-import { followSearchViewport } from './searchViewport';
+import { useSearchView } from './useSearchView';
 import SearchShortcutChip from '../components/SearchShortcutChip';
 
 import { rankPostSections, searchWords } from '../../lib/postSearch';
@@ -9,14 +9,9 @@ import { isArticleHeading, postHeadingOffset, scrollToPostHeading } from '../../
 import { isKeyboardInput } from '../../lib/keyboard';
 import { useReadingPreferences } from './useReadingPreferences';
 import { useSesl } from '../components/ThemeProvider';
-import { searchFab, useSearchFab } from '../../lib/searchFab';
+import { searchFab } from '../../lib/searchFab';
 
-import { useState, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
-
-const MOBILE_QUERY = '(max-width: 699px)';
-const subscribeMobile = (onChange: () => void) => { const query = window.matchMedia(MOBILE_QUERY); query.addEventListener('change', onChange); return () => query.removeEventListener('change', onChange); };
-/** Matches the plate's width spring, so the nav FAB takes over once the plate is FAB-sized again. */
-const FAB_HANDOFF_MS = 450;
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
 // The original H1 sections are rendered as H2s for the page hierarchy.
 // Search every content block: combined/portable posts can mount them later.
@@ -63,13 +58,16 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
     revealAnswer(result.target);
     requestAnimationFrame(() => scrollToHeading(result.target));
   }
-  const inputRef = useRef<HTMLInputElement>(null);
-  const anchorRef = useRef<HTMLDivElement>(null);
-  const searchBarRef = useRef<HTMLDivElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileOpening, setMobileOpening] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [shortcutOpen, setShortcutOpen] = useState(false);
+  const visible = enabledByDefault || hasSavedPreferences || shortcutOpen;
+  const openMobile = () => { setMobileOpen(true); setMobileOpening(true); };
+  const dismiss = () => { setMobileOpen(false); setMobileOpening(false); setShortcutOpen(false); };
+  const { inputRef, anchorRef, searchBarRef, fabState, collapse } = useSearchView({
+    visible, onOpen: openMobile, onClose: dismiss, onShortcut: () => setShortcutOpen(true),
+  });
   const popup = useRef<HTMLDivElement>(null);
   const resultsVisible = searchFocused && searchQuery.trim().length > 0 && resultsQuery === searchQuery;
 
@@ -92,23 +90,6 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.repeat) return;
-      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        if (inputRef.current && document.activeElement === inputRef.current) {
-          inputRef.current.blur();
-          setShortcutOpen(false);
-          return;
-        }
-        setShortcutOpen(true);
-        if (window.matchMedia('(max-width: 699px)').matches) {
-          setMobileOpen(true);
-          setMobileOpening(true);
-        } else {
-          inputRef.current?.focus();
-          inputRef.current?.select();
-        }
-        return;
-      }
       if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || isKeyboardInput(event.target)) return;
       if (event.key !== '[' && event.key !== ']') return;
       const headings = postHeadings();
@@ -132,14 +113,14 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
       setMobileOpen(true);
       setMobileOpening(true);
     } else { inputRef.current?.focus(); inputRef.current?.select(); }
-  }, [shortcutOpen]);
+  }, [shortcutOpen, inputRef]);
 
   useLayoutEffect(() => {
     if (!mobileOpen) return;
     const bar = searchBarRef.current;
     if (!bar) return;
     let cancelled = false;
-    const dismiss = () => { setMobileOpen(false); setMobileOpening(false); setShortcutOpen(false); };
+
     const onPointerDown = (event: PointerEvent) => {
       if (event.target instanceof Node && !positionerRef.current?.contains(event.target)) dismiss();
     };
@@ -169,7 +150,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
       document.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [mobileOpen]);
+  }, [mobileOpen, inputRef, searchBarRef]);
 
 
   useEffect(() => {
@@ -275,40 +256,16 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
   };
 
 
-  const visible = enabledByDefault || hasSavedPreferences || shortcutOpen;
-
-  // On SESL mobile the nav's persistent search FAB is the entry point; this plate grows out of it.
-  const mobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia(MOBILE_QUERY).matches, () => false);
-  const fabMode = sesl && mobile;
-  const { open: fabOpen } = useSearchFab();
   useEffect(() => {
-    if (!fabMode) return;
-    if (!visible) return searchFab.suppress();
-    // Focus inside the FAB tap: mobile keyboards only open from a user gesture, and the plate shows
-    // its editing state from the first frame instead of switching once it has finished growing.
-    return searchFab.register(() => { setMobileOpen(true); setMobileOpening(true); inputRef.current?.focus({ preventScroll: true }); });
-  }, [fabMode, visible]);
-  useEffect(() => {
-    if (fabMode && mobileOpen) searchFab.open();
-  }, [fabMode, mobileOpen]);
-  useEffect(() => {
-    if (!fabMode || mobileOpen || !fabOpen) return;
-    searchFab.startClosing();
-    const timer = setTimeout(() => searchFab.close(), FAB_HANDOFF_MS);
-    return () => clearTimeout(timer);
-  }, [fabMode, mobileOpen, fabOpen]);
-
-  useLayoutEffect(() => {
-    const anchor = anchorRef.current;
-    if (anchor) return followSearchViewport(anchor);
-  }, [visible]);
+    if (fabState === 'closed' && mobileOpen) searchFab.open();
+  }, [fabState, mobileOpen]);
 
   if (!visible) return null;
 
   return (
     <>
       <div ref={anchorRef} className="post-search-anchor" data-shortcut-open={shortcutOpen}
-        data-fab-handoff={fabMode ? (fabOpen ? 'open' : 'closed') : undefined}>
+        data-fab-handoff={fabState === 'closing' ? 'open' : fabState}>
         <div ref={positionerRef} className="post-search-positioner">
           <div className="post-search-field" data-mobile-open={mobileOpen} data-mobile-opening={mobileOpening}>
             {resultsVisible && <div ref={popup} className="post-search-results">
@@ -334,7 +291,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
                 ref={inputRef}
                 type="text"
                 className="post-search-input"
-                tabIndex={mobileOpening ? -1 : undefined}
+                tabIndex={mobileOpening || fabState === 'closed' || fabState === 'closing' ? -1 : undefined}
                 placeholder={sesl ? 'What are you looking for?' : 'Search…'}
                 aria-label="Search in post"
                 aria-keyshortcuts="Meta+k Control+k"
@@ -358,7 +315,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
                   }
                 }}
                 onFocus={() => setSearchFocused(true)}
-                onBlur={() => { setSearchFocused(false); setShortcutOpen(false); setMobileOpen(false); setMobileOpening(false); }}
+                onBlur={() => { setSearchFocused(false); collapse(); dismiss(); }}
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value.slice(0, 200))}
               />
@@ -415,7 +372,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
             className="post-search-open"
             aria-label="Open post search"
             aria-expanded={mobileOpen || searchFocused}
-            onClick={() => { setMobileOpen(true); setMobileOpening(true); }}
+            onClick={openMobile}
           />
         </div>
       </div>

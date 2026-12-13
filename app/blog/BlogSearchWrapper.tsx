@@ -2,6 +2,7 @@
 import { useRef, useState, useEffect, useLayoutEffect, createContext, useContext } from 'react';
 import type { BlogPage, BlogSummary } from '../../lib/blog';
 import type { BlogSort } from '../../lib/blogSort';
+import { changeList } from '../components/ui/ListMotion';
 import { localPreferences } from '../../lib/browserStorage';
 
 type BlogLayout = 'grid' | 'list';
@@ -64,7 +65,7 @@ export function BlogSearchProvider({ initialPage, children }: { initialPage: Blo
   useEffect(() => {
     if (resumed.current) return;
     if (page === 1 && !searchQuery.trim() && !activeCategory && sort === 'newest' && revision === 0) {
-      setResult(initialPage); setError(null); setLoading(false); return;
+      changeList(() => { setResult(initialPage); setError(null); setLoading(false); }); return;
     }
     const controller = new AbortController();
     setLoading(true); setError(null);
@@ -77,10 +78,21 @@ export function BlogSearchProvider({ initialPage, children }: { initialPage: Blo
         if (!response.ok) throw new Error('Search is temporarily unavailable. Please retry.');
         const next: BlogPage = await response.json();
         if (controller.signal.aborted) return;
-        setResult(previous => ({ ...next, posts: page === 1 ? next.posts : [...previous.posts, ...next.posts].filter((p, i, all) => all.findIndex(v => v.slug === p.slug) === i) }));
+        changeList(() => {
+          setResult(previous => {
+            if (page === 1) return next;
+            const posts = new Map(previous.posts.map(post => [post.slug, post]));
+            for (const post of next.posts) if (!posts.has(post.slug)) posts.set(post.slug, post);
+            return { ...next, posts: [...posts.values()] };
+          });
+          setLoading(false);
+        });
       } catch {
-        if (!controller.signal.aborted) setError('Search is temporarily unavailable. Please retry.');
-      } finally { if (!controller.signal.aborted) setLoading(false); }
+        if (!controller.signal.aborted) {
+          setError('Search is temporarily unavailable. Please retry.');
+          setLoading(false);
+        }
+      }
     }, page === 1 && searchQuery.trim() ? 250 : 0);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [searchQuery, activeCategory, sort, page, revision, initialPage]);
@@ -90,7 +102,7 @@ export function BlogSearchProvider({ initialPage, children }: { initialPage: Blo
     setCategory(category); setSort(order); setPage(1);
   };
   return <BlogSearchContext.Provider value={{ activeCategory, searchQuery, sort, applyFilters, layout,
-    setLayout: value => { setLayout(value); localPreferences.setItem('blog-layout', value); },
+    setLayout: value => { changeList(() => setLayout(value)); localPreferences.setItem('blog-layout', value); },
     setActiveCategory: value => applyFilters(value, sort),
     setSearchQuery: value => { resumed.current = false; setQuery(value.slice(0, 200)); setPage(1); },
     filteredPosts: result.posts, hasMore: result.hasMore, loading, error,

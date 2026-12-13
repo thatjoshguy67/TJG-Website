@@ -142,8 +142,9 @@ export function CornerSmoothingManager({ enabled }: { enabled: boolean }) {
       root.querySelectorAll<HTMLElement>(selector).forEach(el => pending.add(el));
     };
     const flush = () => {
-      cancelAnimationFrame(frame);
+      if (frame) return;
       frame = requestAnimationFrame(() => {
+        frame = 0;
         for (const el of known.keys()) if (!el.isConnected) known.delete(el);
         for (const element of pending) {
           if (!element.isConnected || element.closest('[data-no-smooth-corners]')) { known.delete(element); continue; }
@@ -165,7 +166,7 @@ export function CornerSmoothingManager({ enabled }: { enabled: boolean }) {
       for (const record of records) {
         if (record.type === 'childList') {
           record.addedNodes.forEach(node => { if (node instanceof Element) enqueue(node); });
-          removed ||= record.removedNodes.length > 0;
+          removed ||= Array.from(record.removedNodes).some(node => node instanceof Element);
         } else if (record.target instanceof HTMLElement && record.target.matches(selector)) {
           const element = record.target;
           if (record.attributeName === 'class' && shapeClasses.get(element) === shapeClass(element)) continue;

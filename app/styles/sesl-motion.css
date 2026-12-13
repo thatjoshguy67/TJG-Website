@@ -65,3 +65,15 @@ html:active-view-transition-type(sesl-history) .site-main > .page {
   ::view-transition-new(*), ::view-transition-old(*) { animation-name: ui-fade-in !important; animation-duration: var(--sesl-duration-short) !important; }
   ::view-transition-old(*) { animation-name: ui-fade-out !important; }
 }
+
+/* RecyclerView DefaultItemAnimator. Keep the surrounding page stationary. */
+@media (prefers-reduced-motion: no-preference) {
+  html:active-view-transition-type(sesl-list)::view-transition-old(root) { display: none; }
+  html:active-view-transition-type(sesl-list)::view-transition-new(root) { animation: none; }
+  ::view-transition-group(.sesl-list-item) {
+    animation-duration: 400ms;
+    animation-timing-function: cubic-bezier(.4,.6,0,1);
+  }
+  ::view-transition-old(.sesl-list-item):only-child { animation: ui-fade-out 100ms ease-in-out both; }
+  ::view-transition-new(.sesl-list-item):only-child { animation: ui-fade-in 200ms ease-in-out 100ms both; }
+}
