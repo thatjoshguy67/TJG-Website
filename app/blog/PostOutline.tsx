@@ -137,16 +137,16 @@ export default function PostOutline() {
     noticeTimer.current = setTimeout(() => { setCopied(''); setNotice(''); }, 2400);
   }
 
-  function renderNode(node: OutlineNode): ReactNode {
+  function renderNode(node: OutlineNode, level: number): ReactNode {
     const expanded = expansion.active === active && node.id in expansion.overrides ? expansion.overrides[node.id] : activePath.has(node.id);
     const childrenId = `${id}-${node.id}`;
-    return <li key={node.id} data-outline-branch={node.children.length ? true : undefined} data-active-path={activePath.has(node.id) || undefined}>
+    return <li key={node.id} style={{ '--outline-level': level } as CSSProperties}>
       <div className="post-outline-row" data-current={node.id === active || undefined}><a href={`#${encodeURIComponent(node.id)}`} title={node.title} aria-current={node.id === active ? 'location' : undefined}
         onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); goTo(node); } }}><span className="post-outline-title">{node.title}</span></a>
         {node.children.length ? <button type="button" className="post-outline-expand" aria-label={`${expanded ? 'Collapse' : 'Expand'} ${node.title}`} aria-expanded={expanded} aria-controls={childrenId}
           onClick={() => setExpansion(current => ({ active, overrides: { ...(current.active === active ? current.overrides : {}), [node.id]: !expanded } }))}><ArrowRight size={16} color="currentColor" aria-hidden="true" /></button> : null}
       </div>
-      {node.children.length ? <ol id={childrenId} hidden={!expanded}>{node.children.map(renderNode)}</ol> : null}
+      {node.children.length ? <ol id={childrenId} hidden={!expanded}>{node.children.map(child => renderNode(child, level + 1))}</ol> : null}
     </li>;
   }
 
@@ -176,6 +176,6 @@ export default function PostOutline() {
         event.preventDefault(); const links = [...event.currentTarget.querySelectorAll<HTMLElement>('a, button')].filter(element => element.getClientRects().length), index = links.indexOf(document.activeElement as HTMLElement);
         const next = event.key === 'Home' ? 0 : event.key === 'End' ? links.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
         links[next]?.focus();
-      }}><div ref={panelScroll} className="post-outline-scroll"><ol>{outlineTree(headings).map(renderNode)}</ol></div></nav>
+      }}><div ref={panelScroll} className="post-outline-scroll"><ol>{outlineTree(headings).map(node => renderNode(node, 0))}</ol></div></nav>
     </div>, document.body) : null}</>;
 }

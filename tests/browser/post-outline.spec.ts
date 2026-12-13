@@ -60,17 +60,31 @@ test('desktop rail opens on hover, indents nested headings and excludes block la
   await expect(trigger.locator('[data-current=true]')).toHaveCSS('height', '3px');
   await expect(trigger.locator('[data-current=true]')).toHaveCSS('border-radius', '999px');
   await trigger.hover(); await expect(nav).toBeVisible();
-  const chevron = nav.getByRole('button', { name: 'Collapse First section' }).locator('path');
+  const disclosure = nav.getByRole('button', { name: 'Collapse First section' });
+  const chevron = disclosure.locator('path');
   await expect(chevron).toHaveCSS('stroke-width', '2px');
   await expect(chevron).toHaveCSS('stroke-linecap', 'round');
   await expect(trigger).toHaveCSS('opacity', '0');
   await expect(nav.getByRole('link')).toHaveCount(21);
   await expect(nav.getByRole('link', { name: 'First section', exact: true })).toHaveAttribute('aria-current', 'location');
   await expect(nav.getByRole('link', { name: /Table label|Embedded label|Hidden heading/ })).toHaveCount(0);
-  expect((await nav.getByRole('link', { name: 'Detail', exact: true }).boundingBox())!.x).toBeGreaterThan((await nav.getByRole('link', { name: 'First section', exact: true }).boundingBox())!.x);
   const bounds = (await nav.boundingBox())!; expect(bounds.y + bounds.height).toBeLessThanOrEqual(900);
   expect(bounds.width).toBe(248); expect(bounds.y + bounds.height / 2).toBeCloseTo(450, 0);
   const first = nav.getByRole('link', { name: 'First section', exact: true });
+  const detail = nav.getByRole('link', { name: 'Detail', exact: true });
+  const firstBox = (await first.boundingBox())!, detailBox = (await detail.boundingBox())!;
+  expect(detailBox.x).toBe(firstBox.x);
+  expect(detailBox.y - firstBox.y - firstBox.height).toBe(2);
+  await expect(first).toHaveCSS('font-weight', '600');
+  await expect(first).toHaveCSS('height', '32px');
+  await expect(detail).toHaveCSS('font-weight', '400');
+  await expect(detail).not.toHaveCSS('color', await first.evaluate(el => getComputedStyle(el).color));
+  const titleX = async (name: string) => (await nav.getByRole('link', { name, exact: true }).locator('.post-outline-title').boundingBox())!.x;
+  expect(await titleX('Detail') - await titleX('First section')).toBe(12);
+  expect(await titleX('Later section 0')).toBe(await titleX('First section'));
+  await disclosure.hover();
+  await expect(disclosure).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(nav.locator('li').first()).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await expect(first).toHaveCSS('color', await first.evaluate(element => { const sample = document.createElement('span'); sample.style.color = 'var(--primary)'; element.append(sample); const color = getComputedStyle(sample).color; sample.remove(); return color; }));
   await nav.getByRole('button', { name: 'Collapse First section' }).click(); await expect(nav.getByRole('link', { name: 'Detail', exact: true })).toHaveCount(0);
   await nav.getByRole('button', { name: 'Expand First section' }).click(); await expect(nav.getByRole('link', { name: 'Detail', exact: true })).toBeVisible();
@@ -135,6 +149,28 @@ test('section jumps update anchors, clear the toolbar, focus the heading and tra
   await expect(page.getByRole('link', { name: 'Later section 9', exact: true })).toHaveAttribute('aria-current', 'location');
   const marker = page.locator('.post-outline-markers [data-current=true]');
   expect(await marker.evaluate(element => { const bounds = element.getBoundingClientRect(), parent = element.parentElement!.getBoundingClientRect(); return bounds.top >= parent.top && bounds.bottom <= parent.bottom; })).toBe(true);
+});
+
+test('the hidden rail cannot intercept a disclosure at the right edge', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await fixture(page, '?long');
+  const trigger = page.getByRole('button', { name: 'Table of contents', exact: true });
+  const rail = (await trigger.boundingBox())!;
+  await trigger.hover();
+  const toggle = page.getByRole('button', { name: /^(Expand|Collapse) What risks/ });
+  await expect(toggle).toBeVisible();
+  for (const expanded of [true, false]) {
+    const box = (await toggle.boundingBox())!;
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    expect(x).toBeGreaterThan(rail.x);
+    expect(x).toBeLessThan(rail.x + rail.width);
+    expect(Math.abs(y - rail.y - rail.height / 2)).toBeLessThan(rail.height / 2);
+    await page.mouse.click(x, y);
+    await expect(toggle).toHaveAttribute('aria-expanded', String(expanded));
+  }
+  await page.keyboard.press('Escape');
+  await expect(trigger).toHaveCSS('pointer-events', 'auto');
 });
 
 test('keyboard opening, Escape, outside dismissal and dynamic article views work', async ({ page }) => {
