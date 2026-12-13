@@ -74,7 +74,7 @@ test('streamed cards hydrate cleanly with corner smoothing enabled', async ({ pa
   });
   await page.goto('/');
   await expect(page.locator('.home-facts-list li')).toHaveCount(3);
-  await expect(page.locator('.design-projects-section [data-no-smooth-corners]').first()).toBeAttached();
+  await expect(page.locator('.design-projects-section .design-project-card').first()).toHaveCSS('clip-path', /^path\(/);
   expect(errors).toEqual([]);
   await page.unrouteAll({ behavior: 'wait' });
 });

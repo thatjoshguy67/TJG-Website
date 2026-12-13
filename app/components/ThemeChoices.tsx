@@ -77,7 +77,7 @@ export default function ThemeChoices({ value, onChange, accent }: { value: 'auto
   const sesl = useSesl();
   return <div className="theme-cards" role="radiogroup" aria-label="Theme">
     {(['auto', 'light', 'dark'] as const).map(option => <label key={option} className={`theme-card${value === option ? ' selected' : ''}`} data-theme-option={option}>
-      <div className="theme-card-preview">{option === 'auto' ? <ThemePreviewAuto accent={accent} /> : option === 'light' ? <ThemePreviewLight accent={accent} /> : <ThemePreviewDark accent={accent} />}</div>
+      <div className="theme-card-preview" data-smooth-corners>{option === 'auto' ? <ThemePreviewAuto accent={accent} /> : option === 'light' ? <ThemePreviewLight accent={accent} /> : <ThemePreviewDark accent={accent} />}</div>
       <span className="theme-card-label">{option === 'auto' ? 'Auto' : option === 'light' ? 'Light' : 'Dark'}</span>
       <CompoundInput type="radio" style={sesl ? undefined : VISUALLY_HIDDEN} name={name} value={option} checked={value === option} onChange={() => onChange(option)} />
       {!sesl && <div className="theme-card-radio" aria-hidden="true" />}

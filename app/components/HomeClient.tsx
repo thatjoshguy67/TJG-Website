@@ -5,10 +5,10 @@ import { OPEN_TRANSITION } from './ui/transitionTypes';
 import { Location } from '@thatjoshguy/oneui-icons';
 import Footer from "./Footer";
 import { CarouselContentCard } from "./ContentCards";
-import { CSSProperties, ReactElement, ReactNode, RefObject, Suspense, lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { CSSProperties, ReactNode, RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { IconAction } from './ui/Button';
 import { InformationRow, ItemGroup, NavigationRow } from './ui/Rows';
-import { useSesl, useTheme } from './ThemeProvider';
+import { useSesl } from './ThemeProvider';
 import type { FeaturedStory } from "../../lib/featured-stories";
 import type { Project } from "../../lib/projects";
 import type { RecentBlogPost } from "../../lib/recent-blog-posts";
@@ -58,35 +58,11 @@ const SECONDARY_PUBLICATIONS: Publication[] = [
   { name: "Tom's Guide", logo: "/images/home/svg/toms_guide-figma.svg" },
 ];
 
-const CARD_CORNERS = {
-  radius: 20,
-  curve: 'squircle' as const,
-  smoothing: 0.6,
-  preserveSmoothing: true,
-};
-
-const PROJECT_CARD_CORNERS = {
-  ...CARD_CORNERS,
-  radius: 28,
-};
-
 const PROJECT_ACTION_ICONS = {
   download: "/images/home/projects/action-download.svg",
   open: "/images/home/projects/action-open.svg",
   link: "/images/home/projects/action-link.svg",
 } as const;
-
-const CARD_SHADOW = {
-  offsetX: 0,
-  offsetY: 8,
-  blur: 12,
-  spread: 0,
-  color: '#000000',
-};
-
-const LazySmoothCorners = lazy(() => import('@lisse/react').then((module) => ({
-  default: module.SmoothCorners,
-})));
 
 function FoldIcon({ size = 24, color = "currentColor" }: { size?: number; color?: string }) {
   return (
@@ -114,41 +90,6 @@ function FoldIcon({ size = 24, color = "currentColor" }: { size?: number; color?
         strokeLinejoin="round"
       />
     </svg>
-  );
-}
-
-const subscribeToHydration = () => () => {};
-const getClientHydrationSnapshot = () => true;
-const getServerHydrationSnapshot = () => false;
-
-function SmoothHoverCard({
-  children,
-  corners = CARD_CORNERS,
-}: {
-  children: ReactElement;
-  corners?: typeof CARD_CORNERS;
-}) {
-  const { cornerSmoothing, cornerSmoothingAvailable, cornerSmoothingSupported, hydrated } = useTheme();
-  // The provider may already be hydrated when this streamed card first arrives.
-  // Its first client tree must still match the server's plain child element.
-  const cardHydrated = useSyncExternalStore(subscribeToHydration, getClientHydrationSnapshot, getServerHydrationSnapshot);
-
-  if (!cardHydrated || !hydrated || !cornerSmoothingAvailable || !cornerSmoothingSupported || !cornerSmoothing) {
-    return children;
-  }
-
-  return (
-    <Suspense fallback={children}>
-      <LazySmoothCorners
-        asChild
-        autoEffects={false}
-        corners={corners}
-        shadow={{ ...CARD_SHADOW, opacity: 0.12 }}
-        data-no-smooth-corners=""
-      >
-        {children}
-      </LazySmoothCorners>
-    </Suspense>
   );
 }
 
@@ -412,8 +353,8 @@ function EdgeMaskedCarousel({
 
 function StoryCard({ story }: { story: FeaturedStory }) {
   return (
-    <SmoothHoverCard>
-      <a href={story.url} target="_blank" rel="noopener noreferrer" className="story-card">
+    <div className="home-hover-card">
+      <a href={story.url} target="_blank" rel="noopener noreferrer" className="story-card" data-smooth-corners>
         <div className="story-card-thumbnail">
           <Image
             src={story.thumbnail}
@@ -428,7 +369,7 @@ function StoryCard({ story }: { story: FeaturedStory }) {
           <span className="story-card-site">{story.site}</span>
         </div>
       </a>
-    </SmoothHoverCard>
+    </div>
   );
 }
 
@@ -484,7 +425,7 @@ function ProjectCard({ project, twidgetStoreButtonsEnabled = false }: {
   ) : null;
 
   return (
-    <SmoothHoverCard corners={PROJECT_CARD_CORNERS}>
+    <div className="home-hover-card">
       <article
         className={`design-project-card project-app-card project-app-card--${project.tone}${showStoreButtons ? ' project-app-card--store-buttons' : ''}`}
       >
@@ -530,7 +471,7 @@ function ProjectCard({ project, twidgetStoreButtonsEnabled = false }: {
           ) : action}
         </div>
       </article>
-    </SmoothHoverCard>
+    </div>
   );
 }
 
@@ -671,7 +612,7 @@ export default function HomeClient({
             </figcaption>
           </figure>
 
-          <ul className={sesl ? 'ui-group home-facts-list' : 'list-group home-facts-list'} aria-label="A few facts about Josh">
+          <ul data-smooth-corners className={sesl ? 'ui-group home-facts-list' : 'list-group home-facts-list'} aria-label="A few facts about Josh">
             {profileFacts.map(fact => {
               const icon = (
                 <span className={`home-fact-icon home-fact-icon-${fact.icon}`} aria-hidden="true">
@@ -820,9 +761,9 @@ export default function HomeClient({
             <EdgeMaskedCarousel className="design-projects-scroll">
               <div className="design-projects-scroll-inner">
                 {recentBlogPosts.map((post) => (
-                  <SmoothHoverCard key={post.id}>
+                  <div className="home-hover-card" key={post.id}>
                     <CarouselContentCard post={post} />
-                  </SmoothHoverCard>
+                  </div>
                 ))}
               </div>
             </EdgeMaskedCarousel>

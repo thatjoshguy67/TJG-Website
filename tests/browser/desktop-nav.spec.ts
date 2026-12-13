@@ -17,7 +17,7 @@ for (const scheme of ['dark', 'light'] as const) {
       if (expanded) await rail.getByRole('button', { name: 'Expand navigation' }).click();
       await page.mouse.move(800, 250);
       await expect(rail).not.toHaveClass(/desktop-nav--resizing/);
-      // The lazy corner wrapper replaces the initial link during hydration.
+      // Wait for the shared manager to apply the path to the original link.
       await expect(selected).toHaveAttribute('data-state', 'ready');
       await expect(selected).toHaveCSS('border-radius', '8px');
       const fill = await selected.evaluate(el => getComputedStyle(el).backgroundColor);

@@ -26,7 +26,7 @@ export function SelectionToolbar({ selection, visible, appBar = false }: {
         aria-label={all ? 'Deselect all' : 'Select all'} onChange={() => toggle(visible, !all)} />
       All
     </label>
-    <span role="status" className={appBar ? 'top-app-bar-action-group top-app-bar-status' : undefined}>{selected.length} selected</span>
+    <span role="status" className={appBar ? 'top-app-bar-title-text sesl-type-toolbar-title' : undefined}>{selected.length} selected</span>
   </>;
   return appBar ? controls : <div className="ui-selection-toolbar">{controls}</div>;
 }
@@ -36,7 +36,7 @@ export function SelectionActions({ action, clear, apply }: {
 }) {
   const surface = useRef<HTMLDivElement>(null);
   useKeyboardInset(surface);
-  return <div ref={surface} className="ui-selection-actions ui-surface-floating" role="group" aria-label="Selection actions">
+  return <div ref={surface} className="ui-selection-actions ui-surface-floating" data-smooth-corners role="group" aria-label="Selection actions">
     <Button emphasis="low" onClick={clear}>Clear</Button>
     <Button emphasis="low" onClick={apply}>{action}</Button>
   </div>;

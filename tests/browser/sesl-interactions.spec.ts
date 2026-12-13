@@ -7,6 +7,65 @@ test.beforeEach(async ({ page, context, baseURL }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
 });
 
+test('corner smoothing follows the Settings switch and preview sizes', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto('/settings');
+  const preview = page.locator('.theme-card-preview').first();
+  await expect(preview).toHaveCSS('clip-path', /^path\(/);
+  const original = await preview.evaluate(el => getComputedStyle(el).clipPath);
+  const toggle = page.locator('#corner-smoothing-toggle');
+  await toggle.press('Space');
+  await expect(preview).toHaveCSS('clip-path', 'none');
+  await expect(page.locator('[data-slot="smooth-corners"]')).toHaveCount(0);
+  await toggle.press('Space');
+  await expect(preview).toHaveCSS('clip-path', original);
+  await page.setViewportSize({ width: 820, height: 900 });
+  await expect(page.locator('.sidebar-toggle')).toHaveCSS('clip-path', /^path\(/);
+  await expect(page.locator('.desktop-nav-core-tab').first()).toHaveCSS('clip-path', /^path\(/);
+  await expect(preview).not.toHaveCSS('clip-path', original);
+  await expect(preview).toHaveCSS('clip-path', /^path\(/);
+  await page.getByRole('button', { name: /^Blur effects/ }).click();
+  await expect(page.locator('dialog[open] .ui-blur-preview')).toHaveCSS('clip-path', /^path\(/);
+});
+
+test('home cards and facts take their corner paths from CSS', async ({ page, context, baseURL }) => {
+  await context.addCookies(['projects', 'popular-stories'].map(flag => ({
+    name: `ff-${flag}-enabled`, value: 'true', url: baseURL!,
+  })));
+  await page.goto('/');
+  await expect(page.locator('.home-facts-list')).toHaveCSS('clip-path', /^path\(/);
+  for (const selector of ['.story-card', '.project-app-card']) {
+    const card = page.locator(selector).first();
+    await expect(card).toHaveCSS('clip-path', /^path\(/);
+    const original = await card.evaluate(el => getComputedStyle(el).clipPath);
+    await card.evaluate(el => el.style.borderRadius = '10px');
+    await expect(card).not.toHaveCSS('clip-path', original);
+    await expect(card).toHaveCSS('clip-path', /^path\(/);
+    await card.evaluate(el => el.style.borderRadius = '50%');
+    await expect(card).toHaveCSS('clip-path', 'none');
+    await card.evaluate(el => el.style.removeProperty('border-radius'));
+    await expect(card).toHaveCSS('clip-path', original);
+  }
+});
+
+test('corner smoothing follows expansion and skips full capsules', async ({ page }) => {
+  await page.goto('/playground');
+  const group = page.locator('.ui-expand').first();
+  const toggle = group.getByRole('button', { name: 'Select options' });
+  await toggle.click();
+  await expect(group).toHaveCSS('clip-path', /^path\(/);
+  await group.getByText('Notifications', { exact: true }).click();
+  const actions = group.locator('.ui-selection-actions');
+  await expect(actions).toBeVisible();
+  // Wrapping the actions makes the same surface taller than its end caps.
+  await actions.evaluate(el => el.style.maxWidth = '120px');
+  await expect(actions).toHaveCSS('clip-path', /^path\(/);
+  await actions.evaluate(el => el.style.removeProperty('max-width'));
+  await expect(actions).toHaveCSS('clip-path', 'none');
+  await toggle.click();
+  await expect(group).toHaveCSS('clip-path', 'none');
+});
+
 test('the compact toolbar keeps its space through rotation and the height breakpoint', async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.goto('/settings');
@@ -334,6 +393,7 @@ test('glass is opt-in and respects site and system overrides', async ({ page, br
   await expect(surfaces).toHaveCount(3);
   const filters = () => surfaces.evaluateAll(nodes => nodes.map(el => getComputedStyle(el).backdropFilter));
   await expect.poll(filters).toEqual(Array(3).fill(expect.stringContaining('blur(')));
+  await expect(page.locator('.floating-search-bar')).not.toHaveAttribute('data-slot', 'smooth-corners');
   // A near-opaque fill can hide a working filter. WebKit's still screenshots
   // omit the composited backdrop, so use video for visual comparisons.
   const fills = () => surfaces.evaluateAll(nodes => nodes.map(el => getComputedStyle(el).backgroundColor));
@@ -840,6 +900,30 @@ test('a stationary press selects an override, while a swipe leaves it alone', as
   await expect(page.locator('.ui-context-bar')).toHaveCount(0);
 });
 
+test('Select stays visible without local overrides and works after the first change', async ({ page, context }) => {
+  await page.goto('/settings/feature-flags');
+  // Keep the SESL layout loaded while removing the test fixture's local overrides.
+  const reset = page.getByRole('button', { name: /^Reset all overrides/ });
+  await expect(reset).toBeVisible();
+  await context.clearCookies({ name: /^ff-/ });
+  await page.evaluate(() => window.dispatchEvent(new Event('flag-overrides-changed')));
+  await expect(reset).toHaveCount(0);
+  const select = page.getByRole('button', { name: 'Select overrides' });
+  await expect(select).toBeInViewport({ ratio: 1 });
+  await select.click();
+  await expect(page.getByText('Change a flag first to select overrides.')).toBeVisible();
+  await expect(page.locator('.ui-context-bar')).toHaveCount(0);
+  await page.locator('label[for="flag-toggle-misc-section-enabled"]').click();
+  await expect(reset).toBeVisible();
+  await select.click();
+  const bar = page.locator('.ui-context-bar');
+  await bar.getByRole('checkbox', { name: 'Select all' }).check();
+  await expect(bar.getByRole('status')).toHaveText('1 selected');
+  await page.getByRole('button', { name: 'Reset selected' }).click();
+  await expect(select).toBeInViewport({ ratio: 1 });
+  await expect(reset).toHaveCount(0);
+});
+
 test('flag selection uses separate app bar actions and a persistent count', async ({ page }) => {
   await page.goto('/settings/feature-flags');
   const bar = page.getByRole('navigation', { name: 'Page controls' });
@@ -862,16 +946,21 @@ test('flag selection uses separate app bar actions and a persistent count', asyn
   const cancel = bar.getByRole('button', { name: 'Cancel' });
   await expect(bar.locator('.top-app-bar-container')).toHaveCSS('box-shadow', 'none');
   await expect(cancel).toHaveCSS('font', actionFont);
-  for (const control of [all, count, cancel]) {
+  for (const control of [all, cancel]) {
     await expect(control).toHaveCSS('box-shadow', shadow);
     expect((await control.boundingBox())!.height).toBe(48);
   }
   await expect(count).toHaveText('0 selected');
   await expect(count).toHaveCSS('opacity', '1');
+  await expect(count).toHaveCSS('box-shadow', 'none');
+  await expect(count).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  await expect(count).toHaveCSS('backdrop-filter', 'none');
+  await expect(count).toHaveCSS('font-weight', '700');
   await all.click();
   await expect(count).toHaveText('3 selected');
   await page.setViewportSize({ width: 320, height: 640 });
   await expect(cancel).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => count.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   const [left, middle, right] = await Promise.all([all, count, cancel].map(control => control.boundingBox()));
   expect(left!.x + left!.width).toBeLessThan(middle!.x);
   expect(middle!.x + middle!.width).toBeLessThan(right!.x);
@@ -900,6 +989,9 @@ test('flag search uses the post field and hands back to the edge FAB on phones',
   }
   await expect(search).toBeFocused();
   await expect(bar).toHaveCSS('width', mobile ? `${width - 32}px` : '720px');
+  await expect(bar).not.toHaveAttribute('data-slot', 'smooth-corners');
+  expect(await bar.evaluate(el => el.style.clipPath)).toBe('');
+  await expect(bar).toHaveCSS('backdrop-filter', /blur\(/);
   await search.fill('  PREVIEW normal or college  ');
   await expect(page.locator('.feature-flags .ui-row-title')).toHaveText(['Blog content']);
   await search.fill('no such flag');

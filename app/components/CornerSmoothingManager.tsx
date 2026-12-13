@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { useSmoothCorners, type SmoothCornerOptions } from '@lisse/react';
 import { supportsLisseSmoothCorners } from '../utils/cornerSmoothingSupport';
 
@@ -25,7 +25,9 @@ const CHIP_AND_BADGE_SELECTOR = [
 const ADDITIONAL_SURFACE_SELECTOR = [
   '.shop-product-card', '.blog-card-container', '.design-project-card',
   '.native-slideshow__slide', '.native-slideshow__img', '.native-slideshow__caption',
-  '.post-search-bar', '.post-search-clear', '.post-search-jump',
+  // SESL search plates keep their native capsule so the backdrop stays live.
+  ':root:not([data-sesl-redesign]) :is(.floating-search-bar, .post-search-bar)',
+  '.post-search-clear', '.post-search-jump',
   '.post-search-results', '.post-search-results button',
   '.floating-search-clear', '.floating-search-filter-btn',
 ].join(', ');
@@ -59,24 +61,15 @@ function radiusFrom(value: string, width: number, height: number): number {
   );
 }
 
-function getCornerOptions(element: HTMLElement): SmoothCornerOptions | null {
+function measureCorners(element: HTMLElement): { corners: SmoothCornerOptions | null; minSide: number | null } {
+  // Measure the layout box before recoil, hover or entrance transforms.
+  const { offsetWidth: width, offsetHeight: height } = element;
+  if (!width || !height) return { corners: null, minSide: 0 };
   const styles = window.getComputedStyle(element);
-  const { width, height } = element.getBoundingClientRect();
   const topLeft = radiusFrom(styles.borderTopLeftRadius, width, height);
   const topRight = radiusFrom(styles.borderTopRightRadius, width, height);
   const bottomRight = radiusFrom(styles.borderBottomRightRadius, width, height);
   const bottomLeft = radiusFrom(styles.borderBottomLeftRadius, width, height);
-
-  if (Math.max(topLeft, topRight, bottomRight, bottomLeft) === 0) return null;
-
-  if (topLeft === topRight && topLeft === bottomRight && topLeft === bottomLeft) {
-    return {
-      radius: topLeft,
-      curve: 'squircle',
-      smoothing: 0.6,
-      preserveSmoothing: true,
-    };
-  }
 
   const corner = (radius: number) => ({
     radius,
@@ -85,11 +78,28 @@ function getCornerOptions(element: HTMLElement): SmoothCornerOptions | null {
     preserveSmoothing: true,
   });
 
+  // A circle stays round at every size. Other percentages resolve against the box.
+  if (styles.borderRadius === '50%') return { corners: null, minSide: Infinity };
+  const relative = styles.borderRadius.includes('%');
+  if (Math.max(topLeft, topRight, bottomRight, bottomLeft) === 0) {
+    return { corners: null, minSide: relative ? null : Infinity };
+  }
+  if (topLeft === topRight && topLeft === bottomRight && topLeft === bottomLeft) {
+    // CSS clamps overlapping radii to a circle or capsule.
+    const diameter = topLeft * 2;
+    return {
+      corners: diameter >= Math.min(width, height) ? null : corner(topLeft),
+      minSide: relative ? null : diameter,
+    };
+  }
   return {
-    topLeft: corner(topLeft),
-    topRight: corner(topRight),
-    bottomRight: corner(bottomRight),
-    bottomLeft: corner(bottomLeft),
+    minSide: relative ? null : 0,
+    corners: {
+      topLeft: corner(topLeft),
+      topRight: corner(topRight),
+      bottomRight: corner(bottomRight),
+      bottomLeft: corner(bottomLeft),
+    },
   };
 }
 
@@ -109,7 +119,7 @@ function sameTargets(previous: SmoothTarget[], next: SmoothTarget[]): boolean {
   ));
 }
 
-function SmoothCornerTarget({ target }: { target: SmoothTarget }) {
+const SmoothCornerTarget = memo(function SmoothCornerTarget({ target }: { target: SmoothTarget }) {
   const ref = useMemo(() => ({ current: target.element }), [target.element]);
 
   useSmoothCorners(ref, target.corners, {
@@ -117,7 +127,7 @@ function SmoothCornerTarget({ target }: { target: SmoothTarget }) {
   });
 
   return null;
-}
+});
 
 export function CornerSmoothingManager({ enabled }: { enabled: boolean }) {
   const [targets, setTargets] = useState<SmoothTarget[]>([]);
@@ -130,7 +140,8 @@ export function CornerSmoothingManager({ enabled }: { enabled: boolean }) {
 
     let frame = 0;
     // Only components that opt in (or established rounded surfaces) are measured.
-    const selector = `[data-smooth-corners], .panel, .list, .floating-search-bar, .settings-group, .nav-link, .blog-button, .profile-image, ${CHIP_AND_BADGE_SELECTOR}, ${ADDITIONAL_SURFACE_SELECTOR}`;
+    const selector = `[data-smooth-corners], .panel, .list, .settings-group, .nav-link, .blog-button, .profile-image, ${CHIP_AND_BADGE_SELECTOR}, ${ADDITIONAL_SURFACE_SELECTOR}`;
+    const candidates = new Map<HTMLElement, number | null>();
     const known = new Map<HTMLElement, SmoothTarget>();
     const pending = new Set<HTMLElement>();
     // Recoil changes the visual scale, never the shape. Reading its transformed
@@ -141,24 +152,58 @@ export function CornerSmoothingManager({ enabled }: { enabled: boolean }) {
       if (root instanceof HTMLElement && root.matches(selector)) pending.add(root);
       root.querySelectorAll<HTMLElement>(selector).forEach(el => pending.add(el));
     };
+    const forget = (element: HTMLElement) => {
+      sizes.unobserve(element);
+      candidates.delete(element);
+      known.delete(element);
+    };
     const flush = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        for (const el of known.keys()) if (!el.isConnected) known.delete(el);
+        for (const el of candidates.keys()) if (!el.isConnected) forget(el);
         for (const element of pending) {
-          if (!element.isConnected || element.closest('[data-no-smooth-corners]')) { known.delete(element); continue; }
+          if (!element.isConnected || !element.matches(selector) || element.closest('[data-no-smooth-corners]')) {
+            forget(element);
+            continue;
+          }
+          if (!candidates.has(element)) {
+            sizes.observe(element, { box: 'border-box' });
+          }
           inlineRadiusSignatures.set(element, inlineRadiusSignature(element));
           shapeClasses.set(element, shapeClass(element));
-          const corners = getCornerOptions(element);
-          if (corners) known.set(element, { element, corners, id: targetId(element), signature: JSON.stringify(corners) });
-          else known.delete(element);
+          const { corners, minSide } = measureCorners(element);
+          candidates.set(element, minSide);
+          if (!corners) {
+            known.delete(element);
+            continue;
+          }
+          const signature = JSON.stringify(corners);
+          if (known.get(element)?.signature !== signature) {
+            known.set(element, { element, corners, id: targetId(element), signature });
+          }
         }
         pending.clear();
         const next = [...known.values()];
         setTargets(previous => sameTargets(previous, next) ? previous : next);
       });
     };
+    // Lisse already resizes active paths. Only re-read CSS when a surface
+    // crosses the capsule threshold, changes visibility or uses percentages.
+    const sizes = new ResizeObserver(entries => {
+      for (const { target, borderBoxSize } of entries) {
+        if (!(target instanceof HTMLElement)) continue;
+        const minSide = candidates.get(target);
+        if (minSide === undefined) continue;
+        const box = borderBoxSize?.[0];
+        if (box && minSide !== null) {
+          const side = Math.round(Math.min(box.inlineSize, box.blockSize));
+          if ((side > minSide) === known.has(target)) continue;
+        }
+        pending.add(target);
+      }
+      if (pending.size) flush();
+    });
     enqueue(document.body);
     flush();
     const observer = new MutationObserver(records => {
@@ -167,7 +212,9 @@ export function CornerSmoothingManager({ enabled }: { enabled: boolean }) {
         if (record.type === 'childList') {
           record.addedNodes.forEach(node => { if (node instanceof Element) enqueue(node); });
           removed ||= Array.from(record.removedNodes).some(node => node instanceof Element);
-        } else if (record.target instanceof HTMLElement && record.target.matches(selector)) {
+        } else if (record.attributeName === 'data-no-smooth-corners' && record.target instanceof Element) {
+          enqueue(record.target);
+        } else if (record.target instanceof HTMLElement && (candidates.has(record.target) || record.target.matches(selector))) {
           const element = record.target;
           if (record.attributeName === 'class' && shapeClasses.get(element) === shapeClass(element)) continue;
           if (record.attributeName === 'style' && inlineRadiusSignatures.get(element) === inlineRadiusSignature(element)) continue;
@@ -176,10 +223,10 @@ export function CornerSmoothingManager({ enabled }: { enabled: boolean }) {
       }
       if (pending.size || removed) flush();
     });
-    observer.observe(document.body, { attributes: true, attributeFilter: ['class', 'style', 'data-smooth-corners'], childList: true, subtree: true });
-    const resize = () => { known.forEach((_, el) => pending.add(el)); flush(); };
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class', 'style', 'data-smooth-corners', 'data-no-smooth-corners'], childList: true, subtree: true });
+    const resize = () => { candidates.forEach((_, el) => pending.add(el)); flush(); };
     window.addEventListener('resize', resize, { passive: true });
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); window.removeEventListener('resize', resize); };
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); sizes.disconnect(); window.removeEventListener('resize', resize); };
 
   }, [enabled]);
 

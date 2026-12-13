@@ -50,7 +50,7 @@ export function Subtabs<T extends string>({ label, options, value, onChange, chi
 export function ExpandableGroup({ label, children, onCollapse }: { label: ReactNode; children: ReactNode; onCollapse?: () => void }) {
   const [expanded, setExpanded] = useState(false);
   const id = useId();
-  return <div className="ui-expand">
+  return <div className="ui-expand" data-smooth-corners>
     <button type="button" className="ui-row ui-row-interactive" aria-expanded={expanded} aria-controls={id}
       onClick={() => { if (expanded) onCollapse?.(); setExpanded(!expanded); }}>
       <span className="ui-row-inner"><span className="ui-row-content ui-row-title">{label}</span>

@@ -279,8 +279,12 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
   const searchParams = useSearchParams();
   const from = searchParams.get('from') || '/settings';
   const [cookieString, setCookieString] = useState('');
+  const [showSelectionHint, setShowSelectionHint] = useState(false);
   useEffect(() => {
-    const sync = () => setCookieString(document.cookie);
+    const sync = () => {
+      setCookieString(document.cookie);
+      setShowSelectionHint(false);
+    };
     sync();
     return subscribeToOverrides(sync);
   }, []);
@@ -328,6 +332,10 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
   const modeScroll = useRef<number | null>(null);
   const focusToolbar = useRef(false);
   function start(key?: string) {
+    if (!overrides.length) {
+      setShowSelectionHint(true);
+      return;
+    }
     modeScroll.current = window.scrollY;
     focusToolbar.current = !key;
     if (key) selection.toggle([key], true);
@@ -378,7 +386,7 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
         <TopAppBar
           title="Feature Flags"
           backHref={from}
-          actions={sesl && overrides.length > 0 && <TopAppBarTextAction ref={toolbarAction} id="select-overrides"
+          actions={sesl && <TopAppBarTextAction ref={toolbarAction} id="select-overrides"
             aria-label="Select overrides" onClick={() => start()}>Select</TopAppBarTextAction>}
           contextualControls={selecting ? <>
             <SelectionToolbar appBar selection={selection} visible={visible.filter(flag => overrides.includes(flag)).map(flag => flag.key)} />
@@ -402,6 +410,7 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
           selection.clear();
           if (filter === 'Selected') setFilter('Overridden');
         }} apply={() => reset(selected)} />}
+        {showSelectionHint && <Toast message="Change a flag first to select overrides." onClose={() => setShowSelectionHint(false)} />}
         {undo && <Toast message="Overrides reset" action={{ label: 'Undo', run: () => changeList(undo.run) }} onClose={() => setUndo(null)} />}
         {!selecting && overrides.length > 0 && (
           <ItemSection>

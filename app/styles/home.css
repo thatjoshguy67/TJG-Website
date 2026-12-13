@@ -1190,43 +1190,25 @@ html[data-theme="dark"] .hero-theme-asset-dark {
   color: inherit;
 }
 
-.featured-stories-scroll-inner > div:has(> .story-card),
-.design-projects-scroll-inner > div:has(> .design-project-card) {
+.home-hover-card {
   flex-shrink: 0;
   scroll-snap-align: start;
-  transition: transform 0.2s ease;
+  transition: transform 0.2s ease, filter 0.2s ease;
 }
 
-.featured-stories-scroll-inner > div:has(> .story-card) > svg:last-child,
-.design-projects-scroll-inner > div:has(> .design-project-card) > svg:last-child {
-  opacity: 0;
-  transition: opacity 0.2s ease;
-}
-
-.featured-stories-scroll-inner > .story-card,
-.design-projects-scroll-inner > .design-project-card {
-  scroll-snap-align: start;
-  transition: transform 0.2s ease;
-}
-
-.featured-stories-scroll-inner > div:has(> .story-card:hover),
-.design-projects-scroll-inner > div:has(> .design-project-card:hover) {
-  transform: translateY(-4px);
-}
-
-.featured-stories-scroll-inner > div > .story-card:hover,
-.design-projects-scroll-inner > div > .design-project-card:hover {
+.home-hover-card > a:hover {
   transform: none;
 }
 
-.featured-stories-scroll-inner > div:has(> .story-card:hover) > svg:last-child,
-.design-projects-scroll-inner > div:has(> .design-project-card:hover) > svg:last-child {
-  opacity: 1;
-}
+@media (hover: hover) {
+  .home-hover-card:hover {
+    transform: translateY(-4px);
+  }
 
-.featured-stories-scroll-inner > .story-card:hover,
-.design-projects-scroll-inner > .design-project-card:hover {
-  transform: translateY(-4px);
+  /* Paint outside the clipped card, only while its shadow is visible. */
+  .home-hover-card:hover:has(> [data-slot="smooth-corners"]) {
+    filter: drop-shadow(0 8px 6px rgb(0 0 0 / 12%));
+  }
 }
 
 .story-card::after {

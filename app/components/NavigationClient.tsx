@@ -6,7 +6,7 @@ import { DrawerTip } from './ui/Hints';
 import ShortcutPopover from "./ShortcutPopover";
 import { isKeyboardInput } from "../../lib/keyboard";
 import { usePathname, useRouter } from 'next/navigation';
-import { Suspense, createContext, lazy, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react';
 import type {
   CSSProperties,
   KeyboardEvent,
@@ -22,11 +22,7 @@ import { useOverlayDismiss } from './ui/useOverlayDismiss';
 import { useCompactMobileNav } from './useCompactMobileNav';
 import { routeHasSearchFab, useSearchFab } from '../../lib/searchFab';
 import { Drawer, Settings } from '@thatjoshguy/oneui-icons';
-import { useSesl, useTheme } from './ThemeProvider';
-
-const LazySmoothCorners = lazy(() => import('@lisse/react').then((module) => ({
-  default: module.SmoothCorners,
-})));
+import { useSesl } from './ThemeProvider';
 
 // Context to share collapsed state
 export const NavCollapseContext = createContext({ collapsed: true, setCollapsed: (_: boolean) => {} });
@@ -66,15 +62,6 @@ function paneAlpha(fraction: number, x: number, y: number) {
   const t = (low + high) / 2;
   return 3 * (1 - t) ** 2 * t * y + t ** 2 * (3 - 2 * t);
 }
-
-const DESKTOP_NAV_CORNERS = {
-  radius: 12,
-  curve: 'squircle' as const,
-  smoothing: 0.6,
-  preserveSmoothing: true,
-};
-
-const SESL_NAV_CORNERS = { ...DESKTOP_NAV_CORNERS, radius: 8 };
 
 type PendingMobileNavTransition = {
   fromHref: string;
@@ -135,8 +122,7 @@ function DesktopNavButton({
   tabRef?: (element: HTMLAnchorElement | null) => void;
   children: ReactNode;
 }) {
-  const { cornerSmoothing, cornerSmoothingAvailable, cornerSmoothingSupported, hydrated, seslRedesign } = useTheme();
-  const link = (
+  return (
     <Link
       ref={tabRef}
       href={href}
@@ -148,28 +134,12 @@ function DesktopNavButton({
       onFocus={onNavigateIntent}
       onMouseEnter={onNavigateIntent}
       onPointerDown={onNavigateIntent}
-      data-no-smooth-corners=""
+      data-smooth-corners
     >
       <div className="desktop-nav-content">
         {children}
       </div>
     </Link>
-  );
-
-  if (!hydrated || !cornerSmoothingAvailable || !cornerSmoothingSupported || !cornerSmoothing) {
-    return link;
-  }
-
-  return (
-    <Suspense fallback={link}>
-      <LazySmoothCorners
-        asChild
-        autoEffects={false}
-        corners={seslRedesign ? SESL_NAV_CORNERS : DESKTOP_NAV_CORNERS}
-      >
-        {link}
-      </LazySmoothCorners>
-    </Suspense>
   );
 }
 
@@ -1136,7 +1106,6 @@ export default function NavigationClient({
           <nav
             ref={desktopNavRef}
             className={`tab-container desktop-nav${collapsed ? ' collapsed' : ''}${desktopNavIsResizing ? ' desktop-nav--resizing' : ''}${desktopNavIsDragging ? ' desktop-nav--dragging' : ''}`}
-            data-no-smooth-corners=""
           >
           {!sesl && <div
             className={`desktop-nav-indicator${displayedDesktopNavIndex < 0 ? ' desktop-nav-indicator--hidden' : ''}${displayedDesktopNavIndex < 0 || desktopIndicatorState.instant || !desktopIndicatorState.hasMounted ? ' desktop-nav-indicator--instant' : ' desktop-nav-indicator--animate'}`}
@@ -1152,6 +1121,7 @@ export default function NavigationClient({
           <div className="icon-container">
             <ShortcutPopover title="Navigation" placement="right" content={<span>Press <kbd className="keyboard-shortcut-chip">/</kbd> to expand or collapse navigation.</span>}>
             {(descriptionId) => <div
+              data-smooth-corners
               className={`sidebar-toggle nav-icon-container ${collapsed ? 'sidebar-toggle-collapsed' : 'sidebar-toggle-expanded'}`}
               tabIndex={0}
               role="button"

@@ -23,7 +23,7 @@ export default function BlurPreference({ preview = false }: { preview?: boolean 
       onOpen={() => { setPreviewStrength(null); setDraft(quality); }} />
     {draft && <ConfirmDialog sheet title="Blur effects" onCancel={() => setDraft(null)}
       onConfirm={() => { (preview ? setSample : blurQuality.save)(draft); setDraft(null); }}>
-      <div className="ui-blur-preview" aria-hidden="true">
+      <div className="ui-blur-preview" data-smooth-corners aria-hidden="true">
         <span style={{ backdropFilter: `blur(${(previewStrength ?? draft.strength) * .15}px)`, WebkitBackdropFilter: `blur(${(previewStrength ?? draft.strength) * .15}px)` }} />
       </div>
       <SeekBar onPreview={setPreviewStrength} label="Strength" min={25} max={100} step={5} value={draft.strength}
