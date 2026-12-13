@@ -291,15 +291,25 @@
     position: relative; isolation: isolate; border-radius: var(--sesl-radius-full);
     color: var(--sesl-text4); transform: none !important; -webkit-tap-highlight-color: transparent;
   }
-  :root[data-sesl-redesign] .mobile-nav-tab--active { background: var(--sesl-main-tab-selected); color: var(--sesl-sys-on-surface-container-highest); }
+  :root[data-sesl-redesign] .mobile-nav-tab--active { color: var(--sesl-sys-on-surface-container-highest); }
   :root[data-sesl-redesign] :is(a.mobile-nav-tab, a.mobile-nav-tab:hover, a.mobile-nav-tab:focus-visible):not(.mobile-nav-tab--active) { color: var(--sesl-text4); }
   :root[data-sesl-redesign] .mobile-nav-tab :is(svg, svg path) { color: inherit; }
-  /* SeslRecoilDrawable: press overlay fades in over 100ms linear, out over 350ms. */
-  :root[data-sesl-redesign] .mobile-nav-tab::before {
-    content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
-    background: var(--sesl-state-pressed-on-surface); opacity: 0; transition: opacity 350ms var(--sesl-ease-recoil-fade);
+  /* Selection and recoil share one rounded box. Its fill switches immediately
+   * with selection while the press colour fades independently underneath. */
+  :root[data-sesl-redesign] .mobile-nav-tab::after {
+    content: ''; position: absolute; inset: 0 calc(-1 * var(--tab-overhang, 0px));
+    z-index: -1; border-radius: inherit; pointer-events: none;
+    /* WebKit snaps the logical inset shorthand during the rail animation. */
+    transition: left var(--tab-resize, 0s), right var(--tab-resize, 0s),
+      background-color var(--tab-feedback, 350ms var(--sesl-ease-recoil-fade));
   }
-  :root[data-sesl-redesign] .mobile-nav-tab.is-pressed::before { opacity: 1; transition: opacity 100ms linear; }
+  :root[data-sesl-redesign] .mobile-nav-tab--active::after {
+    background-image: linear-gradient(var(--sesl-main-tab-selected) 0 100%);
+  }
+  :root[data-sesl-redesign] .mobile-nav-tab.is-pressed::after {
+    --tab-feedback: 100ms linear;
+    background-color: var(--sesl-state-pressed-on-surface);
+  }
   :root[data-sesl-redesign] .mobile-nav-tab:focus-visible { outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: calc(-1 * var(--sesl-focus-stroke-width)); }
   :root[data-sesl-redesign] .mobile-nav-tab-content { gap: 1px; max-width: 100%; }
   :root[data-sesl-redesign] .mobile-nav-tab svg { width: 24px; height: 24px; }
@@ -322,19 +332,7 @@
     margin-block: var(--compact-tab-margin, 0px);
     padding-inline: calc(var(--sesl-main-tab-inset) + var(--tab-overhang, 0px));
   }
-  /* Paint outside each link without overlapping the neighbouring hit targets. */
-  :root[data-sesl-redesign] [data-scroll-labels] .mobile-nav-tab--active {
-    background: transparent; border: 0; box-shadow: none;
-  }
-  :root[data-sesl-redesign] [data-scroll-labels] .mobile-nav-tab--active::after {
-    content: ''; position: absolute; inset: 0; z-index: -2; pointer-events: none;
-    border-radius: var(--sesl-radius-full); background: var(--sesl-main-tab-selected);
-  }
-  :root[data-sesl-redesign] [data-scroll-labels] .mobile-nav-tab::before,
-  :root[data-sesl-redesign] [data-scroll-labels] .mobile-nav-tab--active::after {
-    inset-inline: calc(-1 * var(--tab-overhang, 0px));
-  }
-  :root[data-sesl-redesign] [data-scroll-labels="hidden"] .mobile-nav-tab {
+  :root[data-sesl-redesign] [data-scroll-labels] .mobile-nav-tab {
     padding-block: 0;
   }
   :root[data-sesl-redesign] [data-scroll-labels="hidden"]:not(:has(:focus-visible)) .mobile-nav-tab-content {
@@ -346,10 +344,7 @@
   @media (prefers-reduced-motion: no-preference) {
     :root[data-sesl-redesign] .mobile-nav-tabs {
       --tab-resize: 450ms var(--sesl-spring-search-margin);
-      transition: min-height var(--tab-resize), margin-block var(--tab-resize), padding-inline var(--tab-resize);
-    }
-    :root[data-sesl-redesign] [data-scroll-labels] .mobile-nav-tab--active::after {
-      transition: inset-inline var(--tab-resize);
+      transition: min-height var(--tab-resize), margin var(--tab-resize), padding var(--tab-resize);
     }
     :root[data-sesl-redesign] [data-scroll-labels] .mobile-nav-tab-content {
       transition: translate var(--sesl-duration-default) var(--sesl-ease-standard);
@@ -678,7 +673,10 @@
 
 /* Hover = the press overlay at 60% (SeslRecoilDrawable), 100ms in / 350ms out. */
 @media (hover: hover) and (max-width: 699px) {
-  :root[data-sesl-redesign] .mobile-nav-tab:hover::before { opacity: .6; transition: opacity 100ms linear; }
+  :root[data-sesl-redesign] .mobile-nav-tab:hover:not(.is-pressed)::after {
+    --tab-feedback: 100ms linear;
+    background-color: color-mix(in srgb, var(--sesl-state-pressed-on-surface) 60%, transparent);
+  }
 }
 /* Floating phase: the compact title hides (100ms) and returns (150ms) on its own timer. */
 :root[data-sesl-redesign] .top-app-bar[data-appbar-phase="collapsed"] .top-app-bar-title { transition: opacity 150ms linear; }

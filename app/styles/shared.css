@@ -1900,7 +1900,7 @@ body.nav-collapsed .desktop-nav-shadow {
     background: transparent;
   }
 
-  .mobile-nav-tabs:not([data-indicator-ready]) .mobile-nav-tab--active {
+  :where(html:not([data-sesl-redesign])) .mobile-nav-tabs:not([data-indicator-ready]) .mobile-nav-tab--active {
     border-radius: var(--br-9xl);
     border: 1px solid color-mix(in srgb, var(--primary) 10%, transparent);
     background: var(--container-background);

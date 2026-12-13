@@ -82,6 +82,44 @@ for (const [sesl, compact] of [[true, true], [true, false], [false, true]]) {
   });
 }
 
+test('the pressed selection keeps one outline as labels hide and return', async ({ page, context, baseURL }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
+  await context.addCookies(['sesl-redesign', 'compact-mobile-nav', 'blog'].map(flag => ({
+    name: `ff-${flag}-enabled`, value: 'true', url: baseURL!,
+  })));
+  await page.goto('/blog');
+  await page.addStyleTag({ content: '#main-content { min-height: 2400px !important }' });
+  const tabs = page.locator('.mobile-nav-tabs');
+  const active = tabs.locator('.mobile-nav-tab--active');
+  await expect(tabs).toHaveAttribute('data-scroll-labels', 'shown');
+  await active.dispatchEvent('pointerdown', { pointerType: 'touch', pointerId: 1, isPrimary: true, button: 0 });
+  await expect(active).toHaveClass(/is-pressed/);
+  for (const top of [600, 400]) {
+    const frames = await active.evaluate(async (tab, y) => {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      const samples = [];
+      const start = performance.now();
+      do {
+        await new Promise(requestAnimationFrame);
+        const pill = getComputedStyle(tab, '::after');
+        const padding = parseFloat(getComputedStyle(tab.parentElement!).paddingInlineStart);
+        samples.push({
+          left: parseFloat(pill.left),
+          edge: padding + parseFloat(pill.left),
+          single: getComputedStyle(tab, '::before').content === 'none'
+            && getComputedStyle(tab).backgroundColor === 'rgba(0, 0, 0, 0)'
+            && pill.backgroundImage !== 'none',
+        });
+      } while (performance.now() - start < 520);
+      return samples;
+    }, top);
+    expect(frames.some(frame => frame.left < 0 && frame.left > -4)).toBe(true);
+    expect(frames.every(frame => frame.single && Math.abs(frame.edge - 4) < 0.1)).toBe(true);
+    expect(frames.at(-1)?.left).toBe(top === 600 ? -4 : 0);
+  }
+  await active.dispatchEvent('pointercancel', { pointerId: 1 });
+});
+
 test('four compact tabs stay centred with search and expand when it opens', async ({ page, context, baseURL }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await context.addCookies(['sesl-redesign', 'compact-mobile-nav', 'blog'].map(flag => ({
