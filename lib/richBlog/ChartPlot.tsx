@@ -36,16 +36,21 @@ export default function ChartPlot({ block, data, visible, gradientId }: {
     : <XAxis dataKey="label" axisLine={false} tickLine={false} tickMargin={10} minTickGap={24} tickFormatter={formatLabel} />;
   const yAxis = <YAxis axisLine={false} tickLine={false} tickMargin={8} width={48} tickFormatter={format} />;
   const showLegend = block.legendMode === 'show' || (block.legendMode !== 'hide' && data.series.length > 1);
-  const legend = showLegend ? <ChartLegend content={<ChartLegendContent />} /> : null;
-  const roundedBar = (index: number, outside: { index: number }[]) => function RoundedBar({ x, y, width, height, fill, payload }: BarShapeProps) {
+  const legend = showLegend ? <ChartLegend itemSorter={null} content={<ChartLegendContent />} /> : null;
+  // Keep series registered in CSV order even while filtered, so restoring one does not swap the stack.
+  const barSeries = kind === 'stackedBar' ? data.series.map((name, index) => ({ name, index })) : visible;
+  const roundedBar = (index: number) => function RoundedBar({ x, y, width, height, fill, payload, value: range }: BarShapeProps) {
     const value: unknown = payload?.[`s${index}`];
-    const negative = typeof value === 'number' && value < 0;
-    const covered = kind === 'stackedBar' && outside.some(({ index: other }) => {
-      const next: unknown = payload?.[`s${other}`];
-      return typeof next === 'number' && (negative ? next < 0 : next > 0);
-    });
+    if (typeof value !== 'number' || value === 0) return null;
+    const negative = value < 0;
+    const end = visible.reduce((sum, { index: candidate }) => {
+      const next: unknown = payload?.[`s${candidate}`];
+      return sum + (typeof next === 'number' && (negative ? next < 0 : next > 0) ? next : 0);
+    }, 0);
+    const internal = kind === 'stackedBar' && Array.isArray(range)
+      && Math.abs(range[1] - end) > Math.max(1, Math.abs(end)) * 1e-12;
     return <Rectangle x={x} y={Math.min(y, y + height)} width={width} height={Math.abs(height)} fill={fill}
-      radius={covered ? 0 : negative ? [0, 0, 3, 3] : [3, 3, 0, 0]} />;
+      radius={internal ? 0 : negative ? [0, 0, 3, 3] : [3, 3, 0, 0]} />;
   };
   const tooltip = <ChartTooltip isAnimationActive={false} cursor={kind !== 'line'} content={<ChartTooltipContent labelFormatter={axis ? xLabel : undefined} indicator={kind === 'line' ? 'line' : 'dot'} />} />;
   const gradients = <defs>{data.series.map((name, index) => <g key={name}>
@@ -56,6 +61,6 @@ export default function ChartPlot({ block, data, visible, gradientId }: {
   return <ChartContainer config={config} className="rb:h-[280px] rb:w-full rb:aspect-auto rich-blog-chart" aria-label={block.title || 'Chart'}>
       {kind === 'line' ? <AreaChart accessibilityLayer data={rows} margin={{ top: 16, right: 12, bottom: 8, left: 0 }}>{gradients}{grid}{xAxis}{yAxis}{tooltip}{legend}{visible.map(({ name, index }) => <Area type="linear" key={name} name={name} dataKey={`s${index}`} stroke={`url(#${gradientId}-line-${index})`} fill={`url(#${gradientId}-area-${index})`} fillOpacity={1} strokeWidth={2} dot={data.rows.length <= 50 ? { r: 3, fill: `var(--color-s${index})` } : false} activeDot={{ r: 5 }} connectNulls={false} {...motion} />)}</AreaChart>
         : kind === 'scatter' ? <ScatterChart accessibilityLayer margin={{ top: 16, right: 12, bottom: 8, left: 0 }}>{gradients}{grid}<XAxis type="number" domain={['auto', 'auto']} padding={{ left: 8, right: 8 }} dataKey="x" name={block.xLabel || 'X'} axisLine={false} tickLine={false} tickFormatter={format} /><YAxis type="number" domain={['auto', 'auto']} tickMargin={8} dataKey="value" name={block.yLabel || 'Value'} width={40} axisLine={false} tickLine={false} tickFormatter={format} />{tooltip}{legend}{visible.map(({ name, index }) => <Scatter key={name} name={name} data={data.rows.filter(row => row.values[index] !== null).map(row => ({ x: Number(row.label), value: row.values[index], label: row.label }))} fill={`url(#${gradientId}-fill-${index})`} {...motion} />)}</ScatterChart>
-          : <BarChart accessibilityLayer data={rows} stackOffset="sign" margin={{ top: 16, right: 12, bottom: 8, left: 0 }}>{gradients}{grid}{xAxis}{yAxis}{tooltip}{legend}{visible.map(({ name, index }, i) => <Bar key={kind === 'bar' ? 'active-series' : name} name={name} dataKey={`s${index}`} fill={`url(#${gradientId}-fill-${index})`} shape={roundedBar(index, visible.slice(i + 1))} stackId={kind === 'stackedBar' ? 'series' : undefined} {...motion} />)}</BarChart>}
+          : <BarChart accessibilityLayer data={rows} stackOffset="sign" margin={{ top: 16, right: 12, bottom: 8, left: 0 }}>{gradients}{grid}{xAxis}{yAxis}{tooltip}{legend}{barSeries.map(({ name, index }) => <Bar key={kind === 'bar' ? 'active-series' : name} name={name} dataKey={`s${index}`} fill={`url(#${gradientId}-fill-${index})`} hide={!visible.some(series => series.index === index)} shape={roundedBar(index)} stackId={kind === 'stackedBar' ? 'series' : undefined} {...motion} />)}</BarChart>}
     </ChartContainer>;
 }

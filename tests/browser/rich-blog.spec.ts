@@ -348,6 +348,10 @@ test('stacked bars round only exposed ends and series states have separate feedb
   await expect(passed).toHaveAttribute('aria-pressed', 'false');
   await expect(bars).toHaveCount(1);
   await expect(bars.first().locator('path').first()).toHaveAttribute('d', /A 3,3/);
+  await passed.click();
+  await expect(bars).toHaveCount(2);
+  await expect(bars.first().locator('path').first()).not.toHaveAttribute('d', /A/);
+  await expect(bars.last().locator('path').first()).toHaveAttribute('d', /A 3,3/);
 });
 
 test('chart hover uses One UI Sans and gives the label and value room on mobile', async ({ page }) => {
