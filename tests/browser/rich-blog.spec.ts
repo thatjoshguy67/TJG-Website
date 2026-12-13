@@ -330,7 +330,7 @@ test('stacked bars round only exposed ends and series states have separate feedb
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await fixture(page, 'stacked-chart', 'dark');
   const chart = page.locator('[data-rich-block="chart"]');
-  const bars = chart.locator('.recharts-bar');
+  const bars = chart.locator('.recharts-bar').filter({ has: page.locator('.recharts-bar-rectangle path') });
   await expect(bars).toHaveCount(2);
   await expect(bars.first().locator('path').first()).not.toHaveAttribute('d', /A/);
   await expect(bars.last().locator('path').first()).toHaveAttribute('d', /A 3,3/);
