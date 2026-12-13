@@ -1,4 +1,3 @@
-import { ReadingShelf } from './ReadingShelf';
 import { fetchBlogPage, fetchBlogCategories } from "../../lib/blog";
 import { BlogSearchProvider } from "./BlogSearchWrapper";
 import BlogPostsWithSearch from "./BlogPostsWithSearch";
@@ -23,7 +22,6 @@ export default async function BlogIndexContent() {
   return (
     <BlogSearchProvider initialPage={result}>
       <BlogDynamicHeader showLayout />
-      <ReadingShelf />
       <BlogPostsWithSearch categoryMap={categoryMapObj} />
       <a className="ui-caption blog-feed" href="/blog/feed.xml">RSS feed</a>
       <FloatingSearchBar categories={sortedCategories} />

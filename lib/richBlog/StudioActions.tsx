@@ -19,7 +19,8 @@ export const structure: StructureResolver = (S) =>
               .defaultOrdering([{ field: '_updatedAt', direction: 'desc' }]),
           ),
       ),
-      ...S.documentTypeListItems().filter((item) => item.getId() !== 'post'),
+      ...S.documentTypeListItems().filter((item) => item.getId() !== 'post')
+        .map(item => item.getId() === 'blogPattern' ? item.title('Reusable blocks') : item),
     ]);
 
 const TrashAction: DocumentActionComponent = function TrashAction(props) {

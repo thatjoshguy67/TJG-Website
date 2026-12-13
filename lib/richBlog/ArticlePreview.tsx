@@ -55,7 +55,7 @@ export function ArticlePreview({post, images, loadPatterns}: {post: Article; ima
     if (b._type === 'embed') return <small>Reusable embed · {b.embedKey}</small>;
     if (b._type === 'gallery') return <figure><div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(min(150px,100%),1fr))',gap:8}}>
       {b.images?.map((image,i)=><Fragment key={image._key||i}>{render({...image,_type:'image'})}</Fragment>)}</div>{b.caption && <figcaption>{b.caption}</figcaption>}</figure>;
-    if (b._type === 'patternBlock') return <small>Synced pattern · {b.title || b.pattern?._ref}</small>;
+    if (b._type === 'patternBlock') return <small>Reusable block · {b.title || b.pattern?._ref}</small>;
     if (b._type === 'image') {
       const image = richImageSource({asset:b.asset,crop:b.crop},images);
       // This component is shared with standalone Studio. Sanity resizes the image.

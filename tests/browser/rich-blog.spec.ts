@@ -103,11 +103,14 @@ test('admin authors charts, imports data and renders the saved result', async ({
   await page.getByRole('option', { name: 'Chart', exact: true }).click();
   const dialog = page.getByRole('dialog'); await dialog.getByLabel('Title', { exact: true }).fill('New benchmark');
   await dialog.getByLabel('Import CSV').setInputFiles({ name: 'benchmark.csv', mimeType: 'text/csv', buffer: Buffer.from('Version,Time\n1,20\n2,12') });
+  await dialog.getByLabel('Legend',{exact:true}).selectOption('show');
+  await dialog.getByLabel('X-axis scale',{exact:true}).selectOption('linear');
   await expect(dialog.getByLabel('Row 2, column 2')).toHaveValue('20'); await dialog.getByLabel('Row 2, column 2').fill('18');
   await dialog.getByRole('tab', { name: 'Preview', exact: true }).click(); await expect(dialog.locator('.rich-blog-title')).toHaveText('New benchmark');
   await dialog.getByRole('button', { name: 'Save block' }).click(); await expect(dialog).toHaveCount(0);
   await page.getByRole('button', { name: 'Save post fixture' }).click();
   const blocks = JSON.parse((await page.getByTestId('saved-json').textContent())!); expect(blocks.find((block: { title: string }) => block.title === 'New benchmark').data).toContain('1,18');
+  expect(blocks.find((block: { title: string }) => block.title === 'New benchmark')).toMatchObject({legendMode:'show',xScale:'linear'});
   await expect(page.getByTestId('saved-reader').getByText('New benchmark', { exact: true }).first()).toBeVisible();
 });
 
@@ -193,7 +196,13 @@ test('code blocks highlight safely, copy raw code, follow the theme and scroll l
   expect((await block.locator('.rich-blog-code-line').first().boundingBox())!.height).toBeGreaterThan(originalHeight);
   expect(await block.locator('pre').evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
   await block.getByRole('button', { name: 'Copy code' }).click(); expect(await page.locator('html').getAttribute('data-copied')).toContain('export function renderWidget');
+  await page.setViewportSize({ width: 1200, height: 1000 });
+  await expect(wrap).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 1000 });
+  await expect(wrap).toHaveAttribute('aria-pressed', 'true');
   await wrap.click(); await expect(wrap).toHaveAttribute('aria-pressed', 'false');
+  await page.setViewportSize({ width: 1200, height: 1000 });
+  await expect(wrap).toHaveCount(0);
   const token = block.locator('.rich-blog-code-token').first(); const colour = await token.evaluate(element => getComputedStyle(element).color);
   await page.getByRole('button', { name: 'Toggle theme' }).click(); await expect.poll(() => token.evaluate(element => getComputedStyle(element).color)).not.toBe(colour);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -204,15 +213,17 @@ test('admin authors code blocks with keyboard tabs and preserves them on save', 
   await fixture(page, 'admin'); await expect(page.locator('.tiptap')).toBeVisible();
   await page.getByRole('button', { name: 'Insert', exact: true }).click();
   await page.getByRole('option', { name: 'Code block', exact: true }).click();
-  const dialog = page.getByRole('dialog'); await dialog.getByLabel('Filename').fill('Main.kt'); await dialog.getByLabel('Language', { exact: true }).selectOption('kotlin');
+  const dialog = page.getByRole('dialog'); await dialog.getByLabel('Filename').fill('Main.kt'); await expect(dialog.getByLabel('Language', { exact: true })).toHaveValue('auto');
   await dialog.getByLabel('Code', { exact: true }).fill('fun main() {\n  println("<script> is text")\n}');
   await dialog.getByLabel('Highlight lines (for example 1,3-5)').fill('2');
   await dialog.getByRole('tab', { name: 'Edit', exact: true }).focus(); await page.keyboard.press('ArrowRight');
   await expect(dialog.getByRole('tab', { name: 'Preview' })).toHaveAttribute('aria-selected', 'true');
   await expect(dialog.locator('.rich-blog-code')).toHaveAttribute('data-highlighted', 'true');
+  await expect(dialog.locator('.rich-blog-code-header')).toContainText('kotlin');
+  await expect(dialog.getByRole('button',{name:'Wrap lines'})).toHaveCount(0);
   await expect(dialog.getByRole('region', { name: 'Main.kt' })).toContainText('<script> is text'); await expect(dialog.locator('.rich-blog-code script')).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Save block' }).click(); await page.getByRole('button', { name: 'Save post fixture' }).click();
-  const blocks = JSON.parse((await page.getByTestId('saved-json').textContent())!); expect(blocks.find((block: { filename: string }) => block.filename === 'Main.kt')).toMatchObject({ _type: 'codeBlock', language: 'kotlin', highlightLines: '2' });
+  const blocks = JSON.parse((await page.getByTestId('saved-json').textContent())!); expect(blocks.find((block: { filename: string }) => block.filename === 'Main.kt')).toMatchObject({ _type: 'codeBlock', language: 'auto', highlightLines: '2' });
 });
 
 test('article spacing does not stack prose margins, block margins and category padding', async ({ page }) => {
@@ -651,17 +662,22 @@ test('Admin serializes autosaves and sends the latest revision on publish',async
           const rev=data.get('draftRev');
           document.querySelector('aside').textContent+=rev+' ';
           await new Promise(resolve=>setTimeout(resolve,400));
+          if(data.get('title')==='Offline') throw new Error('Connection lost');
           return {id,rev:rev==='first'?'second':'third'};
         }
       `}));
     }}]});
   await page.setContent('<main></main><aside></aside><output></output>');
   await page.addScriptTag({content:compiled.outputFiles[0].text});
+  await page.getByLabel('Title').fill('Offline');
+  await expect(page.locator('small')).toContainText('Autosave failed');
+  await expect(page.getByLabel('Title')).toHaveValue('Offline');
+  await expect(page.locator('form')).toHaveAttribute('data-unsaved','true');
   await page.getByLabel('Title').fill('One');
-  await expect(page.locator('aside')).toHaveText('first');
+  await expect(page.locator('aside')).toHaveText('first first');
   await expect(page.locator('small')).toContainText('Draft saved');
   await page.getByLabel('Title').fill('Two');
-  await expect(page.locator('aside')).toHaveText('first second');
+  await expect(page.locator('aside')).toHaveText('first first second');
   await page.getByRole('button',{name:'Publish'}).click();
   await expect(page.locator('output')).toHaveText('third Two');
 });

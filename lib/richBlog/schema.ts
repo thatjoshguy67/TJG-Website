@@ -2,7 +2,7 @@ import type { ChartBlock } from './types';
 import { defineArrayMember, defineField, type BlockAnnotationProps } from 'sanity';
 import { chartDataError } from './chartData';
 import { ChartDataInput, TableDataInput, CodeTextInput, RichBlockPreview } from './StudioPreview';
-import { CODE_LANGUAGES } from './code';
+import { CODE_LANGUAGES, codeLanguage } from './code';
 import { Hint } from './Hint';
 import type { HintDefinition } from './hintData';
 import { hintError } from './hintData';
@@ -38,17 +38,17 @@ export const richBlogBlocks = [
     preview: { select: { title: 'title', data: 'data', firstColumnHeader: 'firstColumnHeader', caption: 'caption' }, prepare: value => ({ title: value.title || 'Table', subtitle: 'shadcn table', richBlock: { ...value, _type: 'dataTable' } }) },
   }),
   defineArrayMember({ name: 'codeBlock', type: 'object', title: 'Code block',
-    initialValue: { language: 'text', showLineNumbers: true }, fields: [
+    initialValue: { language: 'auto', showLineNumbers: true }, fields: [
       defineField({ name: 'title', type: 'string', validation: rule => rule.max(200) }),
       defineField({ name: 'filename', type: 'string', validation: rule => rule.max(200) }),
-      defineField({ name: 'language', type: 'string', options: { list: [...CODE_LANGUAGES] }, initialValue: 'text', validation: rule => rule.required() }),
+      defineField({ name: 'language', type: 'string', options: { list: CODE_LANGUAGES.map(value => ({value, title: value === 'auto' ? 'Auto-detect' : value})) }, initialValue: 'auto' }),
       defineField({ name: 'code', type: 'text', rows: 18, components: { input: CodeTextInput }, validation: rule => rule.required().max(50000) }),
       defineField({ name: 'showLineNumbers', type: 'boolean', initialValue: true }),
       defineField({ name: 'highlightLines', type: 'string', description: 'Line numbers or ranges, for example 1,3-5.' }), caption(),
     ], validation: rule => rule.custom(value => validateRichBlogBlock({ ...value as object, _type: 'codeBlock' }) || true),
     components: { preview: RichBlockPreview },
     preview: { select: { title: 'title', filename: 'filename', language: 'language', code: 'code', showLineNumbers: 'showLineNumbers', highlightLines: 'highlightLines', caption: 'caption' },
-      prepare: value => ({ title: value.filename || value.title || 'Code block', subtitle: value.language || 'text', richBlock: { ...value, _type: 'codeBlock' } }) },
+      prepare: value => ({ title: value.filename || value.title || 'Code block', subtitle: codeLanguage(value), richBlock: { ...value, _type: 'codeBlock' } }) },
   }),
   defineArrayMember({ name: 'imageComparison', type: 'object', title: 'Image comparison',
     initialValue: { beforeLabel: 'Before', afterLabel: 'After', orientation: 'horizontal', initialPosition: 50 },

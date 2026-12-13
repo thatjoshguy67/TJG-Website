@@ -152,7 +152,7 @@ function BlogPostBody({ content, slug }: { content: BlogPost; slug: string }) {
         collapseTarget=".post-hero-card"
         actions={
           <>
-            <PostActions slug={slug} postId={content.id} title={titleText} readingEnabled={allowsReadingTools(content)} />
+            <PostActions slug={slug} postId={content.id} readingEnabled={allowsReadingTools(content)} />
           </>
         }
       />

@@ -102,15 +102,15 @@ export const patternMembers = [
 ];
 
 export const postBodyMembers = [...patternMembers, defineArrayMember({
-  name:'patternBlock',type:'object',title:'Synced pattern',
+  name:'patternBlock',type:'object',title:'Reusable block',
   fields:[defineField({name:'title',type:'string',hidden:true}),defineField({name:'pattern',type:'reference',to:[{type:'blogPattern'}],validation:r=>r.required()})],
-  preview:{select:{title:'pattern.title'},prepare:({title})=>({title:title || 'Choose a pattern',subtitle:'Synced pattern'})},
+  preview:{select:{title:'pattern.title'},prepare:({title})=>({title:title || 'Choose a reusable block',subtitle:'Reusable block'})},
 })];
 export const blogPattern = {
-  name:'blogPattern',type:'document',title:'Blog pattern',
+  name:'blogPattern',type:'document',title:'Reusable block',
   fields:[
     defineField({name:'title',type:'string',validation:r=>r.required()}),
     defineField({name:'body',type:'array',of:patternMembers,validation:r=>r.required().min(1),
-      description:'Publishing changes updates every post using this synced pattern.'}),
+      description:'Publishing changes updates every post using this reusable block.'}),
   ],
 };

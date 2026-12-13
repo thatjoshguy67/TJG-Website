@@ -1,6 +1,6 @@
 "use client";
 
-import {useReadingTools} from './ReadingShelf';
+import { useReadingProgress } from './useReadingProgress';
 import { More, Copy, Open } from '@thatjoshguy/oneui-icons';
 import { useEffect, useState } from 'react';
 import ForceRefreshButton from './[slug]/ForceRefreshButton';
@@ -13,7 +13,7 @@ import { localPreferences } from '../../lib/browserStorage';
 import { useTheme } from '../components/ThemeProvider';
 import { usePathname, useRouter } from 'next/navigation';
 
-export default function PostActions({ slug, postId, title, readingEnabled = false, preview = false }: { title?:string; readingEnabled?:boolean; slug: string; postId?: string; preview?: boolean }) {
+export default function PostActions({ slug, postId, readingEnabled = false, preview = false }: { readingEnabled?:boolean; slug: string; postId?: string; preview?: boolean }) {
   const { preferences: savedPreferences, setPreferences: savePreferences, ready } = useReadingPreferences();
   const [previewPreferences, setPreviewPreferences] = useState({ compact: false, focus: false, search: true });
   const preferences = preview ? previewPreferences : savedPreferences;
@@ -45,8 +45,8 @@ export default function PostActions({ slug, postId, title, readingEnabled = fals
     window.dispatchEvent(new Event('resize'));
   }, [preferences, ready, preview]);
 
-  const available=Boolean(!preview && readingEnabled && postId && title);
-  const reading=useReadingTools({id:postId || slug,title:title || slug,slug},available);
+  const available=Boolean(!preview && readingEnabled && postId);
+  const reading=useReadingProgress(postId || slug, slug, available);
   const items: MenuItem[] = [
     ...READING_LAYOUT_CHOICES.map(({ value, label }, index): MenuItem => ({ id: `layout-${value}`, label, kind: 'radio', checked: preferences.compact === value,
       section: index === 0 ? 'Reading layout' : undefined, keepOpen: true,
@@ -58,11 +58,7 @@ export default function PostActions({ slug, postId, title, readingEnabled = fals
     onSelect: () => { setCombined(!showingCombined); if (pathname !== `/blog/${slug}`) router.push(`/blog/${slug}`); } });
   items.push({ id: 'copy', label: 'Copy link', icon: <Copy size={20} color="currentColor" />, section: true, keepOpen: true,
     onSelect: async () => setNotice(await copyArticleLink()) });
-  if(available) {
-    if(reading.position) items.unshift({id:'resume',label:'Resume at '+Math.round(reading.position*100)+'%',onSelect:reading.resume});
-    items.push({id:'bookmark',label:reading.marked?'Remove from saved':'Save article',onSelect:reading.toggle});
-  }
-  if(!preview) items.push({id:'print',label:'Print article',onSelect:()=>window.print()});
+  if (available && reading.position) items.unshift({id:'resume',label:'Resume at '+Math.round(reading.position*100)+'%',onSelect:reading.resume});
   if (!preview && devOptionsEnabled && postId) {
     const documentId = encodeURIComponent(postId.replace(/^drafts\./, ''));
     items.push(

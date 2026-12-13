@@ -52,7 +52,7 @@ export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 export const blockNames: Record<string, string> = {
   gallery: 'Gallery', imageComparison: 'Image comparison', chart: 'Chart', dataTable: 'Table',
   codeBlock: 'Code block', interactiveHtml: 'Interactive HTML', accordion: 'Expandable sections',
-  callout: 'Callout', image: 'Image', embed: 'Reusable embed', blogButton: 'Button', legacyHtml: 'HTML snippet', patternBlock: 'Synced pattern',
+  callout: 'Callout', image: 'Image', embed: 'Reusable embed', blogButton: 'Button', legacyHtml: 'HTML snippet', patternBlock: 'Reusable block',
 };
 
 // Only search the active body. Previously converted HTML can remain as a backup.

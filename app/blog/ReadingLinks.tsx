@@ -15,6 +15,13 @@ export default async function ReadingLinks({ post }: { post: BlogPost }) {
   return (
     <nav className="post-reading-links" aria-label="More articles">
       {index >= 0 && (
+        <>
+        {parts.length>1 && <div className="series-neighbours">
+          {[index-1,index+1].map(i=>parts[i] && <a rel={i<index?"prev":"next"} key={parts[i].slug} href={'/blog/'+parts[i].slug}>
+            <span>{i<index?'Previous part':'Next part'} <ArrowRight aria-hidden="true" color="currentColor" size={16}/></span>
+            <strong>{parts[i].title}</strong>
+          </a>)}
+        </div>}
         <details>
           <summary>
             <ArrowRight size={18} color="currentColor" aria-hidden="true" />
@@ -40,6 +47,7 @@ export default async function ReadingLinks({ post }: { post: BlogPost }) {
             )}
           </ItemSection>
         </details>
+        </>
       )}
       {related.length > 0 && (
         <ItemSection title="Related articles" className="blog-post-list">

@@ -177,3 +177,8 @@ html[data-theme=dark] .rich-blog .rich-blog-frame{color-scheme:dark}
 [data-slot=table-container]:is([data-more-left],[data-more-right]) {
   mask-image:linear-gradient(90deg,var(--rb-left,black),black 24px,black calc(100% - 24px),var(--rb-right,black));
 }
+
+.rb-publish-review { margin-block: 12px; font: inherit; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.rb-publish-review > summary { cursor: pointer; font-weight: 600; padding-block: 8px; }
+.rb-publish-review > ul { padding-inline-start: 20px; margin-block: 8px 12px; list-style: disc; }
+.rb-publish-review > p { margin-block: 6px; }
