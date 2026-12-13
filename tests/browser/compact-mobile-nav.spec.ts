@@ -82,7 +82,7 @@ for (const [sesl, compact] of [[true, true], [true, false], [false, true]]) {
   });
 }
 
-test('the pressed selection keeps one outline as labels hide and return', async ({ page, context, baseURL }) => {
+test('the selection keeps one outline and search tracks the rail as labels hide and return', async ({ page, context, baseURL }) => {
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
   await context.addCookies(['sesl-redesign', 'compact-mobile-nav', 'blog'].map(flag => ({
     name: `ff-${flag}-enabled`, value: 'true', url: baseURL!,
@@ -96,14 +96,21 @@ test('the pressed selection keeps one outline as labels hide and return', async 
   await expect(active).toHaveClass(/is-pressed/);
   for (const top of [600, 400]) {
     const frames = await active.evaluate(async (tab, y) => {
+      const rail = tab.parentElement!;
+      const search = document.querySelector('.mobile-search-fab')!;
       window.scrollTo({ top: y, behavior: 'instant' });
       const samples = [];
       const start = performance.now();
       do {
         await new Promise(requestAnimationFrame);
         const pill = getComputedStyle(tab, '::after');
-        const padding = parseFloat(getComputedStyle(tab.parentElement!).paddingInlineStart);
+        const padding = parseFloat(getComputedStyle(rail).paddingInlineStart);
+        const tabs = rail.getBoundingClientRect();
+        const fab = search.getBoundingClientRect();
         samples.push({
+          size: fab.width,
+          alignmentError: Math.max(Math.abs(fab.width - tabs.height), Math.abs(fab.height - tabs.height),
+            Math.abs(fab.top - tabs.top), Math.abs(fab.left - tabs.right - 5)),
           left: parseFloat(pill.left),
           edge: padding + parseFloat(pill.left),
           single: getComputedStyle(tab, '::before').content === 'none'
@@ -114,6 +121,9 @@ test('the pressed selection keeps one outline as labels hide and return', async 
       return samples;
     }, top);
     expect(frames.some(frame => frame.left < 0 && frame.left > -4)).toBe(true);
+    expect(frames.some(frame => frame.size > 52 && frame.size < 56)).toBe(true);
+    expect(Math.max(...frames.map(frame => frame.alignmentError))).toBeLessThan(0.1);
+    expect(frames.at(-1)?.size).toBe(top === 600 ? 52 : 56);
     expect(frames.every(frame => frame.single && Math.abs(frame.edge - 4) < 0.1)).toBe(true);
     expect(frames.at(-1)?.left).toBe(top === 600 ? -4 : 0);
   }
@@ -137,6 +147,8 @@ test('four compact tabs stay centred with search and expand when it opens', asyn
   await expectCompactPill(tabs);
   const rail = (await tabs.boundingBox())!;
   const fab = (await search.boundingBox())!;
+  expect(fab.width).toBe(rail.height);
+  expect(fab.height).toBe(rail.height);
   expect(fab.x - rail.x - rail.width).toBeCloseTo(5, 0);
   expect(fab.y + fab.height / 2).toBeCloseTo(rail.y + rail.height / 2, 0);
   expect(rail.x).toBeCloseTo(390 - fab.x - fab.width, 0);

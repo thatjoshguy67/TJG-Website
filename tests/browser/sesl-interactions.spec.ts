@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import sharp from 'sharp';
 
 test.beforeEach(async ({ page, context, baseURL }) => {
   await context.addCookies(['sesl-redesign', 'blog', 'corner-smoothing'].map(flag => ({
@@ -142,13 +143,18 @@ test('Settings and Feature Flags slide once without a second fade on open or bac
   }
 });
 
-test('search slides between the tabs and the article edge without stretching the tabs', async ({ page }) => {
+for (const compact of [false, true]) test(`search slides between the tabs and the article edge without stretching the tabs (compact=${compact})`, async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-compact-mobile-nav-enabled', value: String(compact), url: baseURL! }]);
   await page.setViewportSize({ width: 510, height: 640 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/blog');
   await expect(page.locator('.floating-search-anchor')).toHaveAttribute('data-fab-state', 'closed');
   const fab = page.locator('.mobile-search-fab');
   const tabs = page.locator('.mobile-nav-tabs');
+  // Measure after scrolling to the card so Back restores the same row.
+  await page.locator('.blog-index-card').first().evaluate(card => card.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(tabs).toHaveCSS('width', compact ? '224px' : '304px');
+  await expect(fab).toHaveCSS('width', compact ? '52px' : '56px');
   const start = (await fab.boundingBox())!.x;
   const tabWidth = (await tabs.boundingBox())!.width;
   const end = 510 - 16 - 56;
@@ -386,6 +392,30 @@ test('opaque search keeps the selected option in the popup without moving the pa
   await expect(panel).toHaveCount(0);
 });
 
+for (const scheme of ['dark', 'light'] as const) {
+  test(`mobile tabs and search keep the SESL glass colour in ${scheme} mode`, async ({ page }) => {
+    await page.setViewportSize({ width: 470, height: 820 });
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/blog');
+    const backdrop = scheme === 'dark' ? '#151517' : '#f0f0f3';
+    await page.addStyleTag({ content: `body::after {
+      content: ""; position: fixed; inset: 0; z-index: 997; background: ${backdrop};
+    }` });
+    const tabs = page.locator('.mobile-nav-tabs');
+    await expect(tabs).toHaveCSS('backdrop-filter', /blur\(/);
+    const first = (await tabs.locator('.mobile-nav-tab').first().boundingBox())!;
+    const search = (await page.locator('.mobile-search-fab').boundingBox())!;
+    const screenshot = await page.screenshot({ scale: 'css' });
+    const { data, info } = await sharp(screenshot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+    // Sample between icons and inside the button, clear of its rim and glyph.
+    const expected = scheme === 'dark' ? [38, 38, 40] : [251, 251, 253];
+    for (const x of [first.x + first.width, search.x + 10]) {
+      const offset = (Math.round(search.y + search.height / 2) * info.width + Math.round(x)) * info.channels;
+      expected.forEach((value, i) => expect(Math.abs(data[offset + i] - value)).toBeLessThanOrEqual(3));
+    }
+  });
+}
+
 test('glass is opt-in and respects site and system overrides', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/blog');
@@ -394,11 +424,16 @@ test('glass is opt-in and respects site and system overrides', async ({ page, br
   const filters = () => surfaces.evaluateAll(nodes => nodes.map(el => getComputedStyle(el).backdropFilter));
   await expect.poll(filters).toEqual(Array(3).fill(expect.stringContaining('blur(')));
   await expect(page.locator('.floating-search-bar')).not.toHaveAttribute('data-slot', 'smooth-corners');
-  // A near-opaque fill can hide a working filter. WebKit's still screenshots
-  // omit the composited backdrop, so use video for visual comparisons.
+  // WebKit splits the colour between a translucent fill and the filter.
   const fills = () => surfaces.evaluateAll(nodes => nodes.map(el => getComputedStyle(el).backgroundColor));
   const transparent = 'rgba(0, 0, 0, 0)';
-  await expect.poll(fills).toEqual(Array(3).fill(transparent));
+  if (browserName === 'webkit') {
+    const [tabs, button, field] = await fills();
+    expect(tabs).toMatch(/^rgba\(.+, 0\.[56]\d*\)$/);
+    expect([button, field]).toEqual([tabs, tabs]);
+  } else {
+    await expect.poll(fills).toEqual(Array(3).fill(transparent));
+  }
   await page.evaluate(() => { document.documentElement.dataset.progressiveBlur = 'false'; });
   await expect.poll(filters).toEqual(['none', 'none', 'none']);
   await expect.poll(fills).not.toContain(transparent);

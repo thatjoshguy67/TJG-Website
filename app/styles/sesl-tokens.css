@@ -367,6 +367,14 @@ html[data-theme="dark"] { --sesl-rim-color: rgb(255 255 255 / 10%); }
 
   --sesl-blur-component-md-light: contrast(.208912) brightness(1.664465) saturate(1.64) blur(var(--sesl-blur-radius-md));
   --sesl-blur-component-md-dark: contrast(.586604) brightness(.59194) saturate(1.64) blur(var(--sesl-blur-radius-md));
+  /* WebKit can omit the backdrop in a still frame. Put the base colour in
+   * the fill and compensate the filter so the live result keeps the MD curve:
+   * output = tint * alpha + filtered backdrop * (1 - alpha). Leave enough
+   * headroom in dark mode for saturated highlights behind the tabs. */
+  --sesl-webkit-nav-tint: rgb(255 255 255 / 65.8%);
+  --sesl-webkit-nav-tone: brightness(1.017);
+  --sesl-webkit-nav-tint-dark: rgb(50 50 50 / 58%);
+  --sesl-webkit-nav-tone-dark: contrast(.953) brightness(.868);
   --sesl-blur-component-lg-light: contrast(.116482) brightness(1.79115) saturate(1.49) blur(var(--sesl-blur-radius-lg));
   --sesl-blur-component-lg-dark: contrast(.459518) brightness(.519508) saturate(1.49) blur(var(--sesl-blur-radius-lg));
   /* ListPopupWindow handset branch: (300, .75, 25, 15, 235, 214.6, 252.8) / (300, .7, -15, 0, 235, 36.7, 87.7) */
@@ -403,6 +411,8 @@ html[data-theme="dark"] { --sesl-rim-color: rgb(255 255 255 / 10%); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --sesl-blur-component-md: var(--sesl-blur-component-md-dark);
+    --sesl-webkit-nav-tint: var(--sesl-webkit-nav-tint-dark);
+    --sesl-webkit-nav-tone: var(--sesl-webkit-nav-tone-dark);
     --sesl-blur-component-lg: var(--sesl-blur-component-lg-dark);
     --sesl-blur-popup-handset: var(--sesl-blur-popup-handset-dark);
     --sesl-blur-thick: var(--sesl-blur-thick-dark);
@@ -411,6 +421,8 @@ html[data-theme="dark"] { --sesl-rim-color: rgb(255 255 255 / 10%); }
 }
 html[data-theme="dark"] {
   --sesl-blur-component-md: var(--sesl-blur-component-md-dark);
+  --sesl-webkit-nav-tint: var(--sesl-webkit-nav-tint-dark);
+  --sesl-webkit-nav-tone: var(--sesl-webkit-nav-tone-dark);
   --sesl-blur-component-lg: var(--sesl-blur-component-lg-dark);
   --sesl-blur-thick: var(--sesl-blur-thick-dark);
   --sesl-blur-popup-handset: var(--sesl-blur-popup-handset-dark);

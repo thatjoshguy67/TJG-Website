@@ -342,8 +342,10 @@
     opacity: 0;
   }
   @media (prefers-reduced-motion: no-preference) {
-    :root[data-sesl-redesign] .mobile-nav-tabs {
+    :root[data-sesl-redesign] .mobile-nav-bar {
       --tab-resize: 450ms var(--sesl-spring-search-margin);
+    }
+    :root[data-sesl-redesign] .mobile-nav-tabs {
       transition: min-height var(--tab-resize), margin var(--tab-resize), padding var(--tab-resize);
     }
     :root[data-sesl-redesign] [data-scroll-labels] .mobile-nav-tab-content {
@@ -464,6 +466,15 @@
 :root[data-sesl-redesign] :is(.mobile-search-fab, .floating-search-bar, .post-search-bar) {
   --plate-blur: var(--sesl-blur-search);
   --plate-solid: var(--sesl-search-surface);
+}
+@supports (-webkit-backdrop-filter: blur(1px)) {
+  @media (max-width: 699px) {
+    /* The button and the field it expands into share the navigation finish. */
+    :root[data-sesl-redesign] :is(.mobile-nav-tabs, .mobile-search-fab, .floating-search-bar, .post-search-bar) {
+      --plate-tint: var(--sesl-webkit-nav-tint);
+      --plate-blur: var(--sesl-webkit-nav-tone) saturate(1.64) blur(var(--sesl-blur-radius-md));
+    }
+  }
 }
 :root[data-sesl-redesign] :is(.shortcut-popover-fill, .post-search-results) {
   --plate-blur: var(--sesl-blur-popup);
@@ -719,9 +730,13 @@
 /* ------------------------------------------------------------------ */
 .mobile-search-fab { display: none; }
 @media screen and (max-width: 699px) {
-  :root[data-sesl-redesign] {
-    --sesl-fab-size: 56px; /* sesl_search_view_fab_size */
+  /* Resolve the button and its lane against the local tab height. Standalone
+   * search and the expanded field retain the full-size root values. */
+  :root[data-sesl-redesign], :root[data-sesl-redesign] .mobile-nav-bar {
+    --sesl-fab-size: var(--sesl-main-tab-height);
     --sesl-fab-lane: calc(var(--sesl-fab-size) + 5px);
+  }
+  :root[data-sesl-redesign] {
     --sesl-fab-lift: calc(var(--sesl-main-tab-height) + 12px);
     --sesl-tab-width: min(100% - 32px, var(--sesl-mobile-row-max-width));
     --sesl-tab-fab-width: min(100% - 32px, var(--sesl-mobile-row-max-width) + var(--sesl-fab-lane));
@@ -729,18 +744,19 @@
   /* Add the FAB beside the tabs. Only narrow screens need to shrink the capsule. */
   :root[data-sesl-redesign] .mobile-nav-bar {
     box-sizing: border-box; max-width: var(--sesl-tab-width); padding-inline-end: 0;
-    transition: max-width 450ms var(--sesl-spring-search-margin), padding 450ms var(--sesl-spring-search-margin), transform 520ms cubic-bezier(.22, 1.35, .36, 1), opacity 120ms ease-out, visibility 0ms linear;
+    transition: max-width var(--tab-resize, 0s), padding var(--tab-resize, 0s), transform 520ms cubic-bezier(.22, 1.35, .36, 1), opacity 120ms ease-out, visibility 0ms linear;
   }
   /* Keep the same padding on posts so the tabs never grow under the FAB on Back. */
   :root[data-sesl-redesign] .mobile-nav-bar[data-search-fab=""] {
     max-width: var(--sesl-tab-fab-width); padding-inline-end: var(--sesl-fab-lane);
   }
   :root[data-sesl-redesign] .mobile-search-fab {
-    position: absolute; inset-block-start: 0; inset-inline-end: 0;
+    position: absolute; inset-block: 0; margin-block: auto; inset-inline-end: 0;
     display: grid; place-items: center; width: var(--sesl-fab-size); height: var(--sesl-fab-size); padding: 0; border: 0; border-radius: var(--sesl-radius-full);
     color: var(--sesl-sys-on-surface-container-high); cursor: pointer; -webkit-tap-highlight-color: transparent;
     box-shadow: var(--sesl-elevation-md);
-    transition: scale 350ms var(--sesl-ease-standard), visibility 0ms linear;
+    transition: width var(--tab-resize, 0s), height var(--tab-resize, 0s),
+      scale var(--fab-recoil, 350ms var(--sesl-ease-standard)), visibility 0ms linear;
   }
   /* Shown and hidden share this animation so swapping between them never restarts it: the FAB only
    * animates in when it arrives from "away", and hands off to the plate in a single frame. */
@@ -763,7 +779,9 @@
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   }
-  :root[data-sesl-redesign] .mobile-search-fab:is(:active, .is-pressed) { scale: var(--sesl-recoil-button); transition-duration: 100ms; transition-timing-function: linear; }
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-sesl-redesign] .mobile-search-fab:is(:active, .is-pressed) { scale: var(--sesl-recoil-button); --fab-recoil: 100ms linear; }
+  }
   :root[data-sesl-redesign] .mobile-search-fab:focus-visible { outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: 2px; }
   /* Open: the plate, drawn identically at FAB size, takes over in the same frame. */
   :root[data-sesl-redesign] .mobile-search-fab[data-state="hidden"] { opacity: 0; pointer-events: none; }
