@@ -278,11 +278,18 @@ export async function readingLinks(post:BlogPost,edition:SiteEdition) {
   // The playground has no topics. Give it a real public destination to test.
   const sampleRelated = post.id === PLAYGROUND_ID && !topics.length;
   const fields = '{title,"slug":slug.current,seriesOrder}';
-  return getClient().fetch<{parts:ReadLink[];related:ReadLink[]}>(
+  const { parts, related } = await getClient().fetch<{ parts: ReadLink[]; related: SanityPostDoc[] }>(
     `{
       "parts":*[${filter} && (${listed} || _id==$id) && defined($series) && series==$series] | order(seriesOrder asc,publishedAt asc,_id asc) ${fields},
       "related":*[${filter} && ${listed} && _id!=$id && (!defined($series) || coalesce(series,"")!=$series) &&
         ($sampleRelated || array::intersects(categories[]->slug.current,$topics) || array::intersects(tags[]->slug.current,$topics))]
-        | order(publishedAt desc)[0...3] ${fields}
+        | order(publishedAt desc, _id asc)[0...3] { ${SUMMARY_FIELDS} }
     }`, {id:post.id, series:post.series||null, topics, sampleRelated},fetchOptions());
+  return {
+    parts,
+    related: related.map(doc => ({
+      post: mapPost(doc),
+      categories: doc.categories?.flatMap(category => category?.title ? [category.title] : []) ?? [],
+    })),
+  };
 }

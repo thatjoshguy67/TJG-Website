@@ -5,42 +5,13 @@ import { LinearProgress } from '../components/ui/Controls';
 import { useMemo, useRef } from 'react';
 import { useTheme } from '../components/ThemeProvider';
 import FastScroller from '../components/ui/FastScroller';
-import BlogThumbnail from '../components/BlogThumbnail';
-import type { BlogSummary } from '../../lib/blog';
-import { stripHtmlAndDecode } from '../../lib/portableText';
-import { ItemGroup, NavigationRow } from '../components/ui/Rows';
+import BlogListRow from './BlogListRow';
+import { ItemGroup } from '../components/ui/Rows';
 import { BlogContentCard } from '../components/ContentCards';
 
 import { useBlogSearch } from './BlogSearchWrapper';
 import EmptyState from '../components/ui/EmptyState';
 import GoToTop from '../components/ui/GoToTop';
-
-function BlogListRow({ post, categories }: { post: BlogSummary; categories: string[] }) {
-  const excerpt = stripHtmlAndDecode(post.excerpt.rendered).trim();
-  return (
-    <NavigationRow
-      className="blog-list-row"
-      href={`/blog/${post.slug}`}
-      leading={
-        <span className="blog-list-thumbnail" data-smooth-corners aria-hidden="true">
-          <BlogThumbnail src={post.featuredImageUrl} sizes="(max-width: 580px) clamp(112px, 36vw - 14px, 192px), 192px" />
-        </span>
-      }
-      label={stripHtmlAndDecode(post.title.rendered)}
-      description={
-        <>
-          {excerpt && <span className="blog-list-excerpt">{excerpt}</span>}
-          <span className="blog-list-meta">
-            <time dateTime={post.date}>
-              {new Date(post.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
-            </time>
-            {categories.length > 0 && ` · ${categories.join(', ')}`}
-          </span>
-        </>
-      }
-    />
-  );
-}
 
 interface BlogPostsWithSearchProps {
   categoryMap: Record<string, string>;

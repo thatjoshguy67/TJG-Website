@@ -1,3 +1,5 @@
+import { ArrowRight } from '@thatjoshguy/oneui-icons';
+import BlogListRow from './BlogListRow';
 import { ItemSection, NavigationRow, InformationRow } from '../components/ui/Rows';
 import { getBlogEdition } from '../../lib/siteEdition';
 import { getBlogContentSource, type BlogPost } from '../../lib/blog';
@@ -15,7 +17,8 @@ export default async function ReadingLinks({ post }: { post: BlogPost }) {
       {index >= 0 && (
         <details>
           <summary>
-            {post.series} · {index + 1} of {parts.length}
+            <ArrowRight size={18} color="currentColor" aria-hidden="true" />
+            <span>{post.series} · {index + 1} of {parts.length}</span>
           </summary>
           <ItemSection>
             {parts.map((item, i) =>
@@ -39,9 +42,9 @@ export default async function ReadingLinks({ post }: { post: BlogPost }) {
         </details>
       )}
       {related.length > 0 && (
-        <ItemSection title="Related articles">
-          {related.map((item) => (
-            <NavigationRow key={item.slug} href={'/blog/' + item.slug} label={item.title} />
+        <ItemSection title="Related articles" className="blog-post-list">
+          {related.map(({ post, categories }) => (
+            <BlogListRow key={post.id} post={post} categories={categories} />
           ))}
         </ItemSection>
       )}

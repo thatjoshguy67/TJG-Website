@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
+import { Add, ArrowLeft, ArrowRight, Close, Minus, Open } from '@thatjoshguy/oneui-icons';
+import { safeContentHref } from '../../lib/contentUrls';
+import { useLightboxGestures } from './useLightboxGestures';
 import { usePathname } from 'next/navigation';
 
-type LightboxItem = { src: string; alt: string; caption: string };
+type LightboxItem = { src: string; preview: string; alt: string; caption: string };
 
 export default function LightboxClient() {
   const pathname = usePathname();
@@ -12,12 +15,24 @@ export default function LightboxClient() {
   const [items, setItems] = useState<LightboxItem[]>([]);
   const [index, setIndex] = useState(0);
   const [open, setOpen] = useState(false);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const close = () => setOpen(false);
+  const select = (direction: number) => {
+    if (items.length < 2) return;
+    setStatus('loading');
+    setIndex(current => (current + direction + items.length) % items.length);
+  };
+  const { stage, image, handlers, view, zoom, reset, pan, canZoomIn } = useLightboxGestures(select, close);
+  const move = (direction: number) => {
+    reset();
+    select(direction);
+  };
 
   useEffect(() => {
     const scope = document.getElementById('main-content');
     if (!scope) return;
     const images = () => Array.from(scope.querySelectorAll<HTMLImageElement>('.body-text img'))
-      .filter(img => !img.closest('.ko-compare, .rich-blog-compare, button, a'));
+      .filter(img => !img.closest('.ko-compare, .rich-blog-compare, .wp-block-jetpack-image-compare, button, a'));
     const previous = new Map<HTMLImageElement, { role: string | null; tab: string | null; label: string | null; alt: string | null }>();
     const prepare = () => {
       for (const img of images()) {
@@ -39,10 +54,12 @@ export default function LightboxClient() {
       if (selected < 0) return;
       event.preventDefault(); trigger.current = event.target;
       setItems(candidates.map(img => ({
-        src: img.getAttribute('data-full') || img.currentSrc || img.src,
+        src: safeContentHref(img.getAttribute('data-full') || '', true) || img.currentSrc || img.src,
+        preview: img.currentSrc || img.src,
         alt: previous.get(img)?.alt || '',
         caption: img.closest('figure')?.querySelector('figcaption')?.textContent?.trim() || previous.get(img)?.alt || '',
       })));
+      setStatus('loading');
       setIndex(selected); setOpen(true);
     };
     scope.addEventListener('click', activate); scope.addEventListener('keydown', activate);
@@ -57,39 +74,84 @@ export default function LightboxClient() {
   useEffect(() => {
     if (!open || !dialog.current) return;
     const modal = dialog.current;
+    reset();
     const previousOverflow = document.documentElement.style.overflow;
     modal.showModal(); document.documentElement.style.overflow = 'hidden';
     return () => {
       modal.close(); document.documentElement.style.overflow = previousOverflow;
       if (trigger.current?.isConnected) trigger.current.focus({ preventScroll: true });
     };
-  }, [open]);
+  }, [open, reset]);
 
   useEffect(() => { setOpen(false); }, [pathname]);
-  const close = () => setOpen(false);
-  const move = (direction: number) => setIndex(current => (current + direction + items.length) % items.length);
-  const item = items[index];
+  const item = open ? items[index] : undefined;
+  const multi = items.length > 1;
+  const zoomed = view.scale > 1;
+  const original = item && safeContentHref(item.src, true);
+  const icon = { size: 22, color: 'currentColor', 'aria-hidden': true } as const;
+
   return (
-    <dialog ref={dialog} className="lightbox-overlay open" aria-label="Image viewer" onCancel={event => { event.preventDefault(); close(); }}
-      onClick={event => { if (event.target === event.currentTarget || (event.target as HTMLElement).classList.contains('lightbox-stage')) close(); }}
+    <dialog ref={dialog} className="lightbox-overlay" aria-label="Image viewer"
+      onCancel={event => { event.preventDefault(); close(); }}
+      onClick={event => { if (event.target === event.currentTarget) close(); }}
       onKeyDown={event => {
+        if (event.ctrlKey || event.metaKey || event.altKey) return;
         if (event.key === 'Tab') {
-          const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('button:not(:disabled)'));
-          const first = buttons[0], last = buttons[buttons.length - 1];
-          if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-          else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+          // WebKit can skip buttons entirely during native Tab traversal.
+          const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:enabled,a[href],[tabindex="0"]'));
+          const current = controls.indexOf(event.target as HTMLElement);
+          const next = (current + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
+          event.preventDefault();
+          controls[next].focus({ preventScroll: true });
+          return;
         }
-        if (event.key === 'ArrowLeft') { event.preventDefault(); move(-1); } if (event.key === 'ArrowRight') { event.preventDefault(); move(1); } }}>
-      <div className="lightbox-content">
-        <button className="lightbox-close left" aria-label="Close image viewer" onClick={close} autoFocus>×</button>
-        {items.length > 1 && <button className="lightbox-arrow lightbox-prev" aria-label="Previous image" onClick={() => move(-1)}>‹</button>}
-        <div className="lightbox-stage">
-          {/* Original URLs preserve the user's full-resolution media. */}
+        switch (event.key) {
+          case 'ArrowLeft': if (zoomed) pan(80, 0); else move(-1); break;
+          case 'ArrowRight': if (zoomed) pan(-80, 0); else move(1); break;
+          case 'ArrowUp': case 'ArrowDown':
+            if (!zoomed || (event.target as HTMLElement).classList.contains('lightbox-caption')) return;
+            pan(0, event.key === 'ArrowUp' ? 80 : -80);
+            break;
+          case '+': case '=': zoom(1); break;
+          case '-': zoom(-1); break;
+          case '0': reset(); break;
+          default: return;
+        }
+        event.preventDefault();
+      }}>
+      <button type="button" className="lightbox-close lightbox-pill lightbox-glass ui-rim" aria-label="Close image viewer" title="Close (Esc)" onClick={close} autoFocus>
+        <Close {...icon} />
+      </button>
+      {multi && <div className="lightbox-navigation lightbox-pill lightbox-glass ui-rim" role="group" aria-label="Image navigation">
+        <button type="button" aria-label="Previous image" title="Previous image" onClick={() => move(-1)}><ArrowLeft {...icon} /></button>
+        <span aria-live="polite" aria-atomic="true">{index + 1} <span>/</span> {items.length}</span>
+        <button type="button" aria-label="Next image" title="Next image" onClick={() => move(1)}><ArrowRight {...icon} /></button>
+      </div>}
+      {original && <a className="lightbox-open lightbox-pill lightbox-glass ui-rim" aria-label="Open full image in new tab" title="Open full image in new tab" href={original} target="_blank" rel="noopener noreferrer">
+        <Open {...icon} />
+      </a>}
+      <div className="lightbox-stage" ref={stage} data-zoomed={zoomed} {...handlers}>
+        {item && <>
+          {status === 'loading' && <span className="lightbox-loading" role="status">Loading image…</span>}
+          {status === 'failed' && <span role="status">Couldn’t load the image.</span>}
+          {/* Keep the full file separate from the optimised inline preview. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {item && <img className="lightbox-img current" src={item.src} alt={item.alt} />}
-        </div>
-        {items.length > 1 && <button className="lightbox-arrow lightbox-next" aria-label="Next image" onClick={() => move(1)}>›</button>}
-        <div className="lightbox-caption-wrap" aria-live="polite"><div className="lightbox-caption">{item?.caption} {items.length > 1 && `(${index + 1} of ${items.length})`}</div></div>
+          <img key={index} ref={image} className="lightbox-img" src={item.src} alt={item.alt}
+            draggable={false} data-ready={status === 'ready'}
+            style={{ transform: zoomed ? `translate(${view.x}px, ${view.y}px) scale(${view.scale})` : undefined }}
+            onLoad={() => setStatus('ready')}
+            onError={event => {
+              const img = event.currentTarget;
+              if (item.preview && img.src !== item.preview) img.src = item.preview;
+              else setStatus('failed');
+            }}/>
+        </>}
+      </div>
+      {item?.caption && <div key={index} className={zoomed ? "lightbox-caption lightbox-glass" : "lightbox-caption"} tabIndex={0} aria-live="polite">{item.caption}</div>}
+      <div className="lightbox-zoom lightbox-pill lightbox-glass ui-rim" role="group" aria-label="Image zoom">
+        <button type="button" aria-label="Zoom out" title="Zoom out (−)" aria-disabled={!zoomed} onClick={() => zoom(-1)}><Minus {...icon} /></button>
+        <button type="button" aria-label="Reset zoom" title="Fit to screen (0)" onClick={reset}>{Math.round(view.scale * 100)}%</button>
+        <button type="button" aria-label="Zoom in" title="Zoom in (+)" aria-disabled={!canZoomIn} onClick={() => zoom(1)}><Add {...icon} /></button>
       </div>
     </dialog>
   );

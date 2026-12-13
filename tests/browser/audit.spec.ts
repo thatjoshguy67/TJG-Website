@@ -13,7 +13,7 @@ test.beforeAll(async () => {
  fixtureStyles = result.outputFiles.find(file => file.path.endsWith('.css'))?.text ?? '';
 });
 async function controls(page: Page) {
- await page.route('**/__audit_fixture', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="en" data-theme="light" data-accent="blue"><head><title>Controls test</title></head><body><div id="fixture"></div></body></html>' }));
+ await page.route('**/__audit_fixture', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="en" data-theme="light" data-accent="blue"><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>Controls test</title></head><body><div id="fixture"></div></body></html>' }));
  await page.goto('/__audit_fixture');
  for (const file of ['app/styles/shared.css','app/styles/ui-components.css','app/blog/blog.css']) await page.addStyleTag({ content: fs.readFileSync(file, 'utf8') });
  if (fixtureStyles) await page.addStyleTag({ content: fixtureStyles });
@@ -34,6 +34,52 @@ test('article lightbox supports keyboard, traps focus, restores focus and cleans
  await image.press('Space'); await expect(dialog).toBeVisible();
  await page.evaluate(() => (document.querySelector('main button') as HTMLButtonElement).click());
  expect(await page.evaluate(() => document.documentElement.style.overflow)).toBe('');
+});
+test('article lightbox keeps navigation clear of the image and distinguishes panning from swiping', async ({page}) => {
+ await page.setViewportSize({width:390,height:700});
+ await controls(page);
+ await page.getByRole('button', { name: 'Expand image: Landscape preview' }).click();
+ const viewer = page.getByRole('dialog', { name: 'Image viewer' });
+ const img = viewer.locator('.lightbox-img');
+ const navigation = viewer.locator('.lightbox-navigation');
+ const reset = viewer.getByRole('button', { name: 'Reset zoom' });
+ await expect(img).toHaveAttribute('data-ready', 'true');
+ await expect(navigation).toContainText('1 / 2');
+ const bounds = (await img.boundingBox())!;
+ const navBounds = (await navigation.boundingBox())!;
+ expect(navBounds.y + navBounds.height).toBeLessThanOrEqual(bounds.y);
+ const drag = async () => {
+   await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+   await page.mouse.down();
+   await page.mouse.move(bounds.x + bounds.width / 2 - 70, bounds.y + bounds.height / 2, {steps: 5});
+   await page.mouse.up();
+ };
+ await img.dblclick();
+ await expect(reset).toHaveText('200%');
+ const zoomed = (await img.boundingBox())!;
+ await drag();
+ await expect(navigation).toContainText('1 / 2');
+ expect((await img.boundingBox())!.x).toBeLessThan(zoomed.x);
+ await reset.click();
+ await drag();
+ await expect(navigation).toContainText('2 / 2');
+ await expect(img).toHaveAttribute('data-ready', 'true');
+ await viewer.getByRole('button', { name: 'Zoom in' }).click();
+ await expect(reset).toHaveText('150%');
+ await viewer.getByRole('button', { name: 'Next image' }).click();
+ await expect(navigation).toContainText('1 / 2');
+ await expect(reset).toHaveText('100%');
+ await page.setViewportSize({width:740,height:340});
+ await expect(img).toHaveAttribute('data-ready', 'true');
+ await page.keyboard.press('+');
+ await page.keyboard.press('+');
+ await expect(reset).toHaveText('225%');
+ const layers = await navigation.evaluate(el => {
+   const {x,y,width,height} = el.getBoundingClientRect();
+   return document.elementsFromPoint(x + width/2, y + height/2)
+     .filter(node => node === el || node.matches('.lightbox-img')).map(node => node === el ? 'controls' : 'image');
+ });
+ expect(layers).toEqual(['controls', 'image']);
 });
 test('interactive images have compatible accessible names and roles', async ({page}) => {
  await controls(page);

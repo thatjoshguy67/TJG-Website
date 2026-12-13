@@ -51,8 +51,21 @@ describe('Sanity blog mapping', () => {
     }
     expect(mockFetch).not.toHaveBeenCalled();
 
-    await readingLinks(post, 'normal');
+    mockFetch.mockResolvedValue({
+      parts: [],
+      related: [{
+        _id: 'kit', title: 'Kit', slug: { current: 'kit' }, publishedAt: '2026-12-10',
+        excerpt: 'Preview', featuredImage: { asset: { _ref: 'image-kit' } },
+        categories: [null, { title: 'One UI', slug: { current: 'one-ui' } }],
+      }],
+    });
+    const links = await readingLinks(post, 'normal');
+    expect(links?.related[0]).toMatchObject({
+      post: { slug: 'kit', excerpt: { rendered: 'Preview' }, featuredImageUrl: expect.stringContaining('cdn.sanity.io') },
+      categories: ['One UI'],
+    });
     const [query, params] = mockFetch.mock.calls[0];
+    expect(query).toContain('publishedAt, excerpt, featuredImage');
     expect(query).toContain('(coalesce(hideFromBlogLists,false)==false || _id==$id)');
     expect(query).toContain('coalesce(hideFromBlogLists,false)==false && _id!=$id');
     expect(params).toMatchObject({ id, sampleRelated: true });
