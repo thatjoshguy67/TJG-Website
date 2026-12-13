@@ -555,6 +555,37 @@ test('reader stress – text, stable layout, fast jumps and resizing with a stal
   expect(errors).toEqual([]);
 });
 
+test('reader stress · wrapped callouts keep the same gap as adjacent paragraphs', async ({ page }) => {
+  await fixture(page, 'reader', 'dark');
+  await page.locator('main').evaluate(main => {
+    document.body.classList.add('post-reading-active');
+    main.classList.add('post-reader');
+    main.innerHTML = `<article class="body-text portable-text">
+      <h3 class="content-heading-h3">Synced patterns</h3>
+      <div><aside class="blog-callout blog-callout--tip">
+        <strong>Challenge</strong><p class="blog-callout-body">Try the slider.</p>
+      </aside></div>
+      <p>First paragraph</p><p>Second paragraph</p>
+    </article>`;
+  });
+  for (const compact of [false, true]) {
+    const gaps = await page.locator('.blog-callout').evaluate((card, compact) => {
+      document.body.classList.toggle('post-reading-compact', compact);
+      const wrapper = card.parentElement!;
+      const heading = wrapper.previousElementSibling!;
+      const paragraph = wrapper.nextElementSibling!;
+      const box = (el: Element) => el.getBoundingClientRect();
+      return [
+        box(card).top - box(heading).bottom,
+        box(paragraph).top - box(card).bottom,
+        box(paragraph.nextElementSibling!).top - box(paragraph).bottom,
+      ];
+    }, compact);
+    expect(gaps).toEqual(Array(3).fill(compact ? 12 : 18));
+    await expect(page.locator('.blog-callout-body')).toHaveCSS('margin-bottom', '0px');
+  }
+});
+
 test('reader stress · transparent screenshots are centred without a backing card',async({page})=>{
   await fixture(page,'reader','dark');
   await page.setViewportSize({width:1024,height:720});

@@ -1427,7 +1427,7 @@ html[data-theme="dark"] .post-search-bar {
 body.post-reading-hide-search .post-search-anchor { display: none; }
 body.post-reading-active:not(.post-reading-compact) .body-text p,
 body.post-reading-active:not(.post-reading-compact) .body-text li { font-size: 18px !important; line-height: 1.65 !important; }
-body.post-reading-active:not(.post-reading-compact) .body-text p { margin-bottom: 18px !important; }
+body.post-reading-active:not(.post-reading-compact) .body-text p:where(:not(.blog-callout p)) { margin-bottom: 18px !important; }
 body.post-reading-compact .body-text li { font-size: 16px !important; line-height: 1.5 !important; }
 body.post-reading-compact .body-text { font-size: 16px; line-height: 1.5; }
 body.post-reading-compact .body-text p { font-size: 16px !important; line-height: 1.5 !important; margin-top: 8px !important; margin-bottom: 8px !important; }
@@ -1675,6 +1675,8 @@ body.post-reading-compact .body-text .content-heading-h3 { font-size: 20px !impo
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+/* The Portable Text wrapper already participates in the article row gap. */
+.body-text.portable-text > div > .blog-callout:only-child { margin-block: 0; }
 .body-text .blog-callout--tip { --callout-color: #36966b; }
 .body-text .blog-callout--warning { --callout-color: #bd8529; }
 .body-text .blog-callout > span:has(> svg) {
