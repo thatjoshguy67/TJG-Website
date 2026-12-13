@@ -57,8 +57,12 @@ test('desktop rail opens on hover, indents nested headings and excludes block la
   await expect(trigger).toBeVisible(); await expect(nav).toHaveCount(0);
   const rail = (await trigger.boundingBox())!; expect(rail.y + rail.height / 2).toBeCloseTo(450, 0);
   await expect(trigger.locator('[data-current=true]')).toHaveCSS('width', '16px');
-  await expect(trigger.locator('[data-current=true]')).toHaveCSS('height', '2px');
+  await expect(trigger.locator('[data-current=true]')).toHaveCSS('height', '3px');
+  await expect(trigger.locator('[data-current=true]')).toHaveCSS('border-radius', '999px');
   await trigger.hover(); await expect(nav).toBeVisible();
+  const chevron = nav.getByRole('button', { name: 'Collapse First section' }).locator('path');
+  await expect(chevron).toHaveCSS('stroke-width', '2px');
+  await expect(chevron).toHaveCSS('stroke-linecap', 'round');
   await expect(trigger).toHaveCSS('opacity', '0');
   await expect(nav.getByRole('link')).toHaveCount(21);
   await expect(nav.getByRole('link', { name: 'First section', exact: true })).toHaveAttribute('aria-current', 'location');

@@ -1880,14 +1880,14 @@ body.post-reading-compact .body-text.portable-text { row-gap: 12px; }
     display: flex;
     flex-direction: column;
     align-items: flex-end;
-    gap: 12px;
+    gap: 11px;
     max-height: min(52vh, calc(100dvh - 160px));
     overflow: hidden;
     padding: 3px 1px;
   }
   .post-outline-markers > span {
     display: block;
-    flex: 0 0 2px;
+    flex: 0 0 3px;
     width: calc(12px - var(--outline-depth) * 2px);
     border-radius: 999px;
     background: currentColor;
@@ -1959,6 +1959,7 @@ body.post-reading-compact .body-text.portable-text { row-gap: 12px; }
   .post-outline-expand { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 24px; height: 32px; padding: 0; margin-inline-end: 4px; border: 0; border-radius: 10px; background: transparent; color: var(--primary); cursor: pointer; }
   .post-outline-expand:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
   .post-outline-expand svg { transition: transform 140ms ease; }
+  .post-outline-expand svg path { stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .post-outline-expand[aria-expanded=true] svg { transform: rotate(90deg); }
   .post-outline :is(button, a):focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 }
