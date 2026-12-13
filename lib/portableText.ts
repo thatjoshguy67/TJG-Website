@@ -17,6 +17,8 @@ export type PortableTextSpan = {
 };
 
 export type PortableTextBlock = {
+  images?: PortableTextBlock[];
+  pattern?: {_type:'reference'; _ref:string};
   _key?: string;
   _type: string;
   style?: string;

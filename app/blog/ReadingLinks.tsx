@@ -1,0 +1,50 @@
+import { ItemSection, NavigationRow, InformationRow } from '../components/ui/Rows';
+import { getBlogEdition } from '../../lib/siteEdition';
+import { getBlogContentSource, type BlogPost } from '../../lib/blog';
+import { readingLinks } from '../../lib/sanity';
+
+export default async function ReadingLinks({ post }: { post: BlogPost }) {
+  if (post.hidden || (await getBlogContentSource()) !== 'sanity') return null;
+  const links = await readingLinks(post, await getBlogEdition()).catch(() => null);
+  if (!links) return null;
+  const { parts, related } = links;
+  const index = parts.findIndex((p) => p.slug === post.slug);
+  if (index < 0 && !related.length) return null;
+  return (
+    <nav className="post-reading-links" aria-label="More articles">
+      {index >= 0 && (
+        <details>
+          <summary>
+            {post.series} · {index + 1} of {parts.length}
+          </summary>
+          <ItemSection>
+            {parts.map((item, i) =>
+              i === index ? (
+                <InformationRow
+                  key={item.slug}
+                  label={item.title}
+                  description="You’re reading this"
+                  aria-current="page"
+                />
+              ) : (
+                <NavigationRow
+                  key={item.slug}
+                  href={'/blog/' + item.slug}
+                  label={item.title}
+                  description={i === index + 1 ? 'Next part' : i === index - 1 ? 'Previous part' : undefined}
+                />
+              ),
+            )}
+          </ItemSection>
+        </details>
+      )}
+      {related.length > 0 && (
+        <ItemSection title="Related articles">
+          {related.map((item) => (
+            <NavigationRow key={item.slug} href={'/blog/' + item.slug} label={item.title} />
+          ))}
+        </ItemSection>
+      )}
+    </nav>
+  );
+}

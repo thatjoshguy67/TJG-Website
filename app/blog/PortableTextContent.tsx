@@ -1,3 +1,5 @@
+import { collectNotes } from '../../lib/richBlog/notes';
+import { Fragment } from 'react';
 import { calloutHtml } from '../../lib/callout';
 import { uniqueHeadingId } from '../../lib/headings';
 import { safeContentHref, opensExternally } from '../../lib/contentUrls';
@@ -53,8 +55,11 @@ function renderSpan(span: PortableTextSpan, markDefs: PortableTextMarkDef[] | un
   return <span key={span._key || index}>{node}</span>;
 }
 
-function renderChildren(block: PortableTextBlock) {
-  return block.children?.map((span, index) => renderSpan(span, block.markDefs, index));
+function renderChildren(block: PortableTextBlock, references?: Map<object,number[]>) {
+  return block.children?.map((span,index)=><Fragment key={span._key||index}>
+    {renderSpan(span,block.markDefs,index)}
+    {references?.get(span)?.map(n=><sup key={n}><a id={'cite-'+n} href={'#note-'+n} aria-label={'Footnote '+n}>[{n}]</a></sup>)}
+  </Fragment>);
 }
 
 function PortableImage({ block, leading }: { block: PortableTextBlock; leading: boolean }) {
@@ -74,7 +79,7 @@ function PortableImage({ block, leading }: { block: PortableTextBlock; leading: 
       <div className="portable-image-frame">
         <Image
           src={src}
-          data-full={src}
+          data-full={getSanityImageUrl(image,Math.min(width,4096)) || src}
           loading={leading ? "eager" : "lazy"}
           fetchPriority={leading ? "high" : "auto"}
           alt={block.alt || block.caption || ''}
@@ -93,7 +98,7 @@ function alignment(block: PortableTextBlock): React.CSSProperties | undefined {
   return block.alignment === 'center' || block.alignment === 'right' ? {textAlign:block.alignment} : undefined;
 }
 
-function renderBlock(block: PortableTextBlock, index: number, leading: boolean, heading?: { id: string; level: number }) {
+function renderBlock(block: PortableTextBlock, index: number, leading: boolean, heading?: { id: string; level: number }, references?:Map<object,number[]>) {
   const key = block._key || index;
 
   if (isRichBlogBlock(block)) return <SiteRichBlogBlock key={key} block={block} images={sanityConfig} />;
@@ -102,6 +107,10 @@ function renderBlock(block: PortableTextBlock, index: number, leading: boolean, 
     return <div key={key} dangerouslySetInnerHTML={{ __html: calloutHtml(block) }} />;
   }
 
+  if (block._type === 'gallery') return <figure key={key} className="post-gallery">
+    <div>{block.images?.map((image,i)=><PortableImage key={image._key || i} block={image} leading={leading && i===0}/>)}</div>
+    {block.caption && <figcaption>{block.caption}</figcaption>}
+  </figure>;
   if (block._type === 'image') {
     return <PortableImage key={key} block={block} leading={leading} />;
   }
@@ -119,7 +128,7 @@ function renderBlock(block: PortableTextBlock, index: number, leading: boolean, 
     return <BlogContent key={key} content={processContentWithEmbeds(block.html, { prioritizeLeadingImage: leading })} />;
   }
 
-  const children = renderChildren(block);
+  const children = renderChildren(block,references);
   if (!children?.length) return null;
 
   if (block.listItem === 'bullet') {
@@ -137,13 +146,14 @@ function renderBlock(block: PortableTextBlock, index: number, leading: boolean, 
 }
 
 export default function PortableTextContent({ blocks }: PortableTextContentProps) {
+  const {notes,references} = collectNotes(blocks);
   const renderedBlocks: React.ReactNode[] = [];
   const ids = new Map<string, number>();
   const shift = blocks.some(b => b.style === 'h1') ? 1 : 0;
   let previousHeading = 1;
   let index = 0;
-  const firstMediaIndex = blocks.findIndex(block => ['image', 'embed', 'legacyHtml'].includes(block._type));
-  const leadingImageIndex = firstMediaIndex >= 0 && ['image', 'legacyHtml'].includes(blocks[firstMediaIndex]._type)
+  const firstMediaIndex = blocks.findIndex(block => ['image', 'gallery', 'embed', 'legacyHtml'].includes(block._type));
+  const leadingImageIndex = firstMediaIndex >= 0 && ['image', 'gallery', 'legacyHtml'].includes(blocks[firstMediaIndex]._type)
     && blocks.slice(0, firstMediaIndex).reduce((length, block) => length + (block.children || []).reduce((sum, span) => sum + (span.text || '').length, 0), 0) <= LEADING_IMAGE_TEXT_LIMIT
     ? firstMediaIndex : -1;
   function list(level: number, type: 'bullet' | 'number'): React.ReactNode {
@@ -159,7 +169,7 @@ export default function PortableTextContent({ blocks }: PortableTextContentProps
       while (index < blocks.length && blocks[index].listItem && Math.max(1, Math.min(6, blocks[index].level || 1)) > level) {
         nested.push(list(Math.max(1, Math.min(6, blocks[index].level || 1)), blocks[index].listItem!));
       }
-      children.push(<li key={key} style={alignment(block)}>{renderChildren(block)}{nested}</li>);
+      children.push(<li key={key} style={alignment(block)}>{renderChildren(block,references)}{nested}</li>);
     }
     const Tag = type === 'number' ? 'ol' : 'ul';
     return <Tag key={`list-${start}`}>{children}</Tag>;
@@ -181,8 +191,12 @@ export default function PortableTextContent({ blocks }: PortableTextContentProps
       previousHeading = level;
       heading = { level, id: uniqueHeadingId(block.children?.map(s => s.text || '').join('') || 'section', ids) };
     }
-    renderedBlocks.push(renderBlock(block, index, index === leadingImageIndex, heading));
+    renderedBlocks.push(renderBlock(block, index, index === leadingImageIndex, heading, references));
     index++;
   }
-  return <MathContent>{renderedBlocks}</MathContent>;
+  return <MathContent>{renderedBlocks}
+    {notes.length>0 && <section className="article-notes" aria-label="Footnotes"><div className="ui-subheader">Footnotes</div>
+      <ol>{notes.map((note,i)=><li key={i} id={'note-'+(i+1)}>{note} <a href={'#cite-'+(i+1)} aria-label={'Return to reference '+(i+1)}>↩</a></li>)}</ol>
+    </section>}
+  </MathContent>;
 }

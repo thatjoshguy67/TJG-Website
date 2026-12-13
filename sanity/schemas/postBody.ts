@@ -3,7 +3,19 @@ import { hintAnnotation, richBlogBlocks } from '../../lib/richBlog/schema';
 import { defineArrayMember, defineField } from 'sanity';
 
 // Match the Admin body format so every saved block has an editor node.
-export const postBodyMembers = [
+export const patternMembers = [
+  defineArrayMember({
+    name: 'gallery', type: 'object', title: 'Gallery',
+    fields: [
+      defineField({name:'images', type:'array', options:{layout:'grid'}, validation:r=>r.required().min(1).max(30),
+        of:[{type:'image',fields:[
+          defineField({name:'alt',type:'string',title:'Alt text',validation:r=>r.required().warning('Describe informative images.')}),
+          defineField({name:'caption',type:'string'}),
+        ]}]}),
+      defineField({name:'caption',type:'string'}),
+    ],
+    preview:{select:{title:'caption',media:'images.0'},prepare:({title,media})=>({title:title || 'Gallery',media})},
+  }),
   ...Object.keys(blockNames).flatMap(name => richBlogBlocks.filter(block => block.name === name)),
   defineArrayMember({
     name: 'callout', title: 'Callout', type: 'object',
@@ -36,6 +48,13 @@ export const postBodyMembers = [
         { title: 'Code', value: 'code' },
       ],
       annotations: [hintAnnotation, {
+        name:'footnote', title:'Footnote', type:'object',
+        fields:[defineField({name:'text',title:'Note or citation',type:'text',rows:3,validation:r=>r.required()})],
+      }, {
+        name:'internalLink', title:'Link to post', type:'object',
+        fields:[defineField({name:'post',type:'reference',to:[{type:'post'}],weak:true,
+          options:{filter:'!defined(trashedAt)'},validation:r=>r.required()})],
+      }, {
         name: 'link', title: 'Link', type: 'object',
         fields: [defineField({ name: 'href', title: 'URL', type: 'string', validation: rule => rule.required().regex(/^(https?:\/\/|mailto:|tel:|\/(?!\/)|#)/i),
           description: 'An absolute URL, relative path, or anchor.' })],
@@ -81,3 +100,17 @@ export const postBodyMembers = [
     },
   }),
 ];
+
+export const postBodyMembers = [...patternMembers, defineArrayMember({
+  name:'patternBlock',type:'object',title:'Synced pattern',
+  fields:[defineField({name:'title',type:'string',hidden:true}),defineField({name:'pattern',type:'reference',to:[{type:'blogPattern'}],validation:r=>r.required()})],
+  preview:{select:{title:'pattern.title'},prepare:({title})=>({title:title || 'Choose a pattern',subtitle:'Synced pattern'})},
+})];
+export const blogPattern = {
+  name:'blogPattern',type:'document',title:'Blog pattern',
+  fields:[
+    defineField({name:'title',type:'string',validation:r=>r.required()}),
+    defineField({name:'body',type:'array',of:patternMembers,validation:r=>r.required().min(1),
+      description:'Publishing changes updates every post using this synced pattern.'}),
+  ],
+};

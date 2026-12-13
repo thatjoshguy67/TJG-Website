@@ -27,6 +27,11 @@ export default defineType({
       options: { source: 'title', maxLength: 96 },
       validation: rule => rule.required().custom(value => value?.current && value.current.length <= 96 && slugPattern.test(value.current) ? true : 'Use letters, numbers and single hyphens, up to 96 characters.'),
     }),
+    defineField({name:'series', title:'Series name', group:'publish',type:'string',
+      description:'Use exactly the same name for each article in a series.'}),
+    defineField({name:'seriesOrder', title:'Part number',group:'publish',type:'number',validation:r=>r.integer().positive()}),
+    defineField({name:'previousSlugs',type:'array',of:[{type:'string'}],hidden:true}),
+    defineField({name:'trashedAt',type:'datetime',hidden:true,validation:r=>r.custom(v=>v ? 'Restore this post from Trash before publishing.' : true)}),
     defineField({
       name: 'publishedAt', group: 'publish',
       title: 'Article date', description: 'For display and sorting. A future date does not schedule publication.', initialValue: () => new Date().toISOString(),

@@ -38,11 +38,11 @@ function fetchOptions() {
   } as Record<string, unknown>;
 }
 
-export function getSanityImageUrl(source: SanityImageSource): string | null {
+export function getSanityImageUrl(source: SanityImageSource, width=1200): string | null {
   if (!source?.asset) return null;
   if (!isSanityConfigured()) return null;
   const builder = createImageUrlBuilder(getClient());
-  return builder.image(source).auto('format').width(1200).quality(75).url();
+  return builder.image(source).auto('format').width(width).quality(width>1200 ? 90 : 75).url();
 }
 
 export type SanityImageSource = {
@@ -62,6 +62,8 @@ export type BlogSeo = {
 };
 
 export type SanityPostDoc = {
+  series?: string;
+  hideFromBlogLists?: boolean;
   _id: string;
   title: string;
   slug: { current: string };
@@ -79,6 +81,8 @@ export type SanityPostDoc = {
 };
 
 export type BlogPost = {
+  series?: string;
+  hidden?: boolean;
   id: string;
   date: string;
   slug: string;
@@ -99,6 +103,13 @@ export type BlogPost = {
 export type BlogCategory = { id: string; name: string; slug: string };
 export type BlogTag = { id: string; name: string; slug: string };
 
+const MARKS = `_type == "block" => {"markDefs": markDefs[]{
+  ..., _type=="internalLink" => {
+    "_type":"link",
+    "href":select(defined(post->slug.current) =>
+      select("college" in post->tags[]->slug.current => "https://college.tjg.gg", "https://tjg.gg") + "/blog/" + post->slug.current)
+  }
+}}`;
 const POST_FIELDS = `
   _id,
   title,
@@ -109,20 +120,22 @@ const POST_FIELDS = `
   "featuredImageAlt": featuredImage.alt,
   contentSource,
   legacyHtml,
-  wordCount,
-  body,
+  wordCount, series, hideFromBlogLists,
+  "body":body[]{..., ${MARKS}, _type == "patternBlock" => {"resolved":pattern->body[]{..., ${MARKS}}}},
   seo,
   "categories": categories[]->{ _id, title, slug },
   "tags": tags[]->{ _id, title, slug }
 `;
 
 function mapPost(doc: SanityPostDoc): BlogPost {
+  const blocks = doc.body?.flatMap<PortableTextBlock>((block:PortableTextBlock & {resolved?:PortableTextBlock[]}) =>
+    block._type === 'patternBlock' ? (block.resolved || []).map((part,i)=>({...part,_key:block._key+'-'+(part._key||i)})) : [block]);
   const source = doc.contentSource || (doc.legacyHtml ? 'legacyHtml' : 'portableText');
   let contentHtml = '';
   if (source === 'legacyHtml' && doc.legacyHtml) {
     contentHtml = doc.legacyHtml;
   }
-  const portableText = portableTextToPlainText(doc.body);
+  const portableText = portableTextToPlainText(blocks);
   const plainLegacyText = stripHtmlAndDecode(contentHtml);
   const searchText = [doc.title, doc.excerpt || '', plainLegacyText || portableText]
     .filter(Boolean)
@@ -131,6 +144,8 @@ function mapPost(doc: SanityPostDoc): BlogPost {
 
   return {
     id: doc._id,
+    series: doc.series,
+    hidden: doc.hideFromBlogLists,
     date: doc.publishedAt,
     slug: doc.slug.current,
     title: { rendered: doc.title },
@@ -144,7 +159,7 @@ function mapPost(doc: SanityPostDoc): BlogPost {
     featuredImageAlt: doc.featuredImageAlt ?? undefined,
     wordCount: typeof doc.wordCount === 'number' && doc.wordCount > 0 ? doc.wordCount : undefined,
     contentSource: source,
-    portableBody: source === 'portableText' ? doc.body ?? [] : undefined,
+    portableBody: source === 'portableText' ? blocks ?? [] : undefined,
     searchText,
     seo: doc.seo ? {
       ...doc.seo,
@@ -197,7 +212,7 @@ export async function fetchPostBySlug(
   edition: SiteEdition,
 ): Promise<BlogPost | null> {
   const doc = await getClient().fetch<SanityPostDoc | null>(
-    `*[_type == "post" && slug.current == $slug && ${editionFilter(edition)}][0] { ${POST_FIELDS} }`,
+    `*[_type == "post" && (slug.current == $slug || $slug in previousSlugs) && defined(slug.current) && ${editionFilter(edition)}] | order((slug.current == $slug) desc, _updatedAt desc)[0] { ${POST_FIELDS} }`,
     { slug },
     fetchOptions(),
   );
@@ -246,4 +261,17 @@ export async function fetchSitemapPosts(edition: SiteEdition): Promise<Array<{ s
     if (posts.length < 500) return all.filter((post, i) => all.findIndex(p => p.slug === post.slug) === i);
   }
   throw new Error('Sitemap pagination limit exceeded');
+}
+
+type ReadLink = {slug:string; title:string; seriesOrder?:number};
+export async function readingLinks(post:BlogPost,edition:SiteEdition) {
+  const filter = '_type=="post" && defined(slug.current) && coalesce(hideFromBlogLists,false)==false && '+editionFilter(edition);
+  const fields = '{title,"slug":slug.current,seriesOrder}';
+  return getClient().fetch<{parts:ReadLink[];related:ReadLink[]}>(
+    `{
+      "parts":*[${filter} && defined($series) && series==$series] | order(seriesOrder asc,publishedAt asc,_id asc) ${fields},
+      "related":*[${filter} && _id!=$id && (!defined($series) || coalesce(series,"")!=$series) &&
+        (array::intersects(categories[]->slug.current,$topics) || array::intersects(tags[]->slug.current,$topics))]
+        | order(publishedAt desc)[0...3] ${fields}
+    }`, {id:post.id, series:post.series||null, topics:[...post.categories,...post.tags].filter(t=>!['college','uncategorized'].includes(t))},fetchOptions());
 }

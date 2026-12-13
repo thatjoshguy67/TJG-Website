@@ -6,7 +6,8 @@ import type { Metadata } from "next";
 import { cache, Suspense } from "react";
 import Image from "next/image";
 import { fetchBlogPostBySlug, type BlogPost } from "../../../lib/blog";
-import { notFound } from "next/navigation";
+import ReadingLinks from '../ReadingLinks';
+import { notFound, permanentRedirect } from "next/navigation";
 import LightboxClient from "../../components/LightboxClient";
 import BlogContent from "../BlogContent";
 import PortableTextContent from "../PortableTextContent";
@@ -52,6 +53,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const { slug } = await props.params;
   const content = await getContentForSlug(slug);
   if (!content) notFound();
+  if (slug !== content.slug && /^[a-z0-9-]+$/i.test(content.slug)) permanentRedirect('/blog/'+content.slug);
 
   try {
     const titleText = stripHtmlAndDecode(content.title?.rendered) || "That Josh Guy";
@@ -71,7 +73,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     return {
       title: `${seoTitle} | That Josh Guy`,
       description,
-      robots: content.seo?.noIndex || !site.indexable ? { index: false, follow: false } : undefined,
+      robots: content.hidden || content.seo?.noIndex || !site.indexable ? { index: false, follow: false } : undefined,
       openGraph: {
         title: `${seoTitle} | That Josh Guy`,
         description,
@@ -109,6 +111,7 @@ export default async function BlogPost(props: PageProps) {
   const { slug } = await props.params;
   const content = await getContentForSlug(slug);
   if (!content) notFound();
+  if (slug !== content.slug && /^[a-z0-9-]+$/i.test(content.slug)) permanentRedirect('/blog/'+content.slug);
 
   return (
     <PageTransition>
@@ -148,7 +151,7 @@ function BlogPostBody({ content, slug }: { content: BlogPost; slug: string }) {
         collapseTarget=".post-hero-card"
         actions={
           <>
-            <PostActions slug={slug} postId={content.id} />
+            <PostActions slug={slug} postId={content.id} title={titleText} hidden={content.hidden} />
           </>
         }
       />
@@ -174,7 +177,7 @@ function BlogPostBody({ content, slug }: { content: BlogPost; slug: string }) {
                   {new Date(content.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
                 </span>
                 <span className="post-hero-chip">
-                  {displayedWordCount.toLocaleString()} words
+                  {displayedWordCount.toLocaleString()} words · {Math.max(1,Math.ceil(displayedWordCount/220))} min read
                 </span>
                 {content.categories
                   .filter(c => c !== 'uncategorized')
@@ -196,7 +199,7 @@ function BlogPostBody({ content, slug }: { content: BlogPost; slug: string }) {
                 {new Date(content.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
               </span>
               <span className="post-hero-chip" style={{ background: 'var(--background)' }}>
-                {displayedWordCount.toLocaleString()} words
+                {displayedWordCount.toLocaleString()} words · {Math.max(1,Math.ceil(displayedWordCount/220))} min read
               </span>
               {content.categories
                 .filter(c => c !== 'uncategorized')
@@ -229,6 +232,7 @@ function BlogPostBody({ content, slug }: { content: BlogPost; slug: string }) {
           <BlogContent content={processContentWithEmbeds(legacyHtml)} />
         </div>
       )}
+      <Suspense fallback={null}><ReadingLinks post={content}/></Suspense>
       </div>
       <PostOutline />
     </>

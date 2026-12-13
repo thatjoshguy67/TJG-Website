@@ -360,7 +360,7 @@ test('chart hover uses One UI Sans and gives the label and value room on mobile'
   const chart = page.locator('[data-rich-block="chart"]');
   const bars = chart.locator('.recharts-bar-rectangle path');
   const tooltip = chart.locator('.rich-blog-chart-tooltip');
-  await expect(chart.locator('.recharts-cartesian-axis-tick text').first()).toHaveCSS('font-family', /One UI Sans/);
+  await expect(chart.locator('.recharts-cartesian-axis-tick-value').first()).toHaveCSS('font-family', /One UI Sans/);
   for (const i of [0, 1]) {
     await bars.nth(i).hover();
     const row = tooltip.locator('.rich-blog-chart-tooltip-row');
@@ -435,7 +435,8 @@ test('chart totals respond to the card width and keep one series visible', async
   await page.getByRole('button',{name:'Fetch'}).click();
   await page.getByRole('button',{name:'Process'}).click();
   await expect(page.getByRole('button',{name:'Render'})).toBeDisabled();
-  await expect(page.locator('.recharts-bar')).toHaveCount(1);
+  // Filtered stack members stay mounted to preserve their order. Only count painted series.
+  await expect(page.locator('.recharts-bar').filter({has:page.locator('.recharts-bar-rectangle path')})).toHaveCount(1);
 });
 
 test('article search reveals collapsed answers and updates equal-count highlights', async ({page}) => {
@@ -552,4 +553,84 @@ test('reader stress – text, stable layout, fast jumps and resizing with a stal
   }
   await expect(input).toHaveValue('51');
   expect(errors).toEqual([]);
+});
+
+test('reader stress · transparent screenshots are centred without a backing card',async({page})=>{
+  await fixture(page,'reader','dark');
+  await page.setViewportSize({width:1024,height:720});
+  await page.locator('main').evaluate(element=>{
+    element.innerHTML='<article class="body-text portable-text"><figure class="portable-image" style="--blog-media-ratio:1.229"><div class="portable-image-frame"><img width="2566" height="2088" alt="Window" src="https://cdn.sanity.io/images/transparent"></div></figure></article>';
+  });
+  const frame=page.locator('.portable-image-frame');
+  await expect(frame).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  for(const width of [320,390,744,1024,1440]){
+    await page.setViewportSize({width,height:720});
+    for(const compact of [true,false]){
+      await page.evaluate(active=>document.body.classList.toggle('post-reading-compact',active),compact);
+      const bounds=await frame.evaluate(el=>{
+        const image=el.querySelector('img')!.getBoundingClientRect(),figure=el.parentElement!.getBoundingClientRect();
+        return {offset:image.left+image.width/2-figure.left-figure.width/2,width:image.width,max:figure.width};
+      });
+      expect(Math.abs(bounds.offset)).toBeLessThan(1);
+      expect(bounds.width).toBeLessThanOrEqual(bounds.max);
+    }
+  }
+});
+
+test('admin adds a gallery from the library and duplicates it from Blocks',async({page})=>{
+  test.skip(!hasAdmin,'Requires Admin');
+  await fixture(page,'admin');
+  await page.route('**/api/content/library?*',route=>route.fulfill({json:[{_id:'image-library-1200x800-png',title:'Library image',url:'https://cdn.sanity.io/images/sample'}]}));
+  await page.getByRole('button',{name:'Insert',exact:true}).click();
+  await page.getByRole('option',{name:'Gallery',exact:true}).click();
+  const dialog=page.getByRole('dialog');
+  await dialog.getByRole('button',{name:'Add image'}).click();
+  await dialog.getByRole('button',{name:'Media library'}).click();
+  await dialog.getByRole('button',{name:'Library image'}).click();
+  await dialog.getByLabel('Alternative text').fill('A screenshot');
+  await dialog.getByRole('button',{name:'Save block'}).click();
+  await page.getByRole('button',{name:'Blocks',exact:true}).click();
+  await dialog.getByRole('button',{name:/^\d+\. Gallery$/}).locator('..').getByText('Duplicate').click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button',{name:'Save post fixture'}).click();
+  const blocks=JSON.parse((await page.getByTestId('saved-json').textContent())!);
+  const galleries=blocks.filter((b:{_type:string})=>b._type==='gallery');
+  expect(galleries).toHaveLength(2);
+  expect(galleries[0]._key).not.toEqual(galleries[1]._key);
+  expect(galleries[0].images[0].alt).toBe('A screenshot');
+});
+
+test('Admin serializes autosaves and sends the latest revision on publish',async({page})=>{
+  test.skip(!hasAdmin,'Requires Admin');
+  const compiled=await build({stdin:{loader:'tsx',resolveDir:process.cwd(),contents:`
+    import {createRoot} from 'react-dom/client';
+    import {PostEditorForm} from 'admin-editor-form';
+    createRoot(document.querySelector('main')).render(<PostEditorForm id="demo" submitAction={async(_,data)=>{
+      document.querySelector('output').textContent=data.get('draftRev')+' '+data.get('title');
+      return {error:''};
+    }}><input name="draftRev" type="hidden" defaultValue="first"/>
+      <input aria-label="Title" name="title"/><button name="intent" value="publish">Publish</button></PostEditorForm>);
+  `},bundle:true,write:false,jsx:'automatic',platform:'browser',
+    define:{'process.env.NODE_ENV':'"production"'},
+    alias:{'admin-editor-form':path.join(adminRoot,'src/components/post-editor-form.tsx'),react:path.resolve('node_modules/react')},
+    plugins:[{name:'in-memory-drafts',setup(builder){
+      builder.onResolve({filter:/app\/actions\/content$/},()=>({path:'actions',namespace:'mock'}));
+      builder.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:`
+        export async function autosaveDraft(id,data){
+          const rev=data.get('draftRev');
+          document.querySelector('aside').textContent+=rev+' ';
+          await new Promise(resolve=>setTimeout(resolve,400));
+          return {id,rev:rev==='first'?'second':'third'};
+        }
+      `}));
+    }}]});
+  await page.setContent('<main></main><aside></aside><output></output>');
+  await page.addScriptTag({content:compiled.outputFiles[0].text});
+  await page.getByLabel('Title').fill('One');
+  await expect(page.locator('aside')).toHaveText('first');
+  await expect(page.locator('small')).toContainText('Draft saved');
+  await page.getByLabel('Title').fill('Two');
+  await expect(page.locator('aside')).toHaveText('first second');
+  await page.getByRole('button',{name:'Publish'}).click();
+  await expect(page.locator('output')).toHaveText('third Two');
 });

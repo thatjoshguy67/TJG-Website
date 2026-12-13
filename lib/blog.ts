@@ -9,6 +9,8 @@ import { getBlogEdition, isPostVisibleOnEdition, type SiteEdition } from './site
 export { getBlogContentSource };
 
 export type BlogPost = {
+  series?: string;
+  hidden?: boolean;
   id: string;
   date: string;
   slug: string;

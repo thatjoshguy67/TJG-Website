@@ -1,6 +1,8 @@
 /** Shared by the reader, Studio and Admin. Count prose, not source code or datasets. */
 export type ArticleBlock = {
   _type: string; _key?: string; style?: string; alignment?: string; listItem?: string; level?: number;
+  images?: ArticleBlock[];
+  pattern?: {_ref?:string};
   children?: {text?: string; marks?: string[]}[];
   markDefs?: { _key: string; _type: string; href?: string; title?: string; text?: string; footer?: string }[];
   code?: string; data?: string; before?: {asset?: {_ref?:string}}; after?: {asset?: {_ref?:string}};
@@ -30,6 +32,8 @@ export function hasArticleBody(post: Article) {
   return Boolean(post.body?.some(b => {
     switch (b._type) {
       case 'block': return b.children?.some(s => s.text?.trim());
+      case 'gallery': return b.images?.some(image => image.asset?._ref);
+      case 'patternBlock': return b.pattern?._ref;
       case 'image': return b.asset?._ref;
       case 'legacyHtml': return hasHtml(b.html);
       case 'callout': return b.text?.trim();
@@ -46,15 +50,15 @@ export function hasArticleBody(post: Article) {
 }
 export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/i;
 export const blockNames: Record<string, string> = {
-  imageComparison: 'Image comparison', chart: 'Chart', dataTable: 'Table',
+  gallery: 'Gallery', imageComparison: 'Image comparison', chart: 'Chart', dataTable: 'Table',
   codeBlock: 'Code block', interactiveHtml: 'Interactive HTML', accordion: 'Expandable sections',
-  callout: 'Callout', image: 'Image', embed: 'Reusable embed', blogButton: 'Button', legacyHtml: 'HTML snippet',
+  callout: 'Callout', image: 'Image', embed: 'Reusable embed', blogButton: 'Button', legacyHtml: 'HTML snippet', patternBlock: 'Synced pattern',
 };
 
 // Only search the active body. Previously converted HTML can remain as a backup.
 export function articleSearch(term: string) {
   const fields = ['pt::text(body)', 'body[_type=="dataTable"].data',
-    ...['title','text','caption','html','label','alt','items[].title','items[].text'].map(field => 'body[].' + field)];
+    ...['images[].caption','images[].alt','markDefs[].text','title','text','caption','html','label','alt','items[].title','items[].text'].map(field => 'body[].' + field)];
   const text = fields.map(field => field + ' match $' + term).join(' || ');
   return 'select(contentSource == "legacyHtml" || (!defined(contentSource) && defined(legacyHtml) && legacyHtml != "") => legacyHtml match $' + term + ', (' + text + '))';
 }

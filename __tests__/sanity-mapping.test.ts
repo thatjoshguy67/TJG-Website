@@ -47,7 +47,9 @@ describe('Sanity blog mapping', () => {
 
     mockFetch.mockResolvedValue(null);
     await fetchPostBySlug('private-policy', 'normal');
-    expect(mockFetch.mock.calls[2][0]).not.toContain('hideFromBlogLists');
+    // The reader needs the visibility flag for robots and analytics, never as a direct URL filter.
+    expect(mockFetch.mock.calls[2][0].split('| order')[0]).not.toContain('hideFromBlogLists');
+    expect(mockFetch.mock.calls[2][0]).toContain('$slug in previousSlugs');
     expect(mockFetch.mock.calls[2][0]).toContain('!references(*[_type == "tag" && slug.current == "college"]._id)');
   });
 
