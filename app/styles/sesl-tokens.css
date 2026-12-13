@@ -359,7 +359,8 @@ html[data-theme="dark"] { --sesl-rim-color: rgb(255 255 255 / 10%); }
  * brightness) and the saturation with saturate(). Radius uses a provisional
  * 1/6 px scale pending calibration. */
 :root {
-  --sesl-blur-radius-unit: calc(.1666667px * min(var(--blur-strength, 1), var(--blur-cap, 1)));
+  --sesl-blur-scale: min(var(--blur-strength, 1), var(--blur-cap, 1));
+  --sesl-blur-radius-unit: calc(.1666667px * var(--sesl-blur-scale));
   --sesl-blur-radius-md: calc(240 * var(--sesl-blur-radius-unit));
   --sesl-blur-radius-lg: calc(270 * var(--sesl-blur-radius-unit));
   --sesl-blur-radius-xl: calc(300 * var(--sesl-blur-radius-unit));
@@ -372,6 +373,10 @@ html[data-theme="dark"] { --sesl-rim-color: rgb(255 255 255 / 10%); }
   --sesl-blur-popup-handset-light: contrast(.094555) brightness(1.836346) saturate(3.25) blur(var(--sesl-blur-radius-xl));
   --sesl-blur-popup-handset-dark: contrast(.429861) brightness(.504864) saturate(2.96) blur(var(--sesl-blur-radius-xl));
 
+  /* SESL thick/controller preset for the go-to-top button. */
+  --sesl-blur-thick-light: contrast(.205428) brightness(1.692701) saturate(1.64) blur(var(--sesl-blur-radius-xl));
+  --sesl-blur-thick-dark: contrast(.639467) brightness(.735294) saturate(2) blur(var(--sesl-blur-radius-xl));
+  --sesl-blur-thick: var(--sesl-blur-thick-light);
   --sesl-blur-component-md: var(--sesl-blur-component-md-light);
   --sesl-blur-component-lg: var(--sesl-blur-component-lg-light);
   --sesl-blur-popup-handset: var(--sesl-blur-popup-handset-light);
@@ -400,12 +405,14 @@ html[data-theme="dark"] { --sesl-rim-color: rgb(255 255 255 / 10%); }
     --sesl-blur-component-md: var(--sesl-blur-component-md-dark);
     --sesl-blur-component-lg: var(--sesl-blur-component-lg-dark);
     --sesl-blur-popup-handset: var(--sesl-blur-popup-handset-dark);
+    --sesl-blur-thick: var(--sesl-blur-thick-dark);
     --sesl-focus-stroke-color: #387aff;
   }
 }
 html[data-theme="dark"] {
   --sesl-blur-component-md: var(--sesl-blur-component-md-dark);
   --sesl-blur-component-lg: var(--sesl-blur-component-lg-dark);
+  --sesl-blur-thick: var(--sesl-blur-thick-dark);
   --sesl-blur-popup-handset: var(--sesl-blur-popup-handset-dark);
   --sesl-focus-stroke-color: #387aff;
 }

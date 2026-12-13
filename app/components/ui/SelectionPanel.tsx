@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Badge, EditText, ExpandableGroup, Subtabs } from './Controls';
-import { Button, Chip } from './Button';
+import { useOverlayDismiss } from './useOverlayDismiss';
+import { SelectionActions, SelectionToolbar, useSelection } from './Selection';
+import { changeList, ListMotion } from './ListMotion';
 import { CheckboxRow, ItemGroup } from './Rows';
 
 type Option = { key: string; name: string };
@@ -10,36 +12,38 @@ type Option = { key: string; name: string };
 export default function SelectionPanel({ options, label, action, onApply }: {
   options: Option[]; label: string; action: string; onApply: (keys: string[]) => void;
 }) {
-  const [selected, setSelected] = useState<string[]>([]);
+  const panel = useRef<HTMLDivElement>(null);
+  const selection = useSelection(options.map(option => option.key));
+  const { selected, toggle } = selection;
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<'all' | 'selected'>('all');
-  const current = options.filter(option => selected.includes(option.key));
-  const visible = (tab === 'selected' ? current : options)
+  const visible = options.filter(option => tab !== 'selected' || selected.includes(option.key))
     .filter(option => option.name.toLowerCase().includes(query.trim().toLowerCase()));
-  const all = visible.length > 0 && visible.every(option => selected.includes(option.key));
-  function toggle(keys: string[], checked: boolean) {
-    setSelected(previous => checked ? Array.from(new Set([...previous, ...keys])) : previous.filter(key => !keys.includes(key)));
+  function clear() {
+    selection.clear();
+    setTab('all');
   }
-  return <ExpandableGroup label={label}>
-    <div className="ui-selection">
+  useOverlayDismiss(selected.length > 0, panel, () => {
+    clear();
+    panel.current?.querySelector<HTMLElement>('.ui-selection-toolbar input')?.focus({ preventScroll: true });
+  });
+
+  return <ExpandableGroup label={label} onCollapse={clear}>
+    <div className="ui-selection" ref={panel}>
       <EditText type="search" label="Search" value={query} onChange={event => setQuery(event.target.value)} />
-      <Subtabs label={label} value={tab} onChange={setTab}
-        options={[{ id: 'all', label: 'All' }, { id: 'selected', label: <>Selected <Badge count={current.length} /></> }]}>
-        <Chip kind="filter" disabled={!visible.length} aria-pressed={all}
-          onClick={() => toggle(visible.map(option => option.key), !all)}>{all ? 'Deselect all' : 'Select all'}</Chip>
+      <Subtabs label={label} value={tab} onChange={next => changeList(() => setTab(next))}
+        options={[{ id: 'all', label: 'All' }, { id: 'selected', label: <>Selected <Badge count={selected.length} /></> }]}>
+        <SelectionToolbar selection={selection} visible={visible.map(option => option.key)} />
         <ItemGroup>
-          {visible.map(option => <CheckboxRow key={option.key} label={option.name}
-            checked={selected.includes(option.key)} onChange={checked => toggle([option.key], checked)} />)}
-          {!visible.length && <p className="ui-caption" role="status">{tab === 'selected' && !current.length ? 'Nothing selected' : 'No matches'}</p>}
+          {visible.map(option => <ListMotion key={option.key} id={option.key}><CheckboxRow label={option.name}
+            checked={selected.includes(option.key)} onChange={checked => toggle([option.key], checked)} /></ListMotion>)}
+          {!visible.length && <p className="ui-caption" role="status">{tab === 'selected' && !selected.length ? 'Nothing selected' : 'No matches'}</p>}
         </ItemGroup>
       </Subtabs>
-      <div className="ui-selection-actions">
-        <Button emphasis="low" disabled={!current.length} onClick={() => setSelected([])}>Clear</Button>
-        <Button emphasis="low" disabled={!current.length} onClick={() => {
-          onApply(current.map(option => option.key));
-          setSelected([]); setQuery(''); setTab('all');
-        }}>{action}</Button>
-      </div>
+      {!!selected.length && <SelectionActions action={action} clear={clear} apply={() => changeList(() => {
+        onApply(selected);
+        clear(); setQuery('');
+      })} />}
     </div>
   </ExpandableGroup>;
 }

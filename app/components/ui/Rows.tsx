@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useId, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode, type ComponentPropsWithRef } from 'react';
+import { CompoundInput } from './CompoundInput';
 import { Badge } from './Controls';
 import Switch from '../Switch';
 import { useSesl } from '../ThemeProvider';
@@ -140,7 +141,7 @@ export function RadioRow({ name, value, label, description, checked, onChange, d
   const sesl = useSesl();
   return <label className={sesl ? 'ui-row ui-row-interactive' : 'list'} data-row-kind="radio" aria-disabled={disabled || undefined}>
     <RowContent label={label} description={description}
-      before={<input className={sesl ? 'ui-radio' : undefined} type="radio" name={name} value={value} checked={checked} onChange={onChange} disabled={disabled} />} />
+      before={<CompoundInput type="radio" name={name} value={value} checked={checked} onChange={onChange} disabled={disabled} />} />
   </label>;
 }
 
@@ -157,12 +158,14 @@ export function SwitchScreenRow({ id, label, description, checked, onChange, onO
   </div>;
 }
 
-export function CheckboxRow({ label, description, checked, onChange, disabled }: {
-  label: ReactNode; description?: ReactNode; checked: boolean; onChange: (value: boolean) => void; disabled?: boolean;
+export function CheckboxRow({ label, description, value, checked, onChange, disabled, placement = 'start' }: {
+  label: ReactNode; description?: ReactNode; value?: ReactNode; checked: boolean;
+  onChange: (value: boolean) => void; disabled?: boolean; placement?: 'start' | 'end';
 }) {
+  const check = <CompoundInput type="checkbox" checked={checked} disabled={disabled}
+    onChange={event => onChange(event.currentTarget.checked)} />;
   return <label className="ui-row ui-row-interactive" data-row-kind="checkbox" aria-disabled={disabled || undefined}>
-    <RowContent label={label} description={description}
-      before={<input className="ui-check" type="checkbox" checked={checked} disabled={disabled}
-        onChange={event => onChange(event.currentTarget.checked)} />} />
+    <RowContent label={label} description={description} value={value}
+      before={placement === 'start' && check} trailing={placement === 'end' && check} />
   </label>;
 }

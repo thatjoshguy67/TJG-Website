@@ -7,8 +7,13 @@ describe('routeHasSearchFab', () => {
     }
   });
 
+  it('offers standalone search on the feature flags page', () => {
+    expect(routeHasSearchFab('/settings/feature-flags')).toBe(true);
+    expect(routeHasSearchFab('/settings/feature-flags/')).toBe(true);
+  });
+
   it('sends it away everywhere else', () => {
-    for (const path of [null, '/', '/shop', '/settings', '/blogroll', '/blog/a/b/c']) {
+    for (const path of [null, '/', '/shop', '/settings', '/settings/feature-flags/extra', '/blogroll', '/blog/a/b/c']) {
       expect(routeHasSearchFab(path)).toBe(false);
     }
   });

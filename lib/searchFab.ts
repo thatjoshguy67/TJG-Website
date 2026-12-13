@@ -18,7 +18,7 @@ function set(next: Partial<SearchFabState>) {
 /** Routes whose page owns a search plate. The FAB stays put across navigation between them,
  * including while the next page is still loading and has not registered yet. */
 export function routeHasSearchFab(pathname: string | null) {
-  return Boolean(pathname && /^\/blog(?:\/[^/]+){0,2}\/?$/.test(pathname));
+  return Boolean(pathname && /^\/(?:blog(?:\/[^/]+){0,2}|settings\/feature-flags)\/?$/.test(pathname));
 }
 
 export const searchFab = {

@@ -23,18 +23,6 @@ export function LinearProgress({ label, value, max = 100 }: { label: string; val
   return <progress className="ui-progress" aria-label={label} max={max} value={value} />;
 }
 
-export function SeekBar({ label, min, max, step = 1, value, format = String, onChange }: {
-  label: string; min: number; max: number; step?: number; value: number;
-  format?: (n: number) => string; onChange: (n: number) => void;
-}) {
-  return <label className="ui-seek">
-    <span>{label}</span><span aria-hidden="true">{format(value)}</span>
-    <input type="range" min={min} max={max} step={step} value={value} aria-label={label}
-      aria-valuetext={format(value)} onChange={event => onChange(event.currentTarget.valueAsNumber)}
-      style={{ backgroundSize: `${100 * (value - min) / (max - min)}% var(--track), 100% var(--track)` }} />
-  </label>;
-}
-
 export function Subtabs<T extends string>({ label, options, value, onChange, children }: {
   label: string; options: readonly { id: T; label: ReactNode }[]; value: T;
   onChange: (id: T) => void; children: ReactNode;
@@ -59,12 +47,12 @@ export function Subtabs<T extends string>({ label, options, value, onChange, chi
   </>;
 }
 
-export function ExpandableGroup({ label, children }: { label: ReactNode; children: ReactNode }) {
+export function ExpandableGroup({ label, children, onCollapse }: { label: ReactNode; children: ReactNode; onCollapse?: () => void }) {
   const [expanded, setExpanded] = useState(false);
   const id = useId();
   return <div className="ui-expand">
     <button type="button" className="ui-row ui-row-interactive" aria-expanded={expanded} aria-controls={id}
-      onClick={() => setExpanded(!expanded)}>
+      onClick={() => { if (expanded) onCollapse?.(); setExpanded(!expanded); }}>
       <span className="ui-row-inner"><span className="ui-row-content ui-row-title">{label}</span>
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
           <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />

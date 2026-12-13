@@ -612,21 +612,47 @@ test('split preference edits strength independently and restores the saved value
   await expect(details).toContainText('25%');
 });
 
+test('Playground selection only reveals controls when the mouse can use them', async ({ page }) => {
+  await page.setViewportSize({ width: 862, height: 1038 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/playground');
+  const toggle = page.getByRole('button', { name: 'Select options' });
+  const body = page.locator('.ui-expand > div');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(body).toHaveCSS('height', '0px');
+  await toggle.click();
+  const search = body.getByRole('searchbox');
+  await search.click();
+  await expect(search).toBeFocused();
+  await body.getByText('Notifications', { exact: true }).click();
+  await expect(body.getByRole('status')).toHaveText('1 selected');
+  await body.getByRole('tab', { name: /Selected/ }).click();
+  await expect(body.getByRole('checkbox', { name: 'Notifications' })).toBeChecked();
+  await toggle.click();
+  await expect(body).toHaveCSS('height', '0px');
+  await toggle.click();
+  await body.getByRole('checkbox', { name: 'Select all' }).click();
+  await expect(body.getByRole('status')).toHaveText('3 selected');
+});
+
 test('selection in Playground can be filtered, changed with tabs and undone', async ({ page }) => {
   await page.goto('/playground');
   await page.getByRole('button', { name: 'Select options' }).click();
   const selection = page.locator('.ui-selection');
   await selection.getByRole('searchbox').fill('notif');
-  await selection.getByRole('button', { name: 'Select all' }).click();
+  await selection.getByRole('checkbox', { name: 'Select all' }).click();
   await selection.getByRole('tab', { name: 'All' }).press('ArrowRight');
-  await expect(selection.getByRole('checkbox')).toHaveCount(1);
+  await expect(selection.locator('.ui-group').getByRole('checkbox')).toHaveCount(1);
   await selection.getByRole('button', { name: 'Remove selected' }).click();
-  await expect(selection.getByRole('checkbox')).toHaveCount(2);
+  await expect(selection.locator('.ui-group').getByRole('checkbox')).toHaveCount(2);
+  await expect(page.getByRole('progressbar', { name: 'Options remaining' })).toHaveAttribute('value', '2');
+  await expect(page.getByText('2 of 3', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(selection.getByRole('checkbox')).toHaveCount(3);
+  await expect(selection.locator('.ui-group').getByRole('checkbox')).toHaveCount(3);
+  await expect(page.getByText('3 of 3', { exact: true })).toBeVisible();
 });
 
-test('long results expose a date tip and animate layout changes only inside the list', async ({ page, browserName }) => {
+test('long results scroll without an overlay scrollbar and animate layout changes only inside the list', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await page.route('**/api/blog/posts?*', route => route.fulfill({ json: {
     posts: Array.from({ length: 24 }, (_, i) => ({
@@ -640,12 +666,10 @@ test('long results expose a date tip and animate layout changes only inside the 
   await input.fill('archive');
   await expect(page.locator('.blog-index-card')).toHaveCount(24);
   await input.press('Escape');
-  const slider = page.getByRole('slider', { name: 'Scroll articles' });
-  await slider.focus();
-  await slider.press('End');
-  await expect(slider).toHaveAttribute('aria-valuetext', 'August 2025');
+  await page.evaluate(() => window.scrollTo({ top: 580, behavior: 'instant' }));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
-  await slider.press('Home');
+  await expect(page.getByRole('slider', { name: 'Scroll articles' })).toHaveCount(0);
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.getByRole('button', { name: 'Change blog layout' }).click();
   const frames = await page.evaluateHandle(() => {
@@ -672,12 +696,361 @@ test('resetting selected overrides leaves other settings intact and supports Und
   await page.goto('/settings/feature-flags');
   await page.getByRole('button', { name: 'Select overrides' }).click();
   const selection = page.locator('.ui-selection');
-  await expect(selection.getByRole('checkbox').first()).toBeVisible();
+  await expect(selection.locator('.ui-group').getByRole('checkbox').first()).toBeVisible();
   const before = (await context.cookies()).filter(cookie => cookie.name.startsWith('ff-'));
-  await selection.getByRole('checkbox').first().check();
+  await selection.locator('.ui-group').getByRole('checkbox').first().check();
   await selection.getByRole('button', { name: 'Reset selected' }).click();
   const remaining = (await context.cookies()).filter(cookie => cookie.name.startsWith('ff-'));
   expect(remaining).toHaveLength(before.length - 1);
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect.poll(async () => (await context.cookies()).filter(cookie => cookie.name.startsWith('ff-')).length).toBe(before.length);
+});
+
+test('selection keeps filtered checks and exits on Escape without navigation', async ({ page }) => {
+  await page.goto('/playground');
+  await page.getByRole('button', { name: 'Select options' }).click();
+  const panel = page.locator('.ui-selection');
+  const all = panel.getByRole('checkbox', { name: 'Select all' });
+  await panel.locator('.ui-group input').first().check();
+  await expect(all).toBeChecked({ indeterminate: true });
+  await expect(page.locator('.ui-go-to-top')).toBeHidden();
+  await expect(panel.getByRole('status')).toHaveText('1 selected');
+  await all.click();
+  await expect(panel.getByRole('status')).toHaveText('3 selected');
+  await page.keyboard.press('Escape');
+  await expect(panel.getByRole('status')).toHaveText('0 selected');
+  await expect(all).toBeFocused();
+  await expect(page).toHaveURL(/playground$/);
+});
+
+test('sheet returns from a short drag and dismisses from the release point', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/settings');
+  await page.getByRole('button', { name: /^Blur effects/ }).click();
+  const sheet = page.getByRole('dialog');
+  const handle = sheet.locator('.ui-sheet-handle');
+  await handle.evaluate(el => Promise.all(el.parentElement!.getAnimations().map(a => a.finished)));
+  const { x, y } = (await handle.boundingBox())!;
+  const drag = async (distance: number) => {
+    await page.mouse.move(x + 100, y + 10);
+    await page.mouse.down();
+    await page.mouse.move(x + 100, y + 10 + distance, { steps: 3 });
+    await page.mouse.up();
+  };
+  await drag(9);
+  await expect.poll(async () => Math.abs((await handle.boundingBox())!.y - y)).toBeLessThan(1);
+  await drag(140);
+  await expect(sheet).toHaveCount(0);
+});
+
+test('keyboard presses release and a drag cancels feedback before pointerup', async ({ page }) => {
+  await page.goto('/playground');
+  const show = page.getByRole('button', { name: 'Show Dialog' });
+  await expect(show).toHaveAttribute('data-state', 'ready');
+  await show.focus();
+  await page.keyboard.down('Space');
+  await expect(show).toHaveClass(/is-pressed/);
+  await page.keyboard.up('Space');
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await show.dispatchEvent('pointerdown', { isPrimary: true, button: 0, pointerId: 4 });
+  await show.dispatchEvent('pointermove', { isPrimary: true, pointerId: 4, clientX: 32 });
+  await expect(show).not.toHaveClass(/is-pressed/);
+});
+
+test('artwork follows blur strength, adaptive quality and the off switch', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-projects-enabled', value: 'true', url: baseURL! }]);
+  await page.addInitScript(() => localStorage.setItem('blurStrength', '75'));
+  await page.goto('/');
+  const art = page.locator('.project-app-card-progressive-blur').first();
+  const action = page.locator('.project-app-card-action').first();
+  await expect(art).toHaveCSS('backdrop-filter', 'blur(2.25px)');
+  await expect(action).toHaveCSS('backdrop-filter', 'blur(9px)');
+  await page.evaluate(() => { document.documentElement.dataset.blurQuality = 'light'; });
+  await expect(art).toHaveCSS('backdrop-filter', 'blur(6px)');
+  for (const layer of ['::before', '::after']) {
+    expect(await art.evaluate((node, pseudo) => getComputedStyle(node, pseudo).content, layer)).toBe('none');
+  }
+  await page.evaluate(() => { delete document.documentElement.dataset.blurQuality; });
+  await expect(art).toHaveCSS('backdrop-filter', 'blur(2.25px)');
+  await page.evaluate(() => { document.documentElement.dataset.progressiveBlur = 'false'; });
+  await expect(art).toBeHidden();
+  await expect(action).toHaveCSS('backdrop-filter', 'none');
+});
+
+test('large text and rotation keep sheet body and actions reachable', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/settings');
+  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+  await page.getByRole('button', { name: /^Blur effects/ }).click();
+  const dialog = page.getByRole('dialog');
+  for (const [width, height] of [[320, 700], [630, 360], [844, 390], [390, 740]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => dialog.evaluate(el => {
+      const rect = el.getBoundingClientRect();
+      const body = el.querySelector('.ui-dialog-body')!;
+      const actions = el.querySelector('.ui-dialog-actions')!.getBoundingClientRect();
+      return rect.top >= 0 && actions.bottom <= innerHeight && body.clientHeight > 40 &&
+        body.scrollWidth <= body.clientWidth && el.scrollWidth <= el.clientWidth;
+    })).toBe(true);
+  }
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+});
+
+test('Back to top follows the content and ignores inline search', async ({ page }) => {
+  await page.goto('/playground');
+  const button = page.locator('.ui-go-to-top');
+  for (const width of [390, 862, 1440, 1850]) {
+    await page.setViewportSize({ width, height: 820 });
+    await page.evaluate(() => window.scrollTo({ top: 1100, behavior: 'instant' }));
+    await expect(button).toHaveCSS('bottom', '24px');
+    await expect.poll(() => button.evaluate(node => {
+      const content = document.querySelector('.main-content')!.getBoundingClientRect();
+      const rect = node.getBoundingClientRect();
+      return Math.abs(rect.left + rect.width / 2 - content.left - content.width / 2);
+    })).toBeLessThan(1);
+  }
+});
+
+test('Samsung Internet keeps its native Back to top', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 16) SamsungBrowser/29.0 Chrome/136 Mobile Safari/537.36' }));
+  await page.goto('/playground');
+  await expect(page.getByRole('button', { name: 'Show Dialog' })).toBeVisible();
+  await page.evaluate(() => window.scrollTo({ top: 1100, behavior: 'instant' }));
+  await expect(page.locator('.ui-go-to-top')).toHaveCount(0);
+});
+
+test('a stationary press selects an override, while a swipe leaves it alone', async ({ page }) => {
+  await page.goto('/settings/feature-flags');
+  const text = page.locator('[data-select-key]').first();
+  await text.scrollIntoViewIfNeeded();
+  const event = { pointerType: 'touch', isPrimary: true, pointerId: 8, button: 0 };
+  await text.dispatchEvent('pointerdown', event);
+  await text.dispatchEvent('pointermove', { ...event, clientY: 50 });
+  await page.waitForTimeout(525);
+  await expect(page.locator('.ui-context-bar')).toHaveCount(0);
+  await text.dispatchEvent('pointerdown', event);
+  const bar = page.locator('.ui-context-bar');
+  await expect(bar.getByRole('status')).toHaveText('1 selected');
+  await expect(bar.getByRole('checkbox')).toBeChecked({ indeterminate: true });
+  await expect(page.locator('.feature-flags input:checked')).toHaveCount(1);
+  await expect(page.locator('.feature-flags .ui-switch')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Select overrides' })).toBeFocused();
+  await expect(page.locator('.ui-context-bar')).toHaveCount(0);
+});
+
+test('flag selection uses separate app bar actions and a persistent count', async ({ page }) => {
+  await page.goto('/settings/feature-flags');
+  const bar = page.getByRole('navigation', { name: 'Page controls' });
+  const select = bar.getByRole('button', { name: 'Select overrides' });
+  await expect(select).toHaveText('Select');
+  const actionFont = await select.evaluate(el => getComputedStyle(el).font);
+  await expect(select).toHaveCSS('box-shadow', 'none');
+  await page.evaluate(() => window.scrollTo({ top: 550, behavior: 'instant' }));
+  await expect(bar).toHaveAttribute('data-appbar-phase', 'floating');
+  const back = bar.getByRole('link', { name: 'Back' });
+  const shadow = await back.evaluate(async el => {
+    await Promise.allSettled(el.getAnimations().map(animation => animation.finished));
+    return getComputedStyle(el).boxShadow;
+  });
+  expect(shadow).not.toBe('none');
+  await expect(select).toHaveCSS('box-shadow', shadow);
+  await select.click();
+  const all = bar.locator('label');
+  const count = bar.getByRole('status');
+  const cancel = bar.getByRole('button', { name: 'Cancel' });
+  await expect(bar.locator('.top-app-bar-container')).toHaveCSS('box-shadow', 'none');
+  await expect(cancel).toHaveCSS('font', actionFont);
+  for (const control of [all, count, cancel]) {
+    await expect(control).toHaveCSS('box-shadow', shadow);
+    expect((await control.boundingBox())!.height).toBe(48);
+  }
+  await expect(count).toHaveText('0 selected');
+  await expect(count).toHaveCSS('opacity', '1');
+  await all.click();
+  await expect(count).toHaveText('3 selected');
+  await page.setViewportSize({ width: 320, height: 640 });
+  await expect(cancel).toBeInViewport({ ratio: 1 });
+  const [left, middle, right] = await Promise.all([all, count, cancel].map(control => control.boundingBox()));
+  expect(left!.x + left!.width).toBeLessThan(middle!.x);
+  expect(middle!.x + middle!.width).toBeLessThan(right!.x);
+  expect(middle!.height).toBeLessThanOrEqual(48);
+  await cancel.click();
+  await expect(select).toBeFocused();
+});
+
+test('flag search uses the post field and hands back to the edge FAB on phones', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/settings/feature-flags');
+  const width = page.viewportSize()!.width;
+  const mobile = width < 700;
+  const fab = page.locator('.mobile-search-fab');
+  const bar = page.locator('.post-search-bar');
+  const search = page.getByRole('searchbox', { name: 'Search flags' });
+  await expect(page.locator('.ui-flag-filters .ui-edit, .mobile-nav-tabs')).toHaveCount(0);
+  if (mobile) {
+    await expect(fab).toBeEnabled();
+    const box = (await fab.boundingBox())!;
+    expect(width - box.x - box.width).toBeCloseTo(16, 0);
+    await fab.click();
+  } else {
+    await expect(bar).toHaveCSS('width', '440px');
+    await search.click();
+  }
+  await expect(search).toBeFocused();
+  await expect(bar).toHaveCSS('width', mobile ? `${width - 32}px` : '720px');
+  await search.fill('  PREVIEW normal or college  ');
+  await expect(page.locator('.feature-flags .ui-row-title')).toHaveText(['Blog content']);
+  await search.fill('no such flag');
+  await expect(page.getByText('No matching flags')).toBeVisible();
+  await page.keyboard.press('Escape');
+  if (mobile) await expect(fab).toHaveAttribute('data-state', 'shown');
+  await page.keyboard.press('Control+k');
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('no such flag');
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(search).toHaveValue('');
+  await expect(search).toBeFocused();
+  await expect(page.locator('.feature-flags .ui-row').first()).toBeVisible();
+});
+
+test('filters and select all change only the visible overrides', async ({ page }) => {
+  await page.goto('/settings/feature-flags');
+  await page.getByRole('button', { name: 'Overridden', exact: true }).click();
+  await expect(page.locator('.feature-flags .ui-row')).toHaveCount(3);
+  const name = await page.locator('.feature-flags .ui-row-title').first().innerText();
+  await page.getByRole('button', { name: 'Select overrides' }).click();
+  const search = page.getByRole('searchbox', { name: 'Search flags' });
+  await page.keyboard.press('Control+k');
+  await expect(search).toBeFocused();
+  await search.fill(name);
+  await page.keyboard.press('Escape');
+  await page.getByRole('checkbox', { name: 'Select all', exact: true }).check();
+  await page.keyboard.press('Control+k');
+  await expect(search).toBeFocused();
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  const actions = (await page.locator('.ui-selection-actions').boundingBox())!;
+  expect(actions.y + actions.height).toBeLessThan((await page.locator('.post-search-bar').boundingBox())!.y);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.ui-context-bar [role=status]')).toHaveText('1 selected');
+  await page.getByRole('button', { name: 'Reset selected' }).click();
+  await expect(page.locator('.feature-flags .ui-row')).toHaveCount(2);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('.feature-flags .ui-row')).toHaveCount(3);
+});
+
+test('seamless blur preview settles on release and respects keyboard stops', async ({ page }) => {
+  await page.goto('/settings');
+  await page.getByRole('button', { name: /^Blur effects/ }).click();
+  const slider = page.getByRole('slider', { name: 'Strength' });
+  const bounds = (await slider.boundingBox())!;
+  const y = bounds.y + bounds.height / 2;
+  await page.mouse.move(bounds.x + bounds.width - 9, y);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + 10 + (bounds.width - 20) * .43, y, { steps: 8 });
+  await expect(page.locator('.ui-seek-track')).toHaveCSS('height', '22px');
+  const value = Number(await slider.inputValue());
+  expect(value).toBeGreaterThan(56);
+  expect(value).toBeLessThan(59);
+  await expect(page.locator('.ui-blur-preview span')).not.toHaveCSS('backdrop-filter', 'blur(15px)');
+  await page.mouse.up();
+  await expect(slider).toHaveValue('55');
+  await expect(page.locator('.ui-seek-track')).toHaveCSS('height', '14px');
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveValue('60');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('button', { name: /^Blur effects/ })).toContainText('100%');
+});
+
+test('button shapes persist and highlight flat dialog actions', async ({ page }) => {
+  await page.goto('/settings');
+  await page.locator('label[for=button-shapes]').click();
+  await page.reload();
+  await expect(page.locator('#button-shapes')).toBeChecked();
+  await page.getByRole('button', { name: /^Blur effects/ }).click();
+  await expect(page.getByRole('button', { name: 'Apply' })).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+});
+
+test('chip groups wrap, dismiss and return to one row on narrow screens', async ({ page }) => {
+  await page.setViewportSize({ width: 350, height: 760 });
+  await page.goto('/playground');
+  const group = page.getByRole('group', { name: 'Topics' });
+  await group.getByRole('button', { name: 'Expand filters' }).click();
+  const chip = group.getByRole('button', { name: 'Tutorials' });
+  await chip.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await group.getByRole('button', { name: 'Collapse filters' }).click();
+  await expect(chip).toBeInViewport();
+  await chip.click();
+  await expect(group.getByRole('button', { name: 'All', exact: true })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('sheets stay at the bottom and enclose the full checkbox target', async ({ page }) => {
+  await page.goto('/playground');
+  await page.getByRole('button', { name: /^Blur effects/ }).click();
+  const sheet = page.getByRole('dialog');
+  for (const width of [862, 1440, 390]) {
+    await page.setViewportSize({ width, height: 860 });
+    await expect.poll(() => sheet.evaluate(dialog => {
+      const bounds = dialog.getBoundingClientRect();
+      const title = dialog.querySelector('h2')!;
+      const target = dialog.querySelector('.ui-compound')!.getBoundingClientRect();
+      const row = dialog.querySelector('label[data-row-kind=checkbox]')!.getBoundingClientRect();
+      return { gap: innerHeight - bounds.bottom, title: title.getBoundingClientRect().top - bounds.top + parseFloat(getComputedStyle(title).paddingTop), inset: target.left - row.left,
+        left: row.left - bounds.left, right: bounds.right - row.right };
+    })).toEqual({ gap: expect.closeTo(width < 600 ? 8 : 16, 0), title: expect.closeTo(width < 600 ? 36 : 24, 0),
+      inset: 12, left: 12, right: 12 });
+  }
+});
+
+test('rail labels support hover and the drawer teaches resizing once', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 820 });
+  await page.goto('/playground');
+  const nav = page.locator('.desktop-nav');
+  await nav.locator('a[href="/contact"]').hover();
+  const hint = page.locator('.ui-hint');
+  await expect(hint).toHaveText('Contact');
+  await page.keyboard.press('Escape');
+  await expect(hint).toHaveCount(0);
+  const expand = nav.getByRole('button', { name: 'Expand navigation' });
+  await expand.click();
+  await expect(hint).toContainText('Drag this edge');
+  await page.keyboard.press('Escape');
+  await expect(hint).toHaveCount(0);
+  await expect(expand).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('drawerResizeTipSeen'))).toBe('true');
+});
+
+test('the home suggestion remembers dismissal independently of Playground', async ({ page }) => {
+  await page.goto('/');
+  const dismiss = page.getByRole('button', { name: 'Dismiss suggestion' });
+  await expect(page.locator('.ui-suggestion')).toBeVisible();
+  await dismiss.click();
+  await expect(page.locator('.ui-suggestion')).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('.main-content')).toBeVisible();
+  await expect(dismiss).toHaveCount(0);
+  await page.goto('/playground');
+  await expect(dismiss).toBeVisible();
+  await expect(page.locator('.discord-banner')).toHaveCount(0);
+});
+
+test('switching to selection keeps the pressed flag and its action in view', async ({ page }) => {
+  await page.setViewportSize({ width: 350, height: 740 });
+  await page.goto('/settings/feature-flags');
+  const target = page.locator('[data-select-key]').last();
+  await expect(target).toBeVisible();
+  await target.evaluate(element => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await expect(target).toBeInViewport();
+  const before = await target.boundingBox();
+  await target.dispatchEvent('pointerdown', { pointerType: 'touch', isPrimary: true, pointerId: 9, button: 0 });
+  const action = page.getByRole('button', { name: 'Reset selected' });
+  await expect(action).toBeInViewport();
+  const checked = page.locator('.feature-flags label:has(:checked) .ui-row-title > span');
+  await expect(checked).toBeInViewport();
+  expect(Math.abs((await checked.boundingBox())!.y - before!.y)).toBeLessThan(3);
+  await page.keyboard.press('Escape');
+  await expect(target).toBeInViewport();
+  expect(Math.abs((await target.boundingBox())!.y - before!.y)).toBeLessThan(3);
 });

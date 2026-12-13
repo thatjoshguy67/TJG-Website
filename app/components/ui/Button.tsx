@@ -1,6 +1,8 @@
 'use client';
 
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
+import Link from 'next/link';
+import { OPEN_TRANSITION } from './transitionTypes';
 import { useSesl } from '../ThemeProvider';
 
 /** SESL button emphasis: high (filled), medium (neutral contained), low (flat/borderless). */
@@ -38,4 +40,21 @@ export function EntryChip({ children, label, onRemove, hidden = false }: {
       </svg>
     </button>}
   </div>;
+}
+
+/** Icon action on artwork. Keep Next's navigation for internal destinations. */
+export function IconAction({ label, className, children, href, onPress }: {
+  label: string; className: string; children: ReactNode; href?: string; onPress?: () => void;
+}) {
+  const sesl = useSesl();
+  const props = {
+    className: sesl ? `ui-recoil ${className}` : className, children,
+    'aria-label': label, 'data-hint': sesl || undefined, title: sesl ? undefined : label,
+    onClick(event: React.MouseEvent) { event.stopPropagation(); onPress?.(); },
+  };
+  if (onPress) return <button {...props} type="button" />;
+  if (!href) return null;
+  return href.startsWith('/') && !href.startsWith('//')
+    ? <Link {...props} href={href} transitionTypes={OPEN_TRANSITION} />
+    : <a {...props} href={href} target="_blank" rel="noopener noreferrer" />;
 }

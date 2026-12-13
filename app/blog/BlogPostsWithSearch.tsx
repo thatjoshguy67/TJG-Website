@@ -2,9 +2,6 @@
 import { Button } from '../components/ui/Button';
 import { ListMotion } from '../components/ui/ListMotion';
 import { LinearProgress } from '../components/ui/Controls';
-import { useMemo, useRef } from 'react';
-import { useTheme } from '../components/ThemeProvider';
-import FastScroller from '../components/ui/FastScroller';
 import BlogListRow from './BlogListRow';
 import { ItemGroup } from '../components/ui/Rows';
 import { BlogContentCard } from '../components/ContentCards';
@@ -19,17 +16,7 @@ interface BlogPostsWithSearchProps {
 
 export default function BlogPostsWithSearch({ categoryMap }: BlogPostsWithSearchProps) {
   const { layout, filteredPosts, loading, error, hasMore, loadMore, retry, searchQuery, activeCategory, setSearchQuery, setActiveCategory } = useBlogSearch();
-  const { hydrated, seslRedesign } = useTheme();
   const Group = layout === 'list' ? ItemGroup : 'div';
-  const list = useRef<HTMLDivElement>(null);
-  const months = useMemo(() => {
-    if (!seslRedesign || filteredPosts.length < 12) return [];
-    const formatter = new Intl.DateTimeFormat('en-GB', { year: 'numeric', month: 'long' });
-    return filteredPosts.map(post => {
-      const date = new Date(post.date);
-      return Number.isFinite(date.getTime()) ? formatter.format(date) : '';
-    });
-  }, [seslRedesign, filteredPosts]);
   const categoryLabel = activeCategory && (categoryMap[activeCategory] ?? activeCategory);
   const count = filteredPosts.length;
   const initialImageIds = new Set(
@@ -56,7 +43,7 @@ export default function BlogPostsWithSearch({ categoryMap }: BlogPostsWithSearch
         {error && <Button onClick={retry}>Retry search</Button>}
         {filteredPosts.length > 0 ? (
           <div className="section">
-            <Group ref={list} className={layout === 'list' ? 'blog-post-list' : 'list-group blog-post-grid'}>
+            <Group className={layout === 'list' ? 'blog-post-list' : 'list-group blog-post-grid'}>
               {filteredPosts.map((post) => {
                 const categories = post.categories
                   ?.map((catSlug: string) => categoryMap[catSlug] || catSlug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()))
@@ -69,7 +56,6 @@ export default function BlogPostsWithSearch({ categoryMap }: BlogPostsWithSearch
                 </ListMotion>;
               })}
             </Group>
-            {hydrated && months.length > 0 && <FastScroller list={list} labels={months} />}
           </div>
         ) : !loading && !error && (
           <EmptyState label="No Posts Found" description="No articles found. Try different keywords or categories." />

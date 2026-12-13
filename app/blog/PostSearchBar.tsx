@@ -1,15 +1,11 @@
 'use client';
 
-import { SearchIcon, SearchClearIcon } from '../components/ui/SearchIcons';
-import { useSearchView } from './useSearchView';
-import SearchShortcutChip from '../components/SearchShortcutChip';
-
+import SearchPlate from '../components/ui/SearchPlate';
 import { rankPostSections, searchWords } from '../../lib/postSearch';
 import { isArticleHeading, postHeadingOffset, scrollToPostHeading } from '../../lib/postNavigation';
 import { isKeyboardInput } from '../../lib/keyboard';
 import { useReadingPreferences } from './useReadingPreferences';
 import { useSesl } from '../components/ThemeProvider';
-import { searchFab } from '../../lib/searchFab';
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
@@ -43,7 +39,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
   const [results, setResults] = useState<{ title: string; excerpt: string; target: HTMLElement }[]>([]);
   const [activeResult, setActiveResult] = useState(0);
   const [resultsQuery, setResultsQuery] = useState('');
-  const positionerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const cancelJump = useRef<(() => void) | null>(null);
   useEffect(() => () => cancelJump.current?.(), []);
 
@@ -58,16 +54,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
     revealAnswer(result.target);
     requestAnimationFrame(() => scrollToHeading(result.target));
   }
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [mobileOpening, setMobileOpening] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
-  const [shortcutOpen, setShortcutOpen] = useState(false);
-  const visible = enabledByDefault || hasSavedPreferences || shortcutOpen;
-  const openMobile = () => { setMobileOpen(true); setMobileOpening(true); };
-  const dismiss = () => { setMobileOpen(false); setMobileOpening(false); setShortcutOpen(false); };
-  const { inputRef, anchorRef, searchBarRef, fabState, collapse } = useSearchView({
-    visible, onOpen: openMobile, onClose: dismiss, onShortcut: () => setShortcutOpen(true),
-  });
   const popup = useRef<HTMLDivElement>(null);
   const resultsVisible = searchFocused && searchQuery.trim().length > 0 && resultsQuery === searchQuery;
 
@@ -106,52 +93,6 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
-
-  useEffect(() => {
-    if (!shortcutOpen) return;
-    if (window.matchMedia('(max-width: 699px)').matches) {
-      setMobileOpen(true);
-      setMobileOpening(true);
-    } else { inputRef.current?.focus(); inputRef.current?.select(); }
-  }, [shortcutOpen, inputRef]);
-
-  useLayoutEffect(() => {
-    if (!mobileOpen) return;
-    const bar = searchBarRef.current;
-    if (!bar) return;
-    let cancelled = false;
-
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !positionerRef.current?.contains(event.target)) dismiss();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); dismiss(); }
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
-    const focusAfterExpansion = async () => {
-      // Read layout to start the CSS transition before checking its completion.
-      // Recheck after cancellation: rotating/resizing can replace a transition.
-      while (!cancelled) {
-        void bar.offsetWidth;
-        const animations = bar.getAnimations().filter(animation =>
-          animation.playState !== 'finished' && animation instanceof CSSTransition &&
-          ['width', 'padding-left', 'padding-right', 'column-gap'].includes(animation.transitionProperty));
-        if (!animations.length) break;
-        await Promise.allSettled(animations.map(animation => animation.finished));
-      }
-      if (cancelled) return;
-      setMobileOpening(false);
-      inputRef.current?.focus({ preventScroll: true });
-    };
-    void focusAfterExpansion();
-    return () => {
-      cancelled = true;
-      document.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
-    };
-  }, [mobileOpen, inputRef, searchBarRef]);
-
 
   useEffect(() => {
     if (!CSS.highlights) return;
@@ -255,127 +196,58 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
     });
   };
 
-
-  useEffect(() => {
-    if (fabState === 'closed' && mobileOpen) searchFab.open();
-  }, [fabState, mobileOpen]);
-
-  if (!visible) return null;
-
   return (
-    <>
-      <div ref={anchorRef} className="post-search-anchor" data-shortcut-open={shortcutOpen}
-        data-fab-handoff={fabState === 'closing' ? 'open' : fabState}>
-        <div ref={positionerRef} className="post-search-positioner">
-          <div className="post-search-field" data-mobile-open={mobileOpen} data-mobile-opening={mobileOpening}>
-            {resultsVisible && <div ref={popup} className="post-search-results">
-              <div className="post-search-results-title" role="status">{results.length ? 'Relevant sections' : 'No matching sections. Try another word or topic.'}</div>
-              <div id="post-search-results" role="listbox" aria-label="Matching sections">
-                {results.map((result, index) => <button key={index} type="button" role="option"
-                  id={`post-search-result-${index}`} aria-selected={index === activeResult}
-                  onPointerDown={event => event.preventDefault()}
-                  onClick={() => goToResult(index)} tabIndex={-1}>
-                  <strong>{result.title}</strong><span>{result.excerpt}</span>
-                </button>)}
-              </div>
-            </div>}
-            <div
-              ref={searchBarRef}
-              className="post-search-bar"
-            >
-              {/* Search icon */}
-              <SearchIcon className="post-search-icon" />
-
-              {/* Input */}
-              <input
-                ref={inputRef}
-                type="text"
-                className="post-search-input"
-                tabIndex={mobileOpening || fabState === 'closed' || fabState === 'closing' ? -1 : undefined}
-                placeholder={sesl ? 'What are you looking for?' : 'Search…'}
-                aria-label="Search in post"
-                aria-keyshortcuts="Meta+k Control+k"
-                title="Search in post"
-                role="combobox"
-                aria-autocomplete="list"
-                aria-expanded={resultsVisible && results.length > 0}
-                aria-controls={resultsVisible ? 'post-search-results' : undefined}
-                aria-activedescendant={resultsVisible && results.length ? `post-search-result-${activeResult}` : undefined}
-                onKeyDown={event => {
-                  if (event.nativeEvent.isComposing) return;
-                  if (resultsVisible && results.length && ['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) {
-                    event.preventDefault();
-                    if (event.key === 'Enter') goToResult(activeResult);
-                    else setActiveResult(index => (index + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length);
-                  }
-                  if (event.key === 'Escape') {
-                    event.preventDefault();
-                    setShortcutOpen(false);
-                    inputRef.current?.blur();
-                  }
-                }}
-                onFocus={() => setSearchFocused(true)}
-                onBlur={() => { setSearchFocused(false); collapse(); dismiss(); }}
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value.slice(0, 200))}
-              />
-              <SearchShortcutChip focused={searchFocused} />
-
-              {/* Match count */}
-              {sesl && searchQuery && matchCount > 0 ? (
-                <span className="post-search-find" role="group" aria-label="Matches">
-                  <span className="post-search-find-count" role="status">{matchIndex + 1} of {matchCount}</span>
-                  <span className="post-search-find-divider" aria-hidden="true" />
-                  {([-1, 1] as const).map(direction => (
-                    <button key={direction} type="button" className="post-search-find-step"
-                      aria-label={direction < 0 ? 'Previous match' : 'Next match'}
-                      onMouseDown={event => event.preventDefault()} onClick={() => stepMatch(direction)}>
-                      <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style={{ rotate: direction < 0 ? '0deg' : '180deg' }}>
-                        <path d="M6.5 14.5 12 9l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                    </button>
-                  ))}
-                </span>
-              ) : searchFocused && searchQuery && matchCount > 0 && (
-                <span className="post-search-match-badge" title="Exact phrase matches">{matchCount}</span>
-              )}
-
-              {/* Clear */}
-              {searchQuery && (
-                <button
-                  className="post-search-clear"
-                  onClick={() => {
-                    setSearchQuery('');
-                    inputRef.current?.focus();
-                  }}
-                  aria-label="Clear search"
-                >
-                  {sesl ? <SearchClearIcon /> : <svg
-                    width="14"
-                    height="14"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                  >
-                    <line x1="18" y1="6" x2="6" y2="18" />
-                    <line x1="6" y1="6" x2="18" y2="18" />
-                  </svg>}
-                </button>
-              )}
-
-            </div>
-          </div>
-          <button
-            type="button"
-            className="post-search-open"
-            aria-label="Open post search"
-            aria-expanded={mobileOpen || searchFocused}
-            onClick={openMobile}
-          />
+    <SearchPlate enabled={enabledByDefault || hasSavedPreferences} label="Search in post"
+      placeholder={sesl ? 'What are you looking for?' : 'Search…'}
+      value={searchQuery} onChange={value => setSearchQuery(value.slice(0, 200))}
+      inputRef={inputRef}
+      inputProps={{
+        role: 'combobox',
+        'aria-autocomplete': 'list',
+        'aria-expanded': resultsVisible && results.length > 0,
+        'aria-controls': resultsVisible ? 'post-search-results' : undefined,
+        'aria-activedescendant': resultsVisible && results.length ? `post-search-result-${activeResult}` : undefined,
+        onFocus: () => setSearchFocused(true),
+        onBlur: () => setSearchFocused(false),
+        onKeyDown: event => {
+          if (event.nativeEvent.isComposing) return;
+          if (resultsVisible && results.length && ['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) {
+            event.preventDefault();
+            if (event.key === 'Enter') goToResult(activeResult);
+            else setActiveResult(index => (index + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length);
+          }
+        },
+      }}
+      popup={resultsVisible && <div ref={popup} className="post-search-results">
+        <div className="post-search-results-title" role="status">{results.length ? 'Relevant sections' : 'No matching sections. Try another word or topic.'}</div>
+        <div id="post-search-results" role="listbox" aria-label="Matching sections">
+          {results.map((result, index) => <button key={index} type="button" role="option"
+            id={`post-search-result-${index}`} aria-selected={index === activeResult}
+            onPointerDown={event => event.preventDefault()}
+            onClick={() => goToResult(index)} tabIndex={-1}>
+            <strong>{result.title}</strong><span>{result.excerpt}</span>
+          </button>)}
         </div>
-      </div>
-    </>
+      </div>}
+    >
+      {/* Match count */}
+      {sesl && searchQuery && matchCount > 0 ? (
+        <span className="post-search-find" role="group" aria-label="Matches">
+          <span className="post-search-find-count" role="status">{matchIndex + 1} of {matchCount}</span>
+          <span className="post-search-find-divider" aria-hidden="true" />
+          {([-1, 1] as const).map(direction => (
+            <button key={direction} type="button" className="post-search-find-step"
+              aria-label={direction < 0 ? 'Previous match' : 'Next match'}
+              onMouseDown={event => event.preventDefault()} onClick={() => stepMatch(direction)}>
+              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style={{ rotate: direction < 0 ? '0deg' : '180deg' }}>
+                <path d="M6.5 14.5 12 9l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </button>
+          ))}
+        </span>
+      ) : searchFocused && searchQuery && matchCount > 0 && (
+        <span className="post-search-match-badge" title="Exact phrase matches">{matchCount}</span>
+      )}
+    </SearchPlate>
   );
 }

@@ -2,14 +2,18 @@
 import { localPreferences } from '../../../lib/browserStorage';
 
 import { useSearchParams } from "next/navigation";
-import { useState, useSyncExternalStore, useCallback, useRef, Suspense } from "react";
+import { useState, useLayoutEffect, useEffect, useCallback, useRef, Suspense } from "react";
 import { LoadingDots } from "../../components/LoadingAnim";
-import TopAppBar from "../../components/TopAppBar";
+import TopAppBar, { TopAppBarTextAction } from "../../components/TopAppBar";
 import { useSesl } from '../../components/ThemeProvider';
-import SelectionPanel from '../../components/ui/SelectionPanel';
+import { SelectionActions, SelectionToolbar, useSelection, useSelectionPress } from '../../components/ui/Selection';
+import { useOverlayDismiss } from '../../components/ui/useOverlayDismiss';
+import { ChipGroup } from '../../components/ui/ChipGroup';
+import SearchPlate from '../../components/ui/SearchPlate';
+import { changeList, ListMotion } from '../../components/ui/ListMotion';
 import Toast from '../../components/Toast';
 import Switch from "../../components/Switch";
-import { ActionRow, Caption, ChoiceRow, InformationRow, ItemSection } from "../../components/ui/Rows";
+import { ActionRow, Caption, CheckboxRow, ChoiceRow, InformationRow, ItemSection } from "../../components/ui/Rows";
 import PageTransition from "../../components/ui/PageTransition";
 import type { FlagDef, FlagCatalog } from '../../../lib/flagCatalog';
 
@@ -53,8 +57,7 @@ function subscribeToOverrides(onChange: () => void) {
     window.removeEventListener('focus', onChange);
   };
 }
-const getCookieSnapshot = () => document.cookie;
-const getServerCookieSnapshot = () => '';
+const filters = ['All', 'Overridden', 'Default'] as const;
 const notifyOverridesChanged = () => window.dispatchEvent(new Event('flag-overrides-changed'));
 
 function setCookieOverride(key: string, state: OverrideState) {
@@ -275,7 +278,12 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
   const flags = [...catalog.flags, CONTENT_PREVIEW];
   const searchParams = useSearchParams();
   const from = searchParams.get('from') || '/settings';
-  const cookieString = useSyncExternalStore(subscribeToOverrides, getCookieSnapshot, getServerCookieSnapshot);
+  const [cookieString, setCookieString] = useState('');
+  useEffect(() => {
+    const sync = () => setCookieString(document.cookie);
+    sync();
+    return subscribeToOverrides(sync);
+  }, []);
   const booleanOverrides = Object.fromEntries(flags.filter(flag => flag.type === 'boolean')
     .map(flag => [flag.key, getBooleanCookieOverride(flag.key, cookieString)]));
   const stringOverrides = Object.fromEntries(flags.filter(flag => flag.type !== 'boolean')
@@ -301,13 +309,58 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
   const overrides = flags.filter(flag => flag.type === 'boolean'
     ? booleanOverrides[flag.key] !== 'cloud' : stringOverrides[flag.key] !== null);
 
+  const panel = useRef<HTMLDivElement>(null);
+  const toolbarAction = useRef<HTMLButtonElement>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState<typeof filters[number] | 'Selected'>('All');
+  const selection = useSelection(overrides.map(flag => flag.key));
+  const { selected } = selection;
+  const term = query.trim().toLowerCase();
+  const visible = flags.filter(flag => {
+    if (term && !flag.name.toLowerCase().includes(term) && !flag.description.toLowerCase().includes(term)) return false;
+    if (filter === 'Selected') return selected.includes(flag.key);
+    if (filter === 'All') return true;
+    return overrides.includes(flag) === (filter === 'Overridden');
+  });
+  // WebKit can clamp scrollY to zero while the old controls are detached.
+  // Restore in the same commit and only for mode changes, never for filtering.
+  const modeScroll = useRef<number | null>(null);
+  const focusToolbar = useRef(false);
+  function start(key?: string) {
+    modeScroll.current = window.scrollY;
+    focusToolbar.current = !key;
+    if (key) selection.toggle([key], true);
+    if (filter === 'Default') setFilter('Overridden');
+    setSelecting(true);
+  }
+  const press = useSelectionPress(start);
+  function finish() {
+    modeScroll.current = window.scrollY;
+    setSelecting(false);
+    selection.clear();
+    if (filter === 'Selected') setFilter('Overridden');
+  }
+  useOverlayDismiss(selecting, panel, finish);
+  useLayoutEffect(() => {
+    const top = modeScroll.current;
+    if (top === null) return;
+    modeScroll.current = null;
+    if (!selecting || focusToolbar.current) toolbarAction.current?.focus({ preventScroll: true });
+    if (window.scrollY !== top) window.scrollTo({ top, behavior: 'instant' });
+  }, [selecting]);
+
   function reset(keys: string[]) {
+    changeList(() => resetOverrides(keys));
+  }
+  function resetOverrides(keys: string[]) {
     const changed = overrides.filter(flag => keys.includes(flag.key));
     for (const flag of changed) {
       if (flag.type === 'boolean') setCookieOverride(flag.key, 'cloud');
       else setStringCookieOverride(flag.key, null);
     }
     notifyOverridesChanged();
+    if (selecting) finish();
     if (sesl) setUndo({ run() {
       for (const flag of changed) {
         // A later manual edit takes precedence over Undo.
@@ -321,71 +374,95 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
 
   return (
     <>
-      <div className="main-content">
+      <div ref={panel} className={selecting ? "main-content ui-selection ui-flag-selection" : "main-content"}>
         <TopAppBar
           title="Feature Flags"
           backHref={from}
+          actions={sesl && overrides.length > 0 && <TopAppBarTextAction ref={toolbarAction} id="select-overrides"
+            aria-label="Select overrides" onClick={() => start()}>Select</TopAppBarTextAction>}
+          contextualControls={selecting ? <>
+            <SelectionToolbar appBar selection={selection} visible={visible.filter(flag => overrides.includes(flag)).map(flag => flag.key)} />
+            <TopAppBarTextAction ref={toolbarAction} onClick={finish}>Cancel</TopAppBarTextAction>
+          </> : null}
         />
         <Caption>Override this site’s Vercel feature flags locally. Changes take effect on the next page load. Overrides are stored as cookies and do not affect other users.</Caption>
-        <ItemSection title="Flags" caption={<span role="status">{catalog.source === 'vercel'
+        {sesl && <div className="ui-flag-filters">
+          <ChipGroup label="Filter flags" value={filter} options={selecting ? [...filters, 'Selected'] : filters}
+            onChange={next => changeList(() => setFilter(next))} />
+        </div>}
+        <ItemSection {...(sesl ? press : {})} className="feature-flags" title="Flags" caption={<span role="status">{catalog.source === 'vercel'
           ? 'Values loaded from Vercel for this environment.'
           : catalog.source === 'unavailable'
             ? 'Vercel is temporarily unavailable. Showing application defaults.'
             : 'Vercel is not configured. Showing application defaults.'}</span>}>
-          {flags.map(flag => {
-            const labelId = `flag-label-${flag.key}`;
-            const baseline = `${flag.key === CONTENT_PREVIEW.key ? 'Site default' : flag.source === 'vercel' ? 'Cloud value' : 'Application default'}: ${String(flag.defaultValue)}`;
-            if (flag.type !== 'boolean') {
-              const value = stringOverrides[flag.key] ?? null;
-              if (flag.options) {
-                return <ChoiceRow key={flag.key} label={flag.name} description={<>{flag.description}<br />{baseline}</>}
-                  options={[{ value: CLOUD_VALUE, label: 'Default' }, ...flag.options]} value={value ?? CLOUD_VALUE}
-                  onChange={next => next === CLOUD_VALUE ? handleStringClear(flag.key) : handleStringChange(flag.key, next)} />;
-              }
-              return (
-                <InformationRow key={flag.key} label={<span id={labelId}>{flag.name}</span>} description={<>{flag.description}<br />{baseline}</>}
-                  trailing={<StringOverrideControl
-                      key={`${flag.key}:${JSON.stringify(value)}`}
-                      flagKey={flag.key}
-                      labelledBy={labelId}
-                      label={flag.name}
-                      value={value}
-                      defaultValue={flag.defaultValue}
-                      valueType={flag.type}
-                      onChange={(v) => handleStringChange(flag.key, v)}
-                      onClear={() => handleStringClear(flag.key)}
-                  />} />
-              );
-            }
-
-            const state = booleanOverrides[flag.key] ?? 'cloud';
-            return (
-              <InformationRow key={flag.key} label={<span id={labelId}>{flag.name}</span>} description={<>{flag.description}<br />{baseline}</>}
-                trailing={<OverrideControl
-                    flagKey={flag.key}
-                    labelledBy={labelId}
-                    label={flag.name}
-                    state={state}
-                    baseline={flag.defaultValue}
-                    onSelect={(next) => handleBooleanSelect(flag.key, next)}
-                />} />
-            );
-          })}
+          {!visible.length && <p className="ui-caption" role="status">{filter === 'Selected' && !selected.length ? 'Nothing selected' : 'No matching flags'}</p>}
+          {visible.map(flag => <ListMotion key={flag.key} id={`flag-${flag.key}`}>{renderFlag(flag)}</ListMotion>)}
         </ItemSection>
-
-        {sesl && overrides.length > 1 && <SelectionPanel options={overrides} label="Select overrides"
-          action="Reset selected" onApply={reset} />}
-        {undo && <Toast message="Overrides reset" action={{ label: 'Undo', run: undo.run }} onClose={() => setUndo(null)} />}
-        {overrides.length > 0 && (
+        {selecting && !!selected.length && <SelectionActions action="Reset selected" clear={() => {
+          selection.clear();
+          if (filter === 'Selected') setFilter('Overridden');
+        }} apply={() => reset(selected)} />}
+        {undo && <Toast message="Overrides reset" action={{ label: 'Undo', run: () => changeList(undo.run) }} onClose={() => setUndo(null)} />}
+        {!selecting && overrides.length > 0 && (
           <ItemSection>
             <ActionRow onClick={() => reset(overrides.map(flag => flag.key))} data-tone="destructive" label="Reset all overrides" description="Restore all flags to their cloud values" />
           </ItemSection>
         )}
-
         <div className="section-header" />
       </div>
+      {sesl && <SearchPlate label="Search flags" placeholder="Search flags" value={query} onChange={setQuery} />}
     </>
   );
+
+  function renderFlag(flag: FlagDef) {
+    const labelId = `flag-label-${flag.key}`;
+    const overridden = overrides.includes(flag);
+    const label = <span id={labelId} data-select-key={sesl && overridden && !selecting ? flag.key : undefined}>{flag.name}</span>;
+    const baseline = `${flag.key === CONTENT_PREVIEW.key ? 'Site default' : flag.source === 'vercel' ? 'Cloud value' : 'Application default'}: ${String(flag.defaultValue)}`;
+    const description = <>{flag.description}<br />{baseline}</>;
+    if (selecting) {
+      const option = flag.type !== 'boolean' && flag.options;
+      return <CheckboxRow label={label} description={description} disabled={!overridden}
+        placement={option ? 'start' : 'end'}
+        value={option ? option.find(item => item.value === stringOverrides[flag.key])?.label ?? 'Default' : undefined}
+        checked={selected.includes(flag.key)} onChange={checked => selection.toggle([flag.key], checked)} />;
+    }
+    if (flag.type !== 'boolean') {
+      const value = stringOverrides[flag.key] ?? null;
+      if (flag.options) {
+        return <ChoiceRow menuLabel={flag.name} label={label} description={description}
+          options={[{ value: CLOUD_VALUE, label: 'Default' }, ...flag.options]} value={value ?? CLOUD_VALUE}
+          onChange={next => next === CLOUD_VALUE ? handleStringClear(flag.key) : handleStringChange(flag.key, next)} />;
+      }
+      return (
+        <InformationRow label={label} description={description}
+          trailing={<StringOverrideControl
+              key={`${flag.key}:${JSON.stringify(value)}`}
+              flagKey={flag.key}
+              labelledBy={labelId}
+              label={flag.name}
+              value={value}
+              defaultValue={flag.defaultValue}
+              valueType={flag.type}
+              onChange={(v) => handleStringChange(flag.key, v)}
+              onClear={() => handleStringClear(flag.key)}
+          />} />
+      );
+    }
+
+    const state = booleanOverrides[flag.key] ?? 'cloud';
+    return (
+      <InformationRow label={label} description={description}
+        trailing={<OverrideControl
+            flagKey={flag.key}
+            labelledBy={labelId}
+            label={flag.name}
+            state={state}
+            baseline={flag.defaultValue}
+            onSelect={(next) => handleBooleanSelect(flag.key, next)}
+        />} />
+    );
+  }
 }
 
 export default function FeatureFlagsClient({ catalog }: { catalog: FlagCatalog }) {

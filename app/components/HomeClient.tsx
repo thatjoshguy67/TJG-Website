@@ -6,6 +6,7 @@ import { Location } from '@thatjoshguy/oneui-icons';
 import Footer from "./Footer";
 import { CarouselContentCard } from "./ContentCards";
 import { CSSProperties, ReactElement, ReactNode, RefObject, Suspense, lazy, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { IconAction } from './ui/Button';
 import { InformationRow, ItemGroup, NavigationRow } from './ui/Rows';
 import { useSesl, useTheme } from './ThemeProvider';
 import type { FeaturedStory } from "../../lib/featured-stories";
@@ -455,45 +456,15 @@ function ProjectCard({ project, twidgetStoreButtonsEnabled = false }: {
     />
   );
 
-  const action = project.action === "copy-current-url" ? (
-    <button
-      type="button"
-      className={`project-app-card-action${copied ? " is-copied" : ""}`}
-      aria-label={actionLabel}
-      title={actionLabel}
-      onClick={async (event) => {
-        event.stopPropagation();
-        await navigator.clipboard.writeText(window.location.origin);
-        setCopied(true);
-        window.setTimeout(() => setCopied(false), 1600);
-      }}
-    >
-      {actionIcon}
-    </button>
-  ) : project.actionUrl?.startsWith("/") ? (
-    <Link
-      href={project.actionUrl}
-      transitionTypes={OPEN_TRANSITION}
-      className="project-app-card-action"
-      aria-label={actionLabel}
-      title={actionLabel}
-      onClick={(event) => event.stopPropagation()}
-    >
-      {actionIcon}
-    </Link>
-  ) : (
-    <a
-      href={project.actionUrl}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="project-app-card-action"
-      aria-label={actionLabel}
-      title={actionLabel}
-      onClick={(event) => event.stopPropagation()}
-    >
-      {actionIcon}
-    </a>
-  );
+  const action = <IconAction label={actionLabel} href={project.actionUrl}
+    className={`project-app-card-action${copied ? " is-copied" : ""}`}
+    onPress={project.action === 'copy-current-url' ? async () => {
+      await navigator.clipboard.writeText(window.location.origin);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } : undefined}>
+    {actionIcon}
+  </IconAction>;
 
   const bodyLink = project.bodyUrl?.startsWith("/") ? (
     <Link
@@ -547,28 +518,14 @@ function ProjectCard({ project, twidgetStoreButtonsEnabled = false }: {
           </div>
           {showStoreButtons ? (
             <div className="project-app-card-actions">
-              <a
-                href="https://play.google.com/store/apps/details?id=com.tjg.twidget"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="project-app-card-action"
-                aria-label="Get Twidget on Google Play"
-                title="Get Twidget on Google Play"
-                onClick={(event) => event.stopPropagation()}
-              >
+              <IconAction className="project-app-card-action" label="Get Twidget on Google Play"
+                href="https://play.google.com/store/apps/details?id=com.tjg.twidget">
                 <Image src="/images/home/projects/action-google-play.svg" alt="" width={24} height={24} className="project-app-card-store-icon" />
-              </a>
-              <a
-                href={project.bodyUrl ?? project.actionUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="project-app-card-action"
-                aria-label="View Twidget on GitHub"
-                title="View Twidget on GitHub"
-                onClick={(event) => event.stopPropagation()}
-              >
+              </IconAction>
+              <IconAction className="project-app-card-action" label="View Twidget on GitHub"
+                href={project.bodyUrl ?? project.actionUrl}>
                 <Image src="/images/home/projects/action-github.svg" alt="" width={24} height={24} className="project-app-card-store-icon" />
-              </a>
+              </IconAction>
             </div>
           ) : action}
         </div>

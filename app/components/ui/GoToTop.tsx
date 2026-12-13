@@ -9,17 +9,19 @@ import { useSesl } from '../ThemeProvider';
 const IDLE_HIDE_MS = 1500;
 /** Pages shorter than this extra scroll distance never show the button. */
 const MIN_SCROLLABLE = 280;
+// Samsung Internet already supplies this affordance.
+const hasSiteButton = () => !/SamsungBrowser\//i.test(navigator.userAgent);
 const subscribeNever = () => () => {};
 
 /** SESL go-to-top: a 40dp floating circle shown while scrolling a long page. */
 export default function GoToTop() {
   const sesl = useSesl();
   const [visible, setVisible] = useState(false);
-  const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const enabled = useSyncExternalStore(subscribeNever, hasSiteButton, () => false) && sesl;
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
-    if (!sesl) return;
+    if (!enabled) return;
     const onScroll = () => {
       const scrollable = document.documentElement.scrollHeight - window.innerHeight > MIN_SCROLLABLE;
       clearTimeout(timer.current);
@@ -29,11 +31,11 @@ export default function GoToTop() {
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => { clearTimeout(timer.current); window.removeEventListener('scroll', onScroll); };
-  }, [sesl]);
+  }, [enabled]);
 
-  if (!sesl || !mounted) return null;
+  if (!enabled) return null;
   return createPortal(<button type="button" className="ui-go-to-top ui-surface-floating" data-visible={visible || undefined}
-    aria-label="Back to top" tabIndex={visible ? 0 : -1} aria-hidden={!visible}
+    data-hint aria-label="Back to top" tabIndex={visible ? 0 : -1} aria-hidden={!visible}
     onFocus={() => { clearTimeout(timer.current); setVisible(true); }}
     onClick={() => {
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

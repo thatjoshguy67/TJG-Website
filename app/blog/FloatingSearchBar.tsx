@@ -9,7 +9,7 @@ import { EntryChip } from '../components/ui/Button';
 import { RadioRow } from '../components/ui/Rows';
 import { useBlogSearch } from './BlogSearchWrapper';
 import { useSesl } from '../components/ThemeProvider';
-import { useSearchView } from './useSearchView';
+import { useSearchView } from '../components/ui/useSearchView';
 import SearchShortcutChip from '../components/SearchShortcutChip';
 import './FloatingSearchBar.css';
 

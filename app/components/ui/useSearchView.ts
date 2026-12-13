@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
-import { searchFab, useSearchFab } from '../../lib/searchFab';
-import { useSesl } from '../components/ThemeProvider';
-import { useExitCompletion } from '../components/ui/useExitCompletion';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
+import { searchFab, useSearchFab } from '../../../lib/searchFab';
+import { useSesl } from '../ThemeProvider';
+import { useExitCompletion } from './useExitCompletion';
 import { followSearchViewport } from './searchViewport';
 
 const mobileQuery = '(max-width: 699px)';
@@ -14,6 +14,7 @@ function subscribe(update: () => void) {
 }
 
 type Options = {
+  inputRef?: RefObject<HTMLInputElement | null>;
   inline?: boolean;
   editing?: boolean;
   visible?: boolean;
@@ -24,8 +25,9 @@ type Options = {
 
 /** Shared IME, shortcut and FAB ownership. Preserve the query when closing,
  * like Twidget's floating search. A modal temporarily owns Back and focus. */
-export function useSearchView({ inline, editing, visible = true, onOpen, onClose, onShortcut }: Options) {
-  const inputRef = useRef<HTMLInputElement>(null);
+export function useSearchView({ inputRef: fieldRef, inline, editing, visible = true, onOpen, onClose, onShortcut }: Options) {
+  const localRef = useRef<HTMLInputElement>(null);
+  const inputRef = fieldRef ?? localRef;
   const anchorRef = useRef<HTMLDivElement>(null);
   const searchBarRef = useRef<HTMLDivElement>(null);
   const mobile = useSyncExternalStore(subscribe, () => window.matchMedia(mobileQuery).matches, () => false);

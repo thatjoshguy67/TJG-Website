@@ -1,13 +1,13 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { createBlurMonitor } from '../../lib/blurPerformance';
 import { localPreferences } from '../../lib/browserStorage';
 
 export type BlurQuality = { strength: number; adaptive: boolean };
 export const defaultQuality: BlurQuality = { strength: 100, adaptive: true };
 
-/** Sample only during active scrolling. After two sustained slow runs cap
- * the radius for this session. Never infer performance from a user agent. */
+/** Sample during scrolling only. Keep automatic changes out of saved preferences. */
 export function useBlurQuality(enabled: boolean) {
   const [quality, setQuality] = useState<BlurQuality>(() => {
     if (typeof window === 'undefined') return defaultQuality;
@@ -24,40 +24,51 @@ export function useBlurQuality(enabled: boolean) {
     let frame = 0;
     let lastScroll = 0;
     let lastFrame = 0;
-    let slow = 0;
-    let samples = 0;
-    let strikes = 0;
+    if (!quality.adaptive) return () => { root.style.removeProperty('--blur-strength'); };
+    const transparency = matchMedia('(prefers-reduced-transparency: reduce)');
+    let monitor = createBlurMonitor();
     const sample = (now: number) => {
       frame = 0;
       if (now - lastScroll > 100 || document.hidden) {
-        lastFrame = slow = samples = 0;
+        lastFrame = 0;
+        monitor.idle();
         return;
       }
-      if (lastFrame && now - lastFrame > 32) slow++;
-      lastFrame = now;
-      if (++samples === 16) {
-        strikes = slow >= 8 ? strikes + 1 : 0;
-        slow = samples = 0;
-        if (strikes >= 2) {
-          root.dataset.blurQuality = 'light';
-          window.removeEventListener('scroll', scroll);
-          return;
-        }
+      if (lastFrame) {
+        const change = monitor.frame(now, now - lastFrame);
+        if (change === 'light') root.dataset.blurQuality = 'light';
+        if (change === 'full') delete root.dataset.blurQuality;
       }
+      lastFrame = now;
       frame = requestAnimationFrame(sample);
     };
     function scroll() {
-      lastScroll = performance.now();
+      const now = performance.now();
+      if (now - lastScroll > 100) {
+        lastFrame = 0;
+        monitor.idle();
+      }
+      lastScroll = now;
       if (!frame) frame = requestAnimationFrame(sample);
     }
-    if (quality.adaptive && quality.strength > 50 && !matchMedia('(prefers-reduced-transparency: reduce)').matches) {
-      window.addEventListener('scroll', scroll, { passive: true });
-    }
-    return () => {
-      window.removeEventListener('scroll', scroll);
+    function stop() {
+      window.removeEventListener('scroll', scroll, true);
       cancelAnimationFrame(frame);
-      root.style.removeProperty('--blur-strength');
+      frame = lastFrame = 0;
       delete root.dataset.blurQuality;
+    }
+    function configure() {
+      stop();
+      monitor = createBlurMonitor();
+      // Include horizontally scrolling artwork and nested settings lists.
+      if (!transparency.matches) window.addEventListener('scroll', scroll, { passive: true, capture: true });
+    }
+    configure();
+    transparency.addEventListener('change', configure);
+    return () => {
+      stop();
+      transparency.removeEventListener('change', configure);
+      root.style.removeProperty('--blur-strength');
     };
   }, [enabled, quality]);
 

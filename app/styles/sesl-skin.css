@@ -85,7 +85,7 @@
   transition: transform var(--sesl-duration-recoil-release) var(--sesl-ease-standard), background-color var(--ui-duration-feedback) linear !important;
 }
 /* sesl_recoil_card_selector */
-:root[data-sesl-redesign] :is(.story-card, .design-project-card, .shop-product-card, .blog-card-container, .role-card, .publication-item, .media-card):is(:active, .is-pressed) {
+:root[data-sesl-redesign] :is(.story-card, .design-project-card, .shop-product-card, .blog-card-container, .role-card, .publication-item, .media-card).is-pressed {
   transform: scale(var(--sesl-recoil-card)) !important; transition-duration: var(--sesl-duration-recoil-press) !important; transition-timing-function: linear !important;
 }
 :root[data-sesl-redesign] :is(.story-card, .design-project-card, .shop-product-card, .blog-card-container, .media-card):focus-visible {
@@ -175,6 +175,28 @@
 }
 :root[data-sesl-redesign] .top-app-bar-icon:focus-visible { outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: 2px; }
 :root[data-sesl-redesign] .top-app-bar-icon svg { width: 24px; height: 24px; } /* sesl_action_button_icon_size */
+/* Text actions use the same 48dp control and scroll-dependent material as icons. */
+:root[data-sesl-redesign] .top-app-bar-text-action {
+  width: auto; padding-inline: 12px; border-radius: var(--sesl-radius-full);
+  font: var(--sesl-type-toolbar-action); color: var(--sesl-text1);
+}
+:root[data-sesl-redesign] .top-app-bar-text-action .ui-compound { margin-inline: -4px 2px; }
+:root[data-sesl-redesign] .top-app-bar-text-action .ui-compound svg {
+  width: 32px; height: 32px; color: inherit;
+}
+:root[data-sesl-redesign] .top-app-bar-text-action:has(:disabled) { cursor: default; color: var(--sesl-text4); }
+:root[data-sesl-redesign] .top-app-bar-status {
+  min-width: 0; min-height: 48px; padding-inline: 12px; margin-inline-end: auto;
+  color: var(--sesl-text2); font: var(--sesl-type-toolbar-title); font-variant-numeric: tabular-nums;
+  justify-content: center; text-align: center; overflow-wrap: anywhere;
+}
+@media (max-width: 359px) {
+  :root[data-sesl-redesign] .top-app-bar-status { font-size: var(--sesl-font-size-md); }
+  :root[data-sesl-redesign] .ui-context-bar > * { padding-inline: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-context-bar > * { animation: ui-fade-in 150ms linear; }
+}
 
 /* ------------------------------------------------------------------ */
 /*  Search (sesl_search_plate_*, bottom SearchView, FAB)              */
@@ -279,11 +301,11 @@
     content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
     background: var(--sesl-state-pressed-on-surface); opacity: 0; transition: opacity 350ms var(--sesl-ease-recoil-fade);
   }
-  :root[data-sesl-redesign] .mobile-nav-tab:is(:active, .is-pressed)::before { opacity: 1; transition: opacity 100ms linear; }
+  :root[data-sesl-redesign] .mobile-nav-tab.is-pressed::before { opacity: 1; transition: opacity 100ms linear; }
   :root[data-sesl-redesign] .mobile-nav-tab:focus-visible { outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: calc(-1 * var(--sesl-focus-stroke-width)); }
-  :root[data-sesl-redesign] .mobile-nav-tab-content { gap: 1px; }
+  :root[data-sesl-redesign] .mobile-nav-tab-content { gap: 1px; max-width: 100%; }
   :root[data-sesl-redesign] .mobile-nav-tab svg { width: 24px; height: 24px; }
-  :root[data-sesl-redesign] .mobile-nav-label { font: 400 var(--sesl-font-size-5xs)/1.2 var(--sesl-font-family); color: inherit; }
+  :root[data-sesl-redesign] .mobile-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font: 400 var(--sesl-font-size-5xs)/1.2 var(--sesl-font-family); color: inherit; }
   :root[data-sesl-redesign] .mobile-nav-tab--active .mobile-nav-label { font-weight: 600; }
   /* The compact selection extends beyond the icon spacing. Reserve that
    * overhang at both ends so the first and last pills follow the rail. */
@@ -362,7 +384,7 @@
     transition: background-color 100ms linear !important;
   }
 }
-:root[data-sesl-redesign] .tab-container.desktop-nav :is(.nav-icon-container, .nav-icon-container-selected):is(:active, .is-pressed) {
+:root[data-sesl-redesign] .tab-container.desktop-nav :is(.nav-icon-container, .nav-icon-container-selected).is-pressed {
   background-color: var(--sesl-state-pressed-on-surface);
   transition: background-color 100ms linear !important;
 }
@@ -378,7 +400,8 @@
 /* ------------------------------------------------------------------ */
 /*  Theme cards and accent swatches (SESL selection controls)         */
 /* ------------------------------------------------------------------ */
-:root[data-sesl-redesign] .theme-card-label { font: var(--sesl-type-list-summary); color: var(--sesl-text1); }
+:root[data-sesl-redesign] .theme-card { min-width: 0; }
+:root[data-sesl-redesign] .theme-card-label { text-align: center; overflow-wrap: anywhere; max-width: 100%; font: var(--sesl-type-list-summary); color: var(--sesl-text1); }
 :root[data-sesl-redesign] .accent-color-selection span { font: var(--sesl-type-caption); color: var(--sesl-text3); }
 
 /* ------------------------------------------------------------------ */
@@ -532,11 +555,11 @@
   }
 }
 
-/* Go-to-top sits 24dp above whatever floats at the bottom. */
-:root[data-sesl-redesign] body:has(.floating-search-anchor) { --ui-go-to-top-bottom: calc(24px + 52px + 12px); }
+/* Only floating controls reserve space. Playground embeds the same search input inline. */
+:root[data-sesl-redesign] body:has(.floating-search-anchor:not(.floating-search-anchor--inline), .settings-page .post-search-anchor) { --ui-bottom-gap: calc(24px + 52px + 12px); }
 @media screen and (max-width: 699px) {
-  :root[data-sesl-redesign] body:has(.mobile-nav-bar) { --ui-go-to-top-bottom: calc(16px + 56px + 12px); }
-  :root[data-sesl-redesign] body:has(.floating-search-anchor) { --ui-go-to-top-bottom: calc(16px + 56px + 12px + 52px + 12px); }
+  :root[data-sesl-redesign] body:has(.mobile-nav-bar) { --ui-bottom-gap: calc(16px + 56px + 12px); }
+  :root[data-sesl-redesign] body:has(.floating-search-anchor:not(.floating-search-anchor--inline)) { --ui-bottom-gap: calc(16px + 56px + 12px + 52px + 12px); }
   /* Stack floating controls 12dp apart: tab bar, then search plate, then go-to-top. */
   :root[data-sesl-redesign] .floating-search-anchor:not(.floating-search-anchor--inline) {
     bottom: calc(16px + 56px + 12px + env(safe-area-inset-bottom, 0px));
@@ -610,13 +633,22 @@
     transition: width var(--sesl-drawer-motion);
   }
 
+  :root[data-sesl-redesign] .desktop-nav .icon-container {
+    min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  }
   /* A fixed 44dp icon slot inside both the rail and drawer. Reveal the
    * remaining row with the drawer edge instead of resizing its children. */
   :root[data-sesl-redesign] body .tab-container.desktop-nav :is(.icon-container, .nav-footer) {
     padding: 14px !important; align-items: stretch !important; gap: 12px !important; transition: none;
   }
+  @media (max-height: 370px) {
+    :root[data-sesl-redesign] body .tab-container.desktop-nav .icon-container {
+      padding-bottom: 2px !important; gap: 4px !important;
+    }
+    :root[data-sesl-redesign] body .tab-container.desktop-nav .nav-footer { padding-top: 2px !important; }
+  }
   :root[data-sesl-redesign] body .tab-container.desktop-nav :is(.nav-icon-container, .nav-icon-container-selected, .sidebar-toggle) {
-    display: flex; flex: none; width: 100%; min-width: 0; max-width: none; height: 40px; min-height: 40px; max-height: none;
+    display: flex; flex: none; width: 100%; min-width: 0; max-width: none; height: max(40px, 1.55rem); min-height: 40px; max-height: none;
     margin: 0 !important; padding: 0 10px !important; gap: 0; justify-content: flex-start; overflow: hidden;
   }
   :root[data-sesl-redesign] body .tab-container.desktop-nav .sidebar-toggle { width: 44px; }
@@ -717,9 +749,10 @@
    * origin too makes WebKit shift the outgoing tabs for one frame. */
   :root[data-sesl-redesign] .mobile-nav-bar[data-fab-only] { height: var(--sesl-fab-size); pointer-events: none; }
   :root[data-sesl-redesign] .mobile-nav-bar[data-fab-only] .mobile-search-fab {
-    pointer-events: auto;
     inset-inline-end: calc(50% - 50vw + var(--post-search-end));
   }
+  /* Once expanded, the field's clear button occupies the same hit area. */
+  :root[data-sesl-redesign] .mobile-nav-bar[data-fab-only] .mobile-search-fab[data-state="shown"] { pointer-events: auto; }
   :root[data-sesl-redesign] body.post-reading-hide-search .mobile-nav-bar[data-fab-only] { display: none; }
   /* The post plate grows out of the nav FAB instead of drawing its own. */
   :root[data-sesl-redesign] .post-search-anchor[data-fab-handoff] .post-search-open { display: none; }
@@ -808,7 +841,7 @@
   }
 }
 @media screen and (max-width: 699px) {
-  :root[data-sesl-redesign] body:has(.floating-search-anchor[data-fab-state]) { --ui-go-to-top-bottom: calc(16px + 56px + 12px); }
+  :root[data-sesl-redesign] body:has(.floating-search-anchor[data-fab-state="closed"]:not(.floating-search-anchor--inline)) { --ui-bottom-gap: calc(16px + 56px + 12px); }
 }
 @media screen and (max-width: 699px) {
   /* While search is open the FAB has become the plate, so the tab bar takes the whole row. */

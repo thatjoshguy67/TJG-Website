@@ -180,6 +180,7 @@ export default async function RootLayout({
                   } else {
                     document.documentElement.dataset.progressiveBlur = 'true';
                   }
+                  document.documentElement.dataset.buttonShapes = localStorage.getItem('buttonShapes') === 'true' ? 'true' : 'false';
                   var csAvailable = ${cornerSmoothingEnabledValue ? 'true' : 'false'};
                   var csLisseSupported = 'ResizeObserver' in window && window.CSS && CSS.supports && CSS.supports('clip-path', 'path("M 0 0 L 1 0 L 1 1 Z")');
                   var csSaved = localStorage.getItem('cornerSmoothing');
@@ -218,7 +219,7 @@ export default async function RootLayout({
             <main className="site-main" id="main-content">
               {children}
             </main>
-            {site.edition !== 'college' && <DiscordPopup />}
+            {!seslRedesignValue && site.edition !== 'college' && <DiscordPopup />}
           </BlogFlagProvider>
         </ThemeProvider>
         <Analytics />

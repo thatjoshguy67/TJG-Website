@@ -1,37 +1,19 @@
-.playground-columns {
-  display: block;
-  columns: 1;
-  column-gap: 24px;
-}
-
-@media (min-width: 700px) {
-  .playground-columns {
-    column-count: 2;
-  }
-}
-
-.playground-columns > .card-column,
-.playground-section--split,
-.playground-columns .palette-groups {
-  display: contents;
-}
-
-.playground-section:not(.playground-section--split),
-.playground-columns .palette-group-card {
-  break-inside: avoid;
-}
-
-.playground-columns .section-header {
-  break-after: avoid;
-}
-
+/* Keep interactive groups in the shared grid. Fragmenting them across
+   CSS columns breaks collapsed heights and WebKit pointer hit testing. */
 .playground-columns .playground-section .section-header > .title {
   color: var(--primary);
 }
 
-.playground-columns .palette-group-card {
-  margin-bottom: 10px;
+.playground-options-progress {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 12px;
+  margin: 0 var(--sesl-list-padding-start) 14px;
+  font: var(--sesl-type-list-summary);
+  color: var(--sesl-text3);
 }
+
+.playground-options-progress .ui-progress { grid-column: 1 / -1; }
 
 .blog-button.playground-action-button {
   width: fit-content;

@@ -17,14 +17,17 @@ export function useAnchoredPosition(open: boolean, anchor: RefObject<HTMLElement
       const surface = panel.current;
       if (!target || !surface) return;
       const rect = (target.firstElementChild && target.classList.contains('shortcut-popover-anchor') ? target.firstElementChild : target).getBoundingClientRect();
-      const width = surface.offsetWidth;
-      const height = surface.offsetHeight;
       const viewport = window.visualViewport;
       const vx = viewport?.offsetLeft ?? 0;
       const vy = viewport?.offsetTop ?? 0;
       const vw = viewport?.width ?? innerWidth;
       const vh = viewport?.height ?? innerHeight;
       const dropdown = placement === 'bottom-end' || placement === 'bottom-start';
+      if (dropdown && surface.style.getPropertyValue('--menu-viewport-height') !== vh + 'px') {
+        surface.style.setProperty('--menu-viewport-height', vh + 'px');
+      }
+      const width = surface.offsetWidth;
+      const height = surface.offsetHeight;
       let left = placement === 'right' ? rect.right + 12
         : placement === 'top' ? rect.left + (rect.width - width) / 2
         : placement === 'bottom-start' ? rect.left

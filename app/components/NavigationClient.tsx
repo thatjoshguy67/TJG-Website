@@ -2,6 +2,7 @@
 import { localPreferences, sessionPreferences } from '../../lib/browserStorage';
 import { rememberSettingsReturnPath } from '../../lib/settingsNavigation';
 import Link from "next/link";
+import { DrawerTip } from './ui/Hints';
 import ShortcutPopover from "./ShortcutPopover";
 import { isKeyboardInput } from "../../lib/keyboard";
 import { usePathname, useRouter } from 'next/navigation';
@@ -17,6 +18,7 @@ import type {
 import { useBlogEnabled } from './BlogFlagProvider';
 import { HomeIcon, ShopIcon, BlogIcon, ContactIcon } from './NavIcons';
 import MobileSearchFab from './MobileSearchFab';
+import { useOverlayDismiss } from './ui/useOverlayDismiss';
 import { useCompactMobileNav } from './useCompactMobileNav';
 import { routeHasSearchFab, useSearchFab } from '../../lib/searchFab';
 import { Drawer, Settings } from '@thatjoshguy/oneui-icons';
@@ -208,6 +210,7 @@ export default function NavigationClient({
   const previousDesktopNavCountRef = useRef<number | null>(null);
   const previousDesktopIndicatorLayoutRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
   const sidebarResizePointerIdRef = useRef<number | null>(null);
+  const resizeHandle = useRef<HTMLDivElement>(null);
   const drawerDrag = useRef({ start: 0, width: 0, requested: 0 });
   const sidebarResizeBoundsRef = useRef({
     min: SIDEBAR_MIN_EXPANDED_WIDTH,
@@ -858,7 +861,7 @@ export default function NavigationClient({
     if (hideDesktop) return;
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
       if (event.defaultPrevented || event.isComposing || event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || isKeyboardInput(event.target)) return;
-      if (event.key === '/' && window.matchMedia('(min-width: 700px)').matches) {
+      if (event.key === '/' && !document.querySelector('dialog[open], [role=menu]') && window.matchMedia('(min-width: 700px)').matches) {
         event.preventDefault();
         toggleDesktopNav();
       }
@@ -867,16 +870,29 @@ export default function NavigationClient({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [hideDesktop, toggleDesktopNav]);
 
+  useOverlayDismiss(!hideDesktop && !collapsed, desktopNavRef, () => {
+    toggleDesktopNav();
+    desktopNavRef.current?.querySelector<HTMLElement>('.sidebar-toggle')?.focus();
+  });
+
   useEffect(() => {
     if (hideDesktop || collapsed) return;
+    const nav = desktopNavRef.current;
+    if (sesl && nav && !nav.contains(document.activeElement)) {
+      nav.querySelector<HTMLElement>('.sidebar-toggle')?.focus();
+    }
     const navigateTabs = (event: globalThis.KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]')) {
-        event.preventDefault();
-        toggleDesktopNav();
-        desktopNavRef.current?.querySelector<HTMLElement>('.sidebar-toggle')?.focus({ preventScroll: true });
+      if (!nav?.contains(document.activeElement)) return;
+      if (sesl && event.key === 'Tab' && !event.defaultPrevented) {
+        const controls = Array.from(nav.querySelectorAll<HTMLElement>('a[href], button:enabled, [tabindex="0"]'))
+          .filter(control => control.getClientRects().length);
+        const first = controls[0], last = controls.at(-1);
+        if (document.activeElement === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
         return;
       }
-      if (!desktopNavRef.current?.contains(document.activeElement)) return;
       if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)
         || event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey
         || event.altKey || event.shiftKey || isKeyboardInput(event.target)
@@ -891,11 +907,11 @@ export default function NavigationClient({
       let index = tabs.indexOf(document.activeElement as HTMLAnchorElement);
       if (index < 0) index = tabs.findIndex(tab => tab.classList.contains('nav-icon-container-selected'));
       const next = index < 0 ? (direction > 0 ? 0 : tabs.length - 1) : (index + direction + tabs.length) % tabs.length;
-      tabs[next].focus({ preventScroll: true });
+      tabs[next].focus();
     };
     window.addEventListener('keydown', navigateTabs);
     return () => window.removeEventListener('keydown', navigateTabs);
-  }, [hideDesktop, collapsed, toggleDesktopNav]);
+  }, [hideDesktop, collapsed, sesl]);
 
   useEffect(() => {
     if (hideDesktop || collapsed) {
@@ -1188,6 +1204,7 @@ export default function NavigationClient({
           </div>
           {!collapsed && (
             <div
+              ref={resizeHandle}
               className="desktop-nav-resize-handle"
               role="separator"
               aria-label="Resize navigation"
@@ -1207,6 +1224,7 @@ export default function NavigationClient({
             />
           )}
           </nav>
+          {sesl && !collapsed && <DrawerTip handle={resizeHandle} />}
         </>
       )}
 

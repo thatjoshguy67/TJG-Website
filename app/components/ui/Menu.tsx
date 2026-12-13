@@ -1,6 +1,7 @@
 'use client';
 
 import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useOverlayDismiss } from './useOverlayDismiss';
 import { useExitCompletion } from './useExitCompletion';
 import { createPortal } from 'react-dom';
 import { Selected } from '@thatjoshguy/oneui-icons';
@@ -55,6 +56,7 @@ export default function Menu({ label, items, trigger, status, placement = 'botto
     if (restore) anchor.current?.focus({ preventScroll: true });
   };
 
+  useOverlayDismiss(open && !closing, panel, () => close(true));
   useExitCompletion(panel, closing, () => {
     setOpen(false);
     setClosing(false);

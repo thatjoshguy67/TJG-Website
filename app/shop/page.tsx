@@ -31,14 +31,14 @@ export default async function Shop() {
                   {products.map((product) => (
                     <ShopContentCard key={product.id} product={product} />
                   ))}
-                  <a
+                  <LinkButton
                     href="https://thatjoshguy.gumroad.com/"
                     className="shop-gumroad-button"
                     aria-label="View all on Gumroad"
                   >
-                    <Shopping size={20} color="#fff" />
+                    <Shopping size={20} color="currentColor" />
                     <span>View all on Gumroad</span>
-                  </a>
+                  </LinkButton>
                 </div>
               ) : (
                 <EmptyState

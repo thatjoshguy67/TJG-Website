@@ -64,7 +64,7 @@ function SiteLinkGroup({ links, currentHostname }: { links: DeveloperSiteLink[];
 
 
 function SettingsContent() {
-  const { theme, setTheme, accentColor, setAccentColor, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable } = useTheme();
+  const { seslRedesign, buttonShapes, setButtonShapes, theme, setTheme, accentColor, setAccentColor, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable } = useTheme();
   const [mounted, setMounted] = useState(false);
   const [currentHostname, setCurrentHostname] = useState('');
   const [devOptionsEnabled, setDevOptionsEnabled] = useState(false);
@@ -143,6 +143,9 @@ function SettingsContent() {
             </div>
             <ItemGroup>
               <BlurPreference />
+              {seslRedesign && <SwitchRow id="button-shapes" label="Show button shapes"
+                description="Highlight text buttons so they’re easier to spot."
+                checked={buttonShapes} onChange={setButtonShapes} />}
 
               {cornerSmoothingAvailable && (
                 <SwitchRow id="corner-smoothing-toggle" checked={cornerSmoothing} onChange={setCornerSmoothing} disabled={!cornerSmoothingSupported} label={<>Corner smoothing</>} description={<>{cornerSmoothingSupported

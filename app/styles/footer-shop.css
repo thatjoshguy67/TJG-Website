@@ -77,7 +77,7 @@
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
-a.shop-gumroad-button:any-link {
+a.shop-gumroad-button:not(.ui-button):any-link {
   align-self: center;
   display: inline-flex;
   flex-direction: row;
@@ -95,14 +95,14 @@ a.shop-gumroad-button:any-link {
   transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
 }
-.shop-gumroad-button:hover {
+.shop-gumroad-button:not(.ui-button):hover {
   transform: scale(1.03);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
 }
 .shop-gumroad-button svg {
   color: var(--on-accent);
 }
-.shop-gumroad-button:active {
+.shop-gumroad-button:not(.ui-button):active {
   transform: scale(0.98);
 }
 .shop-gumroad-list {

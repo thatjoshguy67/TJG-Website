@@ -4,6 +4,7 @@ import { useState, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import AnimatedText from "../components/AnimatedText";
 import { LoadingDots } from "../components/LoadingAnim";
+import { DiscordSuggestion } from '../components/DiscordPopup';
 import Toast from "../components/Toast";
 import NativeSlideshow from "../blog/NativeSlideshow";
 import { useTheme, useSesl } from '../components/ThemeProvider';
@@ -13,7 +14,8 @@ import { Caption, CategoryHeader, ItemGroup, NavigationRow, InformationRow, Swit
 import BlurPreference from '../components/BlurPreference';
 import SelectionPanel from '../components/ui/SelectionPanel';
 import { Badge, LinearProgress } from '../components/ui/Controls';
-import { Button, Chip } from '../components/ui/Button';
+import { ChipGroup } from '../components/ui/ChipGroup';
+import { Button } from '../components/ui/Button';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import ThemeChoices from '../components/ThemeChoices';
 import PageTransition from '../components/ui/PageTransition';
@@ -28,16 +30,16 @@ import { NotificationOutline, MessageOutline } from '@thatjoshguy/oneui-icons';
 /* ------------------------------------------------------------------ */
 /*  Section wrapper – keeps each demo visually grouped                */
 /* ------------------------------------------------------------------ */
-function Section({ title, description, bare, split, children }: { title: string; description?: string; bare?: boolean; split?: boolean; children: React.ReactNode }) {
+function Section({ title, description, bare, children }: { title: string; description?: string; bare?: boolean; children: React.ReactNode }) {
   const sesl = useSesl();
   const body = bare ? children : <div className="panel" style={{ padding: 'var(--padding-xll)', gap: 16 }}>{children}</div>;
-  if (sesl) return <div className={`playground-section${split ? ' playground-section--split' : ''}`}>
+  if (sesl) return <div className="playground-section">
     <CategoryHeader>{title}</CategoryHeader>
     {body}
     {description && <Caption>{description}</Caption>}
   </div>;
   return (
-    <div className={`playground-section${split ? ' playground-section--split' : ''}`}>
+    <div className="playground-section">
       <div className="section-header">
         <h2 className="title">{title}</h2>
         {description && (
@@ -62,38 +64,9 @@ function ToggleRow({ badge, ...props }: { id: string; label: string; description
 /*  Chips demo (standalone, no router dependency)                      */
 /* ------------------------------------------------------------------ */
 function DemoChips() {
-  const [selected, setSelected] = useState<string | null>(null);
-  const chips = ["All", "Design", "Development", "Photography", "Music", "Tutorials"];
-
-  return (
-    <div
-      style={{
-        display: "flex",
-        gap: 12,
-        flexWrap: "nowrap",
-        overflowX: "auto",
-        overflowY: "hidden",
-        WebkitOverflowScrolling: "touch",
-        scrollbarWidth: "none",
-        width: "100%",
-        padding: "4px",
-        boxSizing: "border-box",
-      }}
-    >
-      {chips.map((chip) => {
-        const isSelected = selected === chip || (chip === "All" && selected === null);
-        return (
-          <Chip
-            key={chip}
-            onClick={() => setSelected(chip === "All" ? null : chip)}
-            aria-pressed={isSelected}
-          >
-            {chip}
-          </Chip>
-        );
-      })}
-    </div>
-  );
+  const [selected, setSelected] = useState('All');
+  return <ChipGroup label="Topics" value={selected} onChange={setSelected}
+    options={['All', 'Design', 'Development', 'Photography', 'Music', 'Tutorials']} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -180,7 +153,11 @@ function DemoSelection() {
   const [previous, setPrevious] = useState(sampleOptions);
   const [notice, setNotice] = useState(false);
   return <>
-    <LinearProgress label="Options remaining" max={sampleOptions.length} value={options.length} />
+    <label className="playground-options-progress">
+      <span>Options remaining</span>
+      <span>{options.length} of {sampleOptions.length}</span>
+      <LinearProgress label="Options remaining" max={sampleOptions.length} value={options.length} />
+    </label>
     {options.length ? <SelectionPanel options={options} label="Select options" action="Remove selected"
       onApply={keys => {
         setPrevious(options);
@@ -303,7 +280,7 @@ function PlaygroundContent() {
         <div className="card-columns-layout playground-columns">
           <div className="card-column">
             {/* ---- Colour Palette ---- */}
-            <Section title="Colour Palette" description="Theme tokens and every accent, background, container, control and link variant" bare split>
+            <Section title="Colour Palette" description="Theme tokens and every accent, background, container, control and link variant" bare>
               <DemoColourPalette />
             </Section>
 
@@ -326,7 +303,8 @@ function PlaygroundContent() {
                 />
               </div>
             </Section>
-
+          </div>
+          <div className="card-column">
             {/* ---- Toggle Switches ---- */}
             <Section title="Toggle Switches" description="Standard on/off controls" bare>
               <ItemGroup>
@@ -355,16 +333,16 @@ function PlaygroundContent() {
               <DemoBadges />
             </Section>
 
+            {sesl && <Section title="Suggestions" bare><DiscordSuggestion preview /></Section>}
             <Section title="Content Cards" description="Shop products, blog posts and home carousel variants" bare>
               <ContentCardsDemo />
             </Section>
 
             {/* ---- Chips ---- */}
-            <Section title="Chips" description="Scrollable filter chips with selection state">
+            <Section title="Chips" description="Expand the filters or tap a selected topic to clear it.">
               <DemoChips />
             </Section>
-          </div>
-          <div className="card-column">
+
             {/* ---- Radio Group ---- */}
             <Section title="Radio Group" description="Single-selection radio buttons" bare>
               <DemoRadioGroup />

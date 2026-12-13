@@ -25,11 +25,12 @@
   --sesl-type-expanded-subtitle: 600 var(--sesl-font-size-sm)/1.3 var(--sesl-font-family); /* sesl_appbar_extended_subtitle_text_size */
   --sesl-font-size-toolbar-title-tall: 1.25rem; /* sesl_toolbar_title_text_size, values-h441dp */
   --sesl-type-toolbar-title: 700 var(--sesl-font-size-xl)/1.3 var(--sesl-font-family); /* Widget.ActionBar.Title */
+  --sesl-type-toolbar-action: 600 var(--sesl-font-size-md)/1.3 var(--sesl-font-family); /* ActionMenuItemView */
   --sesl-type-expanded-title-with-subtitle: 600 var(--sesl-font-size-5xl)/1.15 var(--sesl-font-family);
   --sesl-type-toolbar-title-with-subtitle: 700 var(--sesl-font-size-lg)/1.3 var(--sesl-font-family);
   --sesl-type-toolbar-subtitle: 600 var(--sesl-font-size-2xs)/1.3 var(--sesl-font-family);
-  --sesl-type-headline: 400 24px/1.25 var(--sesl-font-family); /* sesl_text_size_headline */
-  --sesl-type-title: 400 20px/1.3 var(--sesl-font-family); /* sesl_text_size_title */
+  --sesl-type-headline: 400 1.5rem/1.25 var(--sesl-font-family); /* sesl_text_size_headline */
+  --sesl-type-title: 400 1.25rem/1.3 var(--sesl-font-family); /* sesl_text_size_title */
   --sesl-type-list-label: 400 var(--sesl-font-size-md)/1.35 var(--sesl-font-family); /* sesl_list_primary_text_size, Subhead */
   --sesl-type-drawer-label: var(--sesl-type-list-label);
   --sesl-type-list-summary: 400 var(--sesl-font-size-xs)/1.4 var(--sesl-font-family); /* app rows: listrow_summary_text_size */
@@ -41,7 +42,7 @@
   --sesl-type-tab: 600 var(--sesl-font-size-sm)/1.3 var(--sesl-font-family); /* TextAppearance.Design.Tab */
   --sesl-type-menu: 400 var(--sesl-font-size-md-dropdown)/1.35 var(--sesl-font-family); /* PopupMenu.Large */
   --sesl-type-menu-header: 600 var(--sesl-font-size-md)/1.35 var(--sesl-font-family); /* PopupMenu.Header */
-  --sesl-type-menu-trailing: 400 var(--sesl-font-size-3xs)/16px var(--sesl-font-family); /* PopupMenu.SeslTrailing */
+  --sesl-type-menu-trailing: 400 var(--sesl-font-size-3xs)/1.333 var(--sesl-font-family); /* PopupMenu.SeslTrailing */
   --sesl-type-dialog-title: 600 var(--sesl-font-size-md)/1.35 var(--sesl-font-family); /* sesl_dialog_title_text_size */
   --sesl-type-dialog-body: 400 var(--sesl-font-size-xs)/calc(1em + 8px) var(--sesl-font-family); /* 14sp, 4sp line spacing extra */
   --sesl-type-dialog-button: 600 var(--sesl-font-size-md)/1.3 var(--sesl-font-family); /* sesl_dialog_button_text_size */

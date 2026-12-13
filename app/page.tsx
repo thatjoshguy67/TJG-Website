@@ -11,6 +11,7 @@ import { getRecentBlogPosts } from "../lib/recent-blog-posts";
 import { getHomeProfileFacts } from "../lib/home-profile";
 import { getSiteEdition, getSiteContext } from "../lib/siteEdition";
 import HomeClient from "./components/HomeClient";
+import { DiscordSuggestion } from './components/DiscordPopup';
 import HomeHero from "./components/HomeHero";
 import TopAppBar from "./components/TopAppBar";
 import { Suspense } from "react";
@@ -32,6 +33,7 @@ export default async function Home() {
         <div className="main-content">
           <TopAppBar mobileSettingsHref="/settings?from=%2F" />
           <HomeHero environmentLabel={environmentLabel} isCollege={site.edition === "college"} />
+          {site.edition !== 'college' && <DiscordSuggestion />}
           <Suspense fallback={<div className="home-content-loading" role="status">Loading more about Josh…</div>}>
             <HomeSections />
           </Suspense>

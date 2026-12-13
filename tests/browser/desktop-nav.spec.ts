@@ -193,3 +193,35 @@ test('dragging the drawer controls its surface and releases to a rail without mo
   await expect.poll(alpha).toBe(1);
   expect(await pane.evaluate(nav => nav.getAnimations().length)).toBe(0);
 });
+
+test('drawer cycles keyboard focus and restores it on a platform close request', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-sesl-redesign-enabled', value: 'true', url: baseURL! }]);
+  await page.setViewportSize({ width: 844, height: 320 });
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'CloseWatcher', { value: class extends EventTarget {
+      constructor() { super(); window.addEventListener('test-close', this.close); }
+      close = () => this.dispatchEvent(new Event('close'));
+      destroy() { window.removeEventListener('test-close', this.close); }
+    } });
+  });
+  await page.goto('/settings');
+  const nav = page.locator('.desktop-nav');
+  const toggle = nav.locator('.sidebar-toggle');
+  await toggle.click();
+  await expect(toggle).toBeFocused();
+  await expect(nav.locator('a[href="/contact"]')).toBeInViewport({ ratio: 1 });
+  await page.addStyleTag({ content: 'html { font-size: 200% !important; }' });
+  await page.keyboard.press('Shift+Tab');
+  await expect(nav.getByRole('separator')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(toggle).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(nav.locator('a:focus')).toBeInViewport();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowUp');
+  await expect(nav.locator('a:focus')).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => window.dispatchEvent(new Event('test-close')));
+  await expect(toggle).toBeInViewport({ ratio: 1 });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(toggle).toBeFocused();
+});

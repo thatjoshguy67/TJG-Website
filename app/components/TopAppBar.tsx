@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
+  type ComponentPropsWithRef,
   type CSSProperties,
   type ReactNode,
 } from "react";
@@ -71,6 +72,8 @@ interface TopAppBarProps {
   backHref?: string;
   /** Controls placed at the trailing edge, such as contents and refresh. */
   actions?: ReactNode;
+  /** Replace the compact controls while retaining the expanded heading and scroll geometry. */
+  contextualControls?: ReactNode;
   /** Start collapsed and allow a pull-down gesture to reveal the large title. */
   defaultCollapsed?: boolean;
   /** Use an existing hero as the expanded heading and reveal the bar title after it scrolls away. */
@@ -79,6 +82,10 @@ interface TopAppBarProps {
   hideBarTitleOnMobile?: boolean;
   /** Restore the mobile-only Settings entry point without adding an empty desktop action. */
   mobileSettingsHref?: string;
+}
+
+export function TopAppBarTextAction(props: Omit<ComponentPropsWithRef<'button'>, 'className'>) {
+  return <button type="button" className="top-app-bar-icon top-app-bar-text-action" {...props} />;
 }
 
 function ScrollingBarTitle({ title, hidden, opacity, hideOnMobile, decorative = false }: {
@@ -115,6 +122,7 @@ export default function TopAppBar({
   title,
   backHref,
   actions,
+  contextualControls,
   defaultCollapsed = false,
   collapseTarget,
   hideBarTitleOnMobile = false,
@@ -365,39 +373,41 @@ export default function TopAppBar({
             "--top-app-bar-padding-right": `${barLayout.paddingRight}px`,
           } as CSSProperties}
         >
-          <div className="top-app-bar-container">
-            {backHref && (
-              <Link
-                href={backHref}
-                onNavigate={event => returnToParent(event, backHref, sesl)}
-                transitionTypes={sesl ? CLOSE_TRANSITION : undefined}
-                className="top-app-bar-icon" aria-label="Back" title="Back"
-              >
-                <Back color="var(--primary)" />
-              </Link>
-            )}
+          <div className={contextualControls ? "top-app-bar-container ui-context-bar" : "top-app-bar-container"}>
+            {contextualControls ?? <>
+              {backHref && (
+                <Link
+                  href={backHref}
+                  onNavigate={event => returnToParent(event, backHref, sesl)}
+                  transitionTypes={sesl ? CLOSE_TRANSITION : undefined}
+                  className="top-app-bar-icon" aria-label="Back" data-hint={sesl || undefined} title={sesl ? undefined : "Back"}
+                >
+                  <Back color="var(--primary)" />
+                </Link>
+              )}
 
-            {title && (
-              <ScrollingBarTitle title={title} hidden={titleHidden} opacity={titleOpacity}
-                hideOnMobile={hideBarTitleOnMobile} decorative={sesl && !collapseTarget} />
-            )}
+              {title && (
+                <ScrollingBarTitle title={title} hidden={titleHidden} opacity={titleOpacity}
+                  hideOnMobile={hideBarTitleOnMobile} decorative={sesl && !collapseTarget} />
+              )}
 
-            {(actions || mobileSettingsHref) && (
-              <div className={actions && mobileSettingsHref ? "top-app-bar-actions top-app-bar-action-group" : "top-app-bar-actions"}>
-                {actions}
-                {mobileSettingsHref && (
-                  <Link
-                    href={mobileSettingsHref}
-                    transitionTypes={sesl ? OPEN_TRANSITION : undefined}
-                    className="top-app-bar-icon top-app-bar-settings"
-                    aria-label="Settings"
-                    title="Open settings"
-                  >
-                    <Settings size={24} color="var(--primary)" />
-                  </Link>
-                )}
-              </div>
-            )}
+              {(actions || mobileSettingsHref) && (
+                <div className={actions && mobileSettingsHref ? "top-app-bar-actions top-app-bar-action-group" : "top-app-bar-actions"}>
+                  {actions}
+                  {mobileSettingsHref && (
+                    <Link
+                      href={mobileSettingsHref}
+                      transitionTypes={sesl ? OPEN_TRANSITION : undefined}
+                      className="top-app-bar-icon top-app-bar-settings"
+                      aria-label="Settings"
+                      data-hint={sesl || undefined} title={sesl ? undefined : "Open settings"}
+                    >
+                      <Settings size={24} color="var(--primary)" />
+                    </Link>
+                  )}
+                </div>
+              )}
+            </>}
           </div>
         </div>,
         document.body,

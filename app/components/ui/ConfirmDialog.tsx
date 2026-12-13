@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { useExitCompletion } from './useExitCompletion';
 import { createPortal } from 'react-dom';
+import SheetHandle from './SheetHandle';
 import { useSesl } from '../ThemeProvider';
 
 /** SESL alert dialog: title, body and an equal-width flat button bar. */
@@ -19,8 +20,25 @@ export default function ConfirmDialog({ title, text, children, cancelLabel = 'Ca
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null;
     const dialog = ref.current;
-    dialog?.showModal();
-    return () => { dialog?.close(); if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true }); };
+    if (!dialog) return;
+    dialog.showModal();
+    const viewport = window.visualViewport;
+    function fit() {
+      if (!viewport || !dialog) return;
+      const zoomed = viewport.scale > 1.01;
+      dialog.style.setProperty('--dialog-viewport-height', zoomed ? '100dvh' : viewport.height + 'px');
+      dialog.style.setProperty('--dialog-viewport-top', (zoomed ? 0 : viewport.offsetTop) + 'px');
+      dialog.style.setProperty('--dialog-viewport-bottom', (zoomed ? 0 : Math.max(0, innerHeight - viewport.height - viewport.offsetTop)) + 'px');
+    }
+    fit();
+    viewport?.addEventListener('resize', fit);
+    viewport?.addEventListener('scroll', fit);
+    return () => {
+      viewport?.removeEventListener('resize', fit);
+      viewport?.removeEventListener('scroll', fit);
+      dialog.close();
+      if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
+    };
   }, []);
   useExitCompletion(ref, result !== null, () => {
     if (result === 'confirm') onConfirm();
@@ -55,20 +73,7 @@ export default function ConfirmDialog({ title, text, children, cancelLabel = 'Ca
       const rect = event.currentTarget.getBoundingClientRect();
       if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) finish('cancel');
     }}>
-    {sheet && <div className="ui-sheet-handle" aria-hidden="true"
-      onPointerDown={event => {
-        event.currentTarget.setPointerCapture(event.pointerId);
-        event.currentTarget.dataset.start = String(event.clientY);
-      }}
-      onPointerMove={event => {
-        if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
-        const distance = event.clientY - Number(event.currentTarget.dataset.start);
-        ref.current?.style.setProperty('--drag', Math.max(0, distance) + 'px');
-      }}
-      onPointerUp={event => {
-        if (event.clientY - Number(event.currentTarget.dataset.start) > 72) finish('cancel');
-      }}
-      onLostPointerCapture={() => ref.current?.style.removeProperty('--drag')} />}
+    {sheet && <SheetHandle dismiss={() => finish('cancel')} />}
     <h2 className="ui-dialog-title" id={`${id}-title`}>{title}</h2>
     <div className="ui-dialog-body" id={`${id}-text`}>{text ?? children}</div>
     <div className="ui-dialog-actions">

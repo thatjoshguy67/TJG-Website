@@ -2,11 +2,16 @@
 
 import { addTransitionType, startTransition, ViewTransition, type ReactNode } from 'react';
 
+export function canAnimateList() {
+  const root = document.documentElement;
+  return root.hasAttribute('data-sesl-redesign') && root.dataset.blurQuality !== 'light' &&
+    !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
 // Keep list motion out of route transitions. Only explicitly marked updates
 // take snapshots, never history restoration or the initial layout preference.
 export function changeList(update: () => void) {
-  if (!document.documentElement.hasAttribute('data-sesl-redesign') ||
-      !document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (!canAnimateList() || !document.startViewTransition) {
     update();
     return;
   }

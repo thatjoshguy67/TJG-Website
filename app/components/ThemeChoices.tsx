@@ -2,6 +2,7 @@
 
 import { ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_DARK_CONTAINER_BACKGROUNDS, ACCENT_LIGHT_BACKGROUNDS, ACCENT_LIGHT_CONTAINER_BACKGROUNDS, type AccentColor } from '../../lib/themeColors';
 import { useId, type CSSProperties } from 'react';
+import { CompoundInput } from './ui/CompoundInput';
 import { useSesl } from './ThemeProvider';
 
 const VISUALLY_HIDDEN: CSSProperties = { position: 'absolute', width: 1, height: 1, margin: -1, padding: 0, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap', border: 0 };
@@ -78,7 +79,7 @@ export default function ThemeChoices({ value, onChange, accent }: { value: 'auto
     {(['auto', 'light', 'dark'] as const).map(option => <label key={option} className={`theme-card${value === option ? ' selected' : ''}`} data-theme-option={option}>
       <div className="theme-card-preview">{option === 'auto' ? <ThemePreviewAuto accent={accent} /> : option === 'light' ? <ThemePreviewLight accent={accent} /> : <ThemePreviewDark accent={accent} />}</div>
       <span className="theme-card-label">{option === 'auto' ? 'Auto' : option === 'light' ? 'Light' : 'Dark'}</span>
-      <input type="radio" className={sesl ? 'ui-radio' : undefined} style={sesl ? undefined : VISUALLY_HIDDEN} name={name} value={option} checked={value === option} onChange={() => onChange(option)} />
+      <CompoundInput type="radio" style={sesl ? undefined : VISUALLY_HIDDEN} name={name} value={option} checked={value === option} onChange={() => onChange(option)} />
       {!sesl && <div className="theme-card-radio" aria-hidden="true" />}
     </label>)}
   </div>;

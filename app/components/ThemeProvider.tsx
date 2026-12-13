@@ -6,6 +6,7 @@ import React, { Suspense, createContext, lazy, useContext, useEffect, useState }
 import { supportsLisseSmoothCorners } from '../utils/cornerSmoothingSupport';
 
 import { defaultQuality, useBlurQuality } from './useBlurQuality';
+import { HoverHints } from './ui/Hints';
 import PressFeedback from './ui/PressFeedback';
 const LazyCornerSmoothingManager = lazy(
   () => import('./CornerSmoothingManager').then((module) => ({
@@ -23,6 +24,8 @@ interface ThemeContextType {
   blurEnabled: boolean;
   blurQuality: ReturnType<typeof useBlurQuality>;
   setBlurEnabled: (enabled: boolean) => void;
+  buttonShapes: boolean;
+  setButtonShapes: (enabled: boolean) => void;
   cornerSmoothing: boolean;
   setCornerSmoothing: (enabled: boolean) => void;
   cornerSmoothingSupported: boolean;
@@ -40,6 +43,8 @@ const ThemeContext = createContext<ThemeContextType>({
   blurEnabled: true,
   blurQuality: { quality: defaultQuality, save: () => {} },
   setBlurEnabled: () => {},
+  buttonShapes: false,
+  setButtonShapes: () => {},
   cornerSmoothing: false,
   setCornerSmoothing: () => {},
   cornerSmoothingSupported: false,
@@ -95,6 +100,7 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
   const [accentColor, setAccentColorState] = useState<AccentColor>('blue');
   const [blurEnabled, setBlurEnabledState] = useState(true);
   const blurQuality = useBlurQuality(seslRedesign && blurEnabled);
+  const [buttonShapes, setButtonShapesState] = useState(false);
   const [cornerSmoothing, setCornerSmoothingState] = useState(false);
   const [cornerSmoothingSupported, setCornerSmoothingSupported] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -119,6 +125,7 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
     setTheme(initialTheme);
     setAccentColorState(initialAccent);
     setBlurEnabledState(initialBlur);
+    setButtonShapesState(localPreferences.getItem('buttonShapes') === 'true');
     setCornerSmoothingSupported(smoothingSupported);
     setCornerSmoothingState(initialSmoothing);
 
@@ -172,6 +179,12 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
     localPreferences.setItem('progressiveBlur', enabled.toString());
   };
 
+  const setButtonShapes = (enabled: boolean) => {
+    setButtonShapesState(enabled);
+    document.documentElement.dataset.buttonShapes = String(enabled);
+    localPreferences.setItem('buttonShapes', String(enabled));
+  };
+
   const setCornerSmoothing = (enabled: boolean) => {
     if (!cornerSmoothingAvailable || !cornerSmoothingSupported) return;
     setCornerSmoothingState(enabled);
@@ -180,9 +193,9 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, accentColor, setAccentColor, blurEnabled, setBlurEnabled, blurQuality, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable, fmpSeparatedViewAvailable, seslRedesign, hydrated }}>
+    <ThemeContext.Provider value={{ theme, setTheme, accentColor, setAccentColor, blurEnabled, setBlurEnabled, blurQuality, buttonShapes, setButtonShapes, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable, fmpSeparatedViewAvailable, seslRedesign, hydrated }}>
       {children}
-      {seslRedesign && <PressFeedback />}
+      {seslRedesign && <><PressFeedback /><HoverHints /></>}
       {hydrated && cornerSmoothingAvailable && cornerSmoothing
         ? (
           <Suspense fallback={null}>
