@@ -106,8 +106,16 @@ html[data-theme=dark] .rich-blog .rich-blog-frame{color-scheme:dark}
 .rich-blog-chart-intro{display:flex;flex:1 1 230px;min-width:0;flex-direction:column;justify-content:center;gap:8px;padding:24px}
 .rich-blog .rich-blog-chart-intro .rich-blog-title{margin:0;font-size:18px;line-height:1.4}
 .rich-blog-chart-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));flex:1 1 240px;min-width:0;max-width:100%}
-.rich-blog .rich-blog-chart-metric{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;min-width:0;padding:20px 24px;border:0;border-left:1px solid var(--border);background:transparent;text-align:start;font:inherit;cursor:pointer;transition:background-color 150ms}
-.rich-blog .rich-blog-chart-metric:is([data-active=true],:hover){background:var(--accent)}
+.rich-blog .rich-blog-chart-metric{position:relative;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:8px;min-width:0;padding:20px 24px;border:0;border-left:1px solid var(--border);background:transparent;text-align:start;font:inherit;cursor:pointer;transition:background-color 160ms ease-out,box-shadow 160ms ease-out}
+.rich-blog .rich-blog-chart-metric[data-active=true]{background:color-mix(in srgb,var(--ring) 12%,var(--background));box-shadow:inset 0 -2px var(--ring)}
+@media(hover:hover){
+  .rich-blog .rich-blog-chart-metric:not([aria-disabled=true]):hover{background:color-mix(in srgb,var(--foreground) 7%,var(--background))}
+  .rich-blog .rich-blog-chart-metric[data-active=true]:not([aria-disabled=true]):hover{background:color-mix(in srgb,var(--ring) 20%,var(--background))}
+}
+.rich-blog .rich-blog-chart-metric:not([aria-disabled=true]):active{background:color-mix(in srgb,var(--foreground) 16%,var(--background));transition-duration:75ms}
+.rich-blog .rich-blog-chart-metric[data-active=true]:not([aria-disabled=true]):active{background:color-mix(in srgb,var(--ring) 30%,var(--background))}
+.rich-blog-chart-metric .rich-blog-swatch{transition:opacity 160ms ease-out}
+.rich-blog-chart-legend{row-gap:6px;overflow-wrap:anywhere}
 .rich-blog-chart-metric-label{display:flex;align-items:center;gap:6px;max-width:100%;color:var(--muted-foreground);font-size:12px;overflow-wrap:anywhere}
 .rich-blog-chart-metric strong{display:block;max-width:100%;font-size:32px;font-weight:700;line-height:1.1;letter-spacing:-.03em;white-space:normal;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .rich-blog-chart-metric-detail{font-size:11px;color:var(--muted-foreground)}

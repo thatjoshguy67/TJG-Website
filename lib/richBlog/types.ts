@@ -13,8 +13,11 @@ export type ImageComparisonBlock = Base & {
   orientation?: 'horizontal' | 'vertical'; initialPosition?: number;
 };
 export type ChartKind = 'line' | 'bar' | 'stackedBar' | 'scatter';
+export type ChartLegendMode = 'auto' | 'show' | 'hide';
+export type ChartXScale = 'auto' | 'category' | 'time' | 'linear';
 export type ChartBlock = Base & {
   _type: 'chart'; chartType?: ChartKind; data?: string; summary?: 'total' | 'mean' | 'latest';
+  legendMode?: ChartLegendMode; xScale?: ChartXScale;
   xLabel?: string; yLabel?: string; unit?: string; source?: string; sourceUrl?: string;
 };
 export type InteractiveHtmlBlock = Base & {

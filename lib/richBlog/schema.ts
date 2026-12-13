@@ -1,3 +1,4 @@
+import type { ChartBlock } from './types';
 import { defineArrayMember, defineField, type BlockAnnotationProps } from 'sanity';
 import { chartDataError } from './chartData';
 import { ChartDataInput, TableDataInput, CodeTextInput, RichBlockPreview } from './StudioPreview';
@@ -67,14 +68,23 @@ export const richBlogBlocks = [
     ] }, validation: rule => rule.required().custom(value => ['line', 'bar', 'stackedBar', 'scatter'].includes(value || '') || 'Choose a chart type.') }),
     defineField({ name: 'data', title: 'Data (CSV)', type: 'text', rows: 10, components: { input: ChartDataInput },
       description: 'First row: category or x-axis label, then series names. Remaining rows: label followed by numeric values. Leave missing observations blank. Up to 500 rows and 8 series.',
-      validation: rule => rule.required().max(200000).custom((value, context) => chartDataError(value || '', (context.parent as { chartType?: string })?.chartType) || true) }),
+      validation: rule => rule.required().max(200000).custom((value, context) => { const chart = context.parent as ChartBlock | undefined; return chartDataError(value || '', chart?.chartType, chart?.xScale) || true; }) }),
     defineField({ name: 'summary', title: 'Header summary', type: 'string', initialValue: 'total', options: { list: [{ title: 'Total', value: 'total' }, { title: 'Mean', value: 'mean' }, { title: 'Latest value', value: 'latest' }] }, description: 'Use Total for counts, Mean for measurements such as latency, or Latest for the last available observation.', validation: rule => rule.custom(value => !value || ['total', 'mean', 'latest'].includes(value) ? true : 'Choose Total, Mean or Latest.') }),
+    defineField({ name: 'legendMode', title: 'Legend', type: 'string', initialValue: 'auto', options: { list: [
+      { title: 'Automatic (multiple series)', value: 'auto' }, { title: 'Always show', value: 'show' }, { title: 'Hide', value: 'hide' },
+    ] } }),
+    defineField({ name: 'xScale', title: 'X-axis scale', type: 'string', initialValue: 'auto',
+      description: 'Date and numeric axes use the distance between values. Use strictly increasing dates (YYYY-MM-DD) or numbers.',
+      hidden: ({ parent }) => Boolean(parent?.chartType && parent.chartType !== 'line'), options: { list: [
+        { title: 'Automatic', value: 'auto' }, { title: 'Categories (equal spacing)', value: 'category' },
+        { title: 'Dates (elapsed time)', value: 'time' }, { title: 'Numbers (linear)', value: 'linear' },
+      ] } }),
     defineField({ name: 'xLabel', title: 'X-axis label', type: 'string' }), defineField({ name: 'yLabel', title: 'Y-axis label', type: 'string' }),
     defineField({ name: 'unit', type: 'string' }), defineField({ name: 'source', type: 'string' }),
     defineField({ name: 'sourceUrl', title: 'Source URL', type: 'url', validation: rule => rule.uri({ scheme: ['https', 'http'] }) }), caption()],
     validation: rule => rule.custom(value => validateRichBlogBlock({ ...value as object, _type: 'chart' }) || true),
     components: { preview: RichBlockPreview },
-    preview: { select: { title: 'title', chartType: 'chartType', summary: 'summary', data: 'data', xLabel: 'xLabel', yLabel: 'yLabel', unit: 'unit', source: 'source', sourceUrl: 'sourceUrl', caption: 'caption' },
+    preview: { select: { title: 'title', chartType: 'chartType', summary: 'summary', data: 'data', legendMode: 'legendMode', xScale: 'xScale', xLabel: 'xLabel', yLabel: 'yLabel', unit: 'unit', source: 'source', sourceUrl: 'sourceUrl', caption: 'caption' },
       prepare: value => ({ title: value.title || 'Chart', subtitle: `${value.chartType || 'line'} chart`, richBlock: { ...value, _type: 'chart' } }) },
   }),
   defineArrayMember({ name: 'interactiveHtml', type: 'object', title: 'Interactive HTML',

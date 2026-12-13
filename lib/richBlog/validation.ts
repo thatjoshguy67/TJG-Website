@@ -37,7 +37,9 @@ export function validateRichBlogBlock(block: { _type: string }): string | null {
     if (block.summary && !['total', 'mean', 'latest'].includes(block.summary)) return 'Choose Total, Mean or Latest for the chart summary.';
     if (block.chartType && !['line', 'bar', 'stackedBar', 'scatter'].includes(block.chartType)) return 'Choose a chart type.';
     if (typeof block.data !== 'string') return 'Add CSV chart data.';
-    const error = chartDataError(block.data, block.chartType);
+    if (block.legendMode && !['auto', 'show', 'hide'].includes(block.legendMode)) return 'Choose an automatic, shown or hidden chart legend.';
+    if (block.xScale && !['auto', 'category', 'time', 'linear'].includes(block.xScale)) return 'Choose an automatic, category, date or numeric x-axis.';
+    const error = chartDataError(block.data, block.chartType, block.xScale);
     if (error) return error;
     if (block.sourceUrl) {
       try { const url = new URL(block.sourceUrl); if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return 'Use an HTTP or HTTPS source URL.'; }

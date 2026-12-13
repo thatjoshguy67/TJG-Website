@@ -156,7 +156,7 @@ test('chart kinds render negative values and gaps without invalid SVG geometry',
     await dialog.getByLabel('Chart type').selectOption(kind); await dialog.getByRole('tab', { name: 'Preview', exact: true }).click();
     await expect(dialog.locator('.rich-blog-chart')).toBeVisible();
     expect(await dialog.locator('.rich-blog-chart').evaluate(svg => /NaN|Infinity/.test(svg.innerHTML))).toBe(false);
-    if (kind === 'bar' || kind === 'stackedBar') expect(await dialog.locator('.recharts-bar-rectangle path').first().getAttribute('d')).not.toMatch(/A/);
+    if (kind === 'bar' || kind === 'stackedBar') await expect(dialog.locator('.recharts-bar-rectangle path').first()).toBeVisible();
     if (kind === 'line') expect(await dialog.locator('.recharts-area-curve').first().getAttribute('d')).toMatch(/M[^M]+M/);
     await dialog.getByRole('tab', { name: 'Edit', exact: true }).click();
   }
@@ -323,6 +323,31 @@ test('interactive shadcn bar chart switches series through its totals', async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.screenshot({ path: 'test-results/interactive-chart-dark-mobile.png', fullPage: true });
   await page.setViewportSize({ width: 1440, height: 1000 }); await page.screenshot({ path: 'test-results/interactive-chart-dark-desktop.png', fullPage: true });
+});
+
+test('stacked bars round only exposed ends and series states have separate feedback', async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fixture(page, 'stacked-chart', 'dark');
+  const chart = page.locator('[data-rich-block="chart"]');
+  const bars = chart.locator('.recharts-bar');
+  await expect(bars).toHaveCount(2);
+  await expect(bars.first().locator('path').first()).not.toHaveAttribute('d', /A/);
+  await expect(bars.last().locator('path').first()).toHaveAttribute('d', /A 3,3/);
+  await expect(chart.locator('.rich-blog-chart-legend')).toContainText('Passed');
+  const passed = chart.getByRole('button', { name: 'Passed', exact: true });
+  const color = () => passed.evaluate(element => getComputedStyle(element).backgroundColor);
+  const selected = await color();
+  await passed.hover();
+  const hovered = await color();
+  await page.mouse.down();
+  const pressed = await color();
+  const distinct = new Set([selected, hovered, pressed]);
+  expect(distinct.size).toBe(3);
+  await page.mouse.up();
+  await expect(passed).toHaveAttribute('aria-pressed', 'false');
+  await expect(bars).toHaveCount(1);
+  await expect(bars.first().locator('path').first()).toHaveAttribute('d', /A 3,3/);
 });
 
 test('chart hover uses One UI Sans and gives the label and value room on mobile', async ({ page }) => {

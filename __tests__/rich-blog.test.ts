@@ -1,6 +1,6 @@
 import { similarBackground } from '../lib/richBlog/interactiveAppearance';
 import { hintError } from '../lib/richBlog/hintData';
-import { parseChartData, chartDataError, chartSummaries } from '../lib/richBlog/chartData';
+import { parseChartData, chartDataError, chartLineAxis, chartSummaries } from '../lib/richBlog/chartData';
 import { buildInteractiveDocument, INTERACTIVE_CSP } from '../lib/richBlog/interactiveDocument';
 import { richImageSource } from '../lib/richBlog/images';
 import { validateRichBlogBlock } from '../lib/richBlog/validation';
@@ -77,4 +77,17 @@ it('outlines subtle frame backgrounds while leaving distinct backgrounds unframe
   expect(similarBackground([255, 255, 255], [248, 248, 250])).toBe(true);
   expect(similarBackground([0, 0, 0], [255, 255, 255])).toBe(false);
   expect(similarBackground([255, 255, 255], [0, 60, 128])).toBe(false);
+});
+
+
+test('line axes preserve category labels and validate explicit dates and numbers', () => {
+  const dates = 'Day,Value\n2026-01-01,10\n2026-01-02,20\n2026-01-10,30';
+  const axis = chartLineAxis(parseChartData(dates));
+  expect(axis?.type).toBe('time');
+  expect(axis!.coordinates[2] - axis!.coordinates[1]).toBe(8 * (axis!.coordinates[1] - axis!.coordinates[0]));
+  expect(chartLineAxis(parseChartData(dates), 'category')).toBeNull();
+  expect(chartDataError('Day,Value\n2026-02-30,1', 'line', 'time')).toMatch(/valid YYYY-MM-DD/);
+  expect(chartDataError('X,Value\n1,3\n1,4', 'line', 'linear')).toMatch(/strictly increasing/);
+  expect(chartLineAxis(parseChartData('X,Value\n1,2\n1e2,3'), 'linear')?.coordinates).toEqual([1, 100]);
+  expect(chartDataError('Day,Value\nJan,10', 'bar', 'time')).toBeNull();
 });

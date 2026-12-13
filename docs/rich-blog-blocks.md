@@ -58,7 +58,7 @@ Empty numeric cells represent missing observations; they never become zero and
 line charts leave gaps. Use up to 500 rows, 8 series and 200,000 characters.
 Numbers use a decimal point and no thousands separators. Values and numeric
 scatter positions must be within ±10¹⁵. Stacked bars support negative values.
-Charts resize to the available width using shadcn’s ChartContainer and Recharts. The header summary can show Total, Mean or Latest. Use Mean for measurements such as latency, and Total for additive counts. Bar charts select one series at a time from the header, matching shadcn’s interactive bar example; other styles let readers toggle series. The tooltip retains complete values; the reader does not expose a CSV data view.
+Charts resize to the available width using shadcn’s ChartContainer and Recharts. The header summary can show Total, Mean or Latest. Use Mean for measurements such as latency, and Total for additive counts. Bar charts select one series at a time from the header, matching shadcn’s interactive bar example; other styles let readers toggle series. The tooltip retains complete values; the reader does not expose a CSV data view. Legends can be automatic for multi-series charts, always shown, or hidden. For line charts, choose equal-spaced categories, elapsed-time dates, or linear numbers on the x-axis. Automatic uses elapsed time only for strictly increasing ISO dates; explicit date and numeric scales require strictly increasing values. Bar charts keep categories and scatter charts keep numeric axes.
 
 ## Interactive HTML
 

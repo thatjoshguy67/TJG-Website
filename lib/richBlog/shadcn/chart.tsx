@@ -155,8 +155,8 @@ function ChartTooltipContent({
     const key = `${labelKey ?? item?.dataKey ?? item?.name ?? "value"}`
     const itemConfig = getPayloadConfigFromPayload(config, item, key)
     const value =
-      !labelKey && typeof label === "string"
-        ? (config[label]?.label ?? label)
+      !labelKey && (typeof label === "string" || typeof label === "number")
+        ? (config[String(label)]?.label ?? label)
         : itemConfig?.label
 
     if (labelFormatter) {
@@ -291,7 +291,7 @@ function ChartLegendContent({
   return (
     <div
       className={cn(
-        "rb:flex rb:items-center rb:justify-center rb:gap-4",
+        "rich-blog-chart-legend rb:flex rb:flex-wrap rb:items-center rb:justify-center rb:gap-4",
         verticalAlign === "top" ? "rb:pb-3" : "rb:pt-3",
         className
       )}
@@ -315,7 +315,7 @@ function ChartLegendContent({
                 <div
                   className="rb:h-2 rb:w-2 rb:shrink-0 rb:rounded-[2px]"
                   style={{
-                    backgroundColor: item.color,
+                    backgroundColor: itemConfig?.color ?? item.color,
                   }}
                 />
               )}

@@ -16,7 +16,7 @@ export function Chart({ block }: { block: ChartBlock }) {
   const gradientId = `chart-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   const [hidden, setHidden] = useState<string[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
-  const { data, error } = useMemo(() => readChartData(block.data || '', block.chartType), [block.data, block.chartType]);
+  const { data, error } = useMemo(() => readChartData(block.data || '', block.chartType, block.xScale), [block.data, block.chartType, block.xScale]);
   if (error || !data) return <p className="rich-blog-note">Chart unavailable. {error}</p>;
   const kind = block.chartType || 'line';
   const active = data.series.includes(selected || '') ? selected : data.series[0];
@@ -45,6 +45,7 @@ export function Chart({ block }: { block: ChartBlock }) {
       </div>
     </CardHeader>
     <CardContent className="rich-blog-chart-content">
+      {block.yLabel && <div className="rich-blog-axis-heading">{block.yLabel}{block.unit ? ` (${block.unit})` : ''}</div>}
       <div ref={ref}>
         {ready ? <Suspense fallback={pending}>
           <ChartPlot block={block} data={data} visible={visible} gradientId={gradientId} />

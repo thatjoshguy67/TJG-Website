@@ -1,4 +1,5 @@
 import { parseCsv } from './csv';
+import type { ChartXScale } from './types';
 export type ChartData = { series: string[]; rows: { label: string; values: (number | null)[] }[] };
 export const MAX_CHART_ROWS = 500;
 export const MAX_CHART_SERIES = 8;
@@ -29,18 +30,37 @@ export function parseChartData(csv: string): ChartData {
   return { series, rows };
 }
 
-export function readChartData(csv: string, kind?: string) {
+function dateCoordinate(label: string): number {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(label)) return NaN;
+  const value = Date.parse(label);
+  return Number.isFinite(value) && new Date(value).toISOString().slice(0, 10) === label ? value : NaN;
+}
+
+function numericCoordinate(label: string): number {
+  return /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(label.trim()) && Math.abs(Number(label)) <= 1e15 ? Number(label) : NaN;
+}
+
+/** True elapsed time or numeric distance on line plots; categories keep equal spacing. */
+export function chartLineAxis(data: ChartData, requested: ChartXScale = 'auto'): { type: 'time' | 'linear'; coordinates: number[] } | null {
+  if (requested === 'category') return null;
+  const type = requested === 'linear' ? 'linear' : 'time';
+  const coordinates = data.rows.map(row => type === 'time' ? dateCoordinate(row.label) : numericCoordinate(row.label));
+  return coordinates.every((value, index) => Number.isFinite(value) && (index === 0 || value > coordinates[index - 1])) ? { type, coordinates } : null;
+}
+
+export function readChartData(csv: string, kind?: string, xScale?: ChartXScale) {
   try {
     const data = parseChartData(csv);
     if (kind === 'scatter' && data.rows.some(row => !row.label.trim() || !Number.isFinite(Number(row.label)) || Math.abs(Number(row.label)) > 1e15)) throw new Error('Scatter charts need numeric values within ±10¹⁵ in the first column.');
+    if ((!kind || kind === 'line') && (xScale === 'time' || xScale === 'linear') && !chartLineAxis(data, xScale)) throw new Error(xScale === 'time' ? 'The date axis needs valid YYYY-MM-DD dates in strictly increasing order.' : 'The numeric axis needs finite numbers within ±10¹⁵ in strictly increasing order.');
     return { data, error: null };
   } catch (error) {
     return { data: null, error: error instanceof Error ? error.message : 'Invalid chart data.' };
   }
 }
 
-export function chartDataError(csv: string, kind?: string): string | null {
-  return readChartData(csv, kind).error;
+export function chartDataError(csv: string, kind?: string, xScale?: ChartXScale): string | null {
+  return readChartData(csv, kind, xScale).error;
 }
 
 /** Summaries ignore missing observations, including when finding the latest value. */
