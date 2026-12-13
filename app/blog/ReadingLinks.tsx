@@ -4,7 +4,7 @@ import { getBlogContentSource, type BlogPost } from '../../lib/blog';
 import { readingLinks } from '../../lib/sanity';
 
 export default async function ReadingLinks({ post }: { post: BlogPost }) {
-  if (post.hidden || (await getBlogContentSource()) !== 'sanity') return null;
+  if ((await getBlogContentSource()) !== 'sanity') return null;
   const links = await readingLinks(post, await getBlogEdition()).catch(() => null);
   if (!links) return null;
   const { parts, related } = links;

@@ -7,6 +7,7 @@ import { cache, Suspense } from "react";
 import Image from "next/image";
 import { fetchBlogPostBySlug, type BlogPost } from "../../../lib/blog";
 import ReadingLinks from '../ReadingLinks';
+import { allowsReadingTools } from '../../../lib/sanity';
 import { notFound, permanentRedirect } from "next/navigation";
 import LightboxClient from "../../components/LightboxClient";
 import BlogContent from "../BlogContent";
@@ -151,7 +152,7 @@ function BlogPostBody({ content, slug }: { content: BlogPost; slug: string }) {
         collapseTarget=".post-hero-card"
         actions={
           <>
-            <PostActions slug={slug} postId={content.id} title={titleText} hidden={content.hidden} />
+            <PostActions slug={slug} postId={content.id} title={titleText} readingEnabled={allowsReadingTools(content)} />
           </>
         }
       />

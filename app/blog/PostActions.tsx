@@ -13,7 +13,7 @@ import { localPreferences } from '../../lib/browserStorage';
 import { useTheme } from '../components/ThemeProvider';
 import { usePathname, useRouter } from 'next/navigation';
 
-export default function PostActions({ slug, postId, title, hidden, preview = false }: { title?:string; hidden?:boolean; slug: string; postId?: string; preview?: boolean }) {
+export default function PostActions({ slug, postId, title, readingEnabled = false, preview = false }: { title?:string; readingEnabled?:boolean; slug: string; postId?: string; preview?: boolean }) {
   const { preferences: savedPreferences, setPreferences: savePreferences, ready } = useReadingPreferences();
   const [previewPreferences, setPreviewPreferences] = useState({ compact: false, focus: false, search: true });
   const preferences = preview ? previewPreferences : savedPreferences;
@@ -45,7 +45,7 @@ export default function PostActions({ slug, postId, title, hidden, preview = fal
     window.dispatchEvent(new Event('resize'));
   }, [preferences, ready, preview]);
 
-  const available=Boolean(!preview && !hidden && postId && title);
+  const available=Boolean(!preview && readingEnabled && postId && title);
   const reading=useReadingTools({id:postId || slug,title:title || slug,slug},available);
   const items: MenuItem[] = [
     ...READING_LAYOUT_CHOICES.map(({ value, label }, index): MenuItem => ({ id: `layout-${value}`, label, kind: 'radio', checked: preferences.compact === value,

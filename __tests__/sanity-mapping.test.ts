@@ -1,4 +1,4 @@
-import { fetchAllPosts, fetchPostBySlug, mapSanityPostForTest } from '../lib/sanity';
+import { allowsReadingTools, fetchAllPosts, fetchPostBySlug, mapSanityPostForTest, readingLinks } from '../lib/sanity';
 
 const mockFetch = jest.fn();
 jest.mock('@sanity/client', () => ({
@@ -32,6 +32,36 @@ jest.mock('@sanity/image-url', () => ({
 describe('Sanity blog mapping', () => {
   beforeEach(() => {
     mockFetch.mockReset();
+  });
+
+  it('enables reading tools only on the original hidden playground and listed articles', async () => {
+    const id = 'dbbad12a-4763-449e-8ce7-2cc006843b7e';
+    const post = mapSanityPostForTest({
+      _id: id, title: 'Playground', slug: { current: 'rich-blog-blocks-playground' },
+      hideFromBlogLists: true, series: 'Playground examples', publishedAt: '2026-12-11',
+      excerpt: null, featuredImage: null, featuredImageAlt: null, categories: [], tags: [], legacyHtml: null,
+      contentSource: 'portableText', wordCount: null, body: [],
+    });
+    expect(post.hidden).toBe(true);
+    expect(allowsReadingTools(post)).toBe(true);
+    for (const other of ['copy', 'drafts.' + id]) {
+      const copy = { ...post, id: other };
+      expect(allowsReadingTools(copy)).toBe(false);
+      expect(await readingLinks(copy, 'normal')).toBeNull();
+    }
+    expect(mockFetch).not.toHaveBeenCalled();
+
+    await readingLinks(post, 'normal');
+    const [query, params] = mockFetch.mock.calls[0];
+    expect(query).toContain('(coalesce(hideFromBlogLists,false)==false || _id==$id)');
+    expect(query).toContain('coalesce(hideFromBlogLists,false)==false && _id!=$id');
+    expect(params).toMatchObject({ id, sampleRelated: true });
+    const listed = { ...post, id: 'listed', hidden: false };
+    expect(allowsReadingTools(listed)).toBe(true);
+    await readingLinks(listed, 'normal');
+    expect(mockFetch.mock.calls[1][1].sampleRelated).toBe(false);
+    await readingLinks({ ...post, tags: ['design'] }, 'normal');
+    expect(mockFetch.mock.calls[2][1].sampleRelated).toBe(false);
   });
 
   it('excludes hidden posts from lists while keeping direct slug lookups available', async () => {

@@ -263,15 +263,26 @@ export async function fetchSitemapPosts(edition: SiteEdition): Promise<Array<{ s
   throw new Error('Sitemap pagination limit exceeded');
 }
 
+// Opt in just the existing playground. A copied post or a reused slug stays hidden.
+const PLAYGROUND_ID = 'dbbad12a-4763-449e-8ce7-2cc006843b7e';
+export function allowsReadingTools(post: Pick<BlogPost, 'id' | 'hidden'>) {
+  return !post.hidden || post.id === PLAYGROUND_ID;
+}
+
 type ReadLink = {slug:string; title:string; seriesOrder?:number};
 export async function readingLinks(post:BlogPost,edition:SiteEdition) {
-  const filter = '_type=="post" && defined(slug.current) && coalesce(hideFromBlogLists,false)==false && '+editionFilter(edition);
+  if (!allowsReadingTools(post)) return null;
+  const filter = '_type=="post" && defined(slug.current) && '+editionFilter(edition);
+  const listed = 'coalesce(hideFromBlogLists,false)==false';
+  const topics = [...post.categories, ...post.tags].filter(t => !['college', 'uncategorized'].includes(t));
+  // The playground has no topics. Give it a real public destination to test.
+  const sampleRelated = post.id === PLAYGROUND_ID && !topics.length;
   const fields = '{title,"slug":slug.current,seriesOrder}';
   return getClient().fetch<{parts:ReadLink[];related:ReadLink[]}>(
     `{
-      "parts":*[${filter} && defined($series) && series==$series] | order(seriesOrder asc,publishedAt asc,_id asc) ${fields},
-      "related":*[${filter} && _id!=$id && (!defined($series) || coalesce(series,"")!=$series) &&
-        (array::intersects(categories[]->slug.current,$topics) || array::intersects(tags[]->slug.current,$topics))]
+      "parts":*[${filter} && (${listed} || _id==$id) && defined($series) && series==$series] | order(seriesOrder asc,publishedAt asc,_id asc) ${fields},
+      "related":*[${filter} && ${listed} && _id!=$id && (!defined($series) || coalesce(series,"")!=$series) &&
+        ($sampleRelated || array::intersects(categories[]->slug.current,$topics) || array::intersects(tags[]->slug.current,$topics))]
         | order(publishedAt desc)[0...3] ${fields}
-    }`, {id:post.id, series:post.series||null, topics:[...post.categories,...post.tags].filter(t=>!['college','uncategorized'].includes(t))},fetchOptions());
+    }`, {id:post.id, series:post.series||null, topics, sampleRelated},fetchOptions());
 }
