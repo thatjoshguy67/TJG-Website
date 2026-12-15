@@ -191,8 +191,10 @@ html[data-theme="dark"] .blog-card-pill-muted {
   transition: transform 0.35s ease;
 }
 
-.design-project-card:hover .design-project-image {
-  transform: scale(1.025);
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .design-project-card:hover .design-project-image {
+    transform: scale(1.025);
+  }
 }
 
 .design-project-info {

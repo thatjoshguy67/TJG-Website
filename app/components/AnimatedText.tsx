@@ -1,14 +1,23 @@
 "use client";
 import { useState, useRef, useEffect } from "react";
+import { useTheme } from './ThemeProvider';
+import FlexText from './FlexText';
 
-interface AnimatedTextProps {
+export interface AnimatedTextProps {
   text: string;
   className?: string;
   style?: React.CSSProperties;
-  inverse?: boolean; // When true, starts at 700 and decreases to 200
+  inverse?: boolean; // Start bold and lighten the letters under the pointer.
+  waveOnEnter?: boolean;
 }
 
-export default function AnimatedText({ text, className, style, inverse = false }: AnimatedTextProps) {
+export default function AnimatedText(props: AnimatedTextProps) {
+  const { flexEffects } = useTheme();
+  if (flexEffects) return <FlexText {...props} />;
+  return <WeightText {...props} />;
+}
+
+function WeightText({ text, className, style, inverse = false }: AnimatedTextProps) {
   const [pointerPosition, setPointerPosition] = useState<{ x: number; y: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const charRefs = useRef<(HTMLSpanElement | null)[]>([]);

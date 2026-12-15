@@ -41,6 +41,7 @@ export default function Menu({ label, items, trigger, status, placement = 'botto
   const sesl = useSesl();
   const id = useId();
   const anchor = useRef<HTMLButtonElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const firstFocus = useRef<'first' | 'last'>('first');
   const [open, setOpen] = useState(false);
@@ -57,16 +58,18 @@ export default function Menu({ label, items, trigger, status, placement = 'botto
   };
 
   useOverlayDismiss(open && !closing, panel, () => close(true));
-  useExitCompletion(panel, closing, () => {
+  useExitCompletion(sesl ? frame : panel, closing, () => {
     setOpen(false);
     setClosing(false);
   });
 
   useLayoutEffect(() => {
-    if (!open || closing) return;
+    // Position before paint. Toggling CSS visibility here can delay focus
+    // until the next frame, even with reduced motion enabled.
+    if (!open || closing || !positioned) return;
     const buttons = panel.current?.querySelectorAll<HTMLElement>(ITEM_SELECTOR);
     const selected = panel.current?.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]:not(:disabled)');
-    (firstFocus.current === 'last' ? buttons?.[buttons.length - 1] : selected ?? buttons?.[0])?.focus({ preventScroll: true });
+    (firstFocus.current === 'last' ? buttons?.[buttons.length - 1] : selected ?? buttons?.[0])?.focus();
   }, [open, closing, positioned]);
 
   useEffect(() => {
@@ -79,21 +82,11 @@ export default function Menu({ label, items, trigger, status, placement = 'botto
   }, [open, closing]);
 
   const origin = `${position?.above ? 'bottom' : 'top'} ${placement === 'bottom-start' ? 'left' : 'right'}`;
-
-  return <>
-    {trigger({
-      ref: anchor, type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': open && !closing, 'aria-controls': open ? id : undefined,
-      onClick: () => { firstFocus.current = 'first'; if (open && !closing) close(); else show(); },
-      onKeyDown: event => {
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-          event.preventDefault(); firstFocus.current = event.key === 'ArrowUp' ? 'last' : 'first'; show();
-        }
-      },
-    })}
-    {open && portalHost && createPortal(<div ref={panel} id={id} role="menu" aria-label={label} className={sesl ? 'ui-menu ui-surface-floating' : legacyClassName} data-smooth-corners
-      data-closing={sesl && closing || undefined} data-state={sesl ? undefined : closing ? 'closed' : 'open'}
-      style={{ left: position?.left ?? 0, top: position?.top ?? 0, visibility: position ? 'visible' : 'hidden', ['--ui-menu-origin' as string]: origin,
-        ...(sesl ? {} : { position: 'fixed', right: 'auto', bottom: 'auto' }) }}
+  const coordinates = { left: position?.left ?? 0, top: position?.top ?? 0 };
+  const menu = open && (
+    <div ref={panel} id={id} role="menu" aria-label={label} className={sesl ? 'ui-menu ui-surface-floating' : legacyClassName} data-smooth-corners={sesl || undefined}
+      data-placement={placement} data-state={sesl ? undefined : closing ? 'closed' : 'open'}
+      style={sesl ? undefined : { ...coordinates, position: 'fixed', right: 'auto', bottom: 'auto' }}
       onBlur={event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close(); }}
       onKeyDown={event => {
         const buttons = Array.from(panel.current?.querySelectorAll<HTMLElement>(ITEM_SELECTOR) ?? []);
@@ -155,6 +148,23 @@ export default function Menu({ label, items, trigger, status, placement = 'botto
         </Fragment>;
       })}
       <div className={sesl ? 'ui-menu-status' : 'post-options-status'} role="status">{status}</div>
-    </div>, portalHost)}
+    </div>
+  );
+
+  return <>
+    {trigger({
+      ref: anchor, type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': open && !closing, 'aria-controls': open ? id : undefined,
+      onClick: () => { firstFocus.current = 'first'; if (open && !closing) close(); else show(); },
+      onKeyDown: event => {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+          event.preventDefault(); firstFocus.current = event.key === 'ArrowUp' ? 'last' : 'first'; show();
+        }
+      },
+    })}
+    {/* The smoothed panel clips its own shadow, so the frame carries it. */}
+    {open && portalHost && createPortal(sesl
+      ? <div ref={frame} className="ui-menu-frame" data-closing={closing || undefined}
+          style={{ ...coordinates, transformOrigin: origin }}>{menu}</div>
+      : menu, portalHost)}
   </>;
 }

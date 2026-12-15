@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useKeyboardInset } from './useKeyboardInset';
 import { Button } from './Button';
 import { CompoundInput } from './CompoundInput';
+import { ActionLabel } from '../FlexTypography';
 
 export function useSelection(eligible: string[]) {
   const [keys, setKeys] = useState<string[]>([]);
@@ -24,7 +25,7 @@ export function SelectionToolbar({ selection, visible, appBar = false }: {
     <label className={appBar ? 'top-app-bar-icon top-app-bar-text-action' : 'ui-row-interactive'}>
       <CompoundInput type="checkbox" checked={all} mixed={mixed} disabled={!visible.length}
         aria-label={all ? 'Deselect all' : 'Select all'} onChange={() => toggle(visible, !all)} />
-      All
+      {appBar ? <ActionLabel>All</ActionLabel> : 'All'}
     </label>
     <span role="status" className={appBar ? 'top-app-bar-title-text sesl-type-toolbar-title' : undefined}>{selected.length} selected</span>
   </>;

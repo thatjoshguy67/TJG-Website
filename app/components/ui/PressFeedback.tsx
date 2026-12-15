@@ -8,6 +8,7 @@ const PRESSABLE = [
   '.mobile-search-fab', 'a.list', 'button.list', 'label.list', '.blog-button', '.top-app-bar-icon', '.story-card', '.design-project-card',
   '.shop-product-card', '.blog-card-container', '.role-card', '.publication-item', '.media-card', '.mobile-nav-tab',
 ].join(', ');
+const LIST_ROWS = '.ui-row:not(.ui-split), .list:not(.blog-index-card, .word-counter)';
 /** A quick tap still shows its pressed state for this long, as in One UI. */
 const MIN_PRESS_MS = 150;
 
@@ -16,8 +17,9 @@ const MIN_PRESS_MS = 150;
  * on fast taps, where :active alone ends before the next frame. A press on a nested
  * switch belongs to the switch, not its row.
  */
-export default function PressFeedback() {
+export default function PressFeedback({ sesl, flexEffects }: { sesl: boolean; flexEffects: boolean }) {
   useEffect(() => {
+    const targets = [sesl && PRESSABLE, flexEffects && LIST_ROWS].filter(Boolean).join(', ');
     let pressed: HTMLElement | null = null;
     let startedAt = 0;
     let pointer: { id: number; x: number; y: number } | null = null;
@@ -41,8 +43,9 @@ export default function PressFeedback() {
     };
     const start = (target: EventTarget | null) => {
       if (!(target instanceof Element)) return;
-      const element = target.closest<HTMLElement>(PRESSABLE);
-      if (!element || element.matches(':disabled, [aria-disabled="true"]')) return;
+      const element = target.closest<HTMLElement>(targets);
+      if (!element || target.closest(':disabled, [disabled], [aria-disabled="true"], [inert]')) return;
+      if (element.matches('label:has(:disabled)') || (!sesl && target.closest('.switch'))) return;
       const nested = target.closest('a[href],button,[role=button]');
       if (nested && nested !== element && element.contains(nested)) return;
       stopRelease(element);
@@ -108,6 +111,6 @@ export default function PressFeedback() {
       document.removeEventListener('keyup', keyUp, true);
       window.removeEventListener('blur', cancel);
     };
-  }, []);
+  }, [sesl, flexEffects]);
   return null;
 }

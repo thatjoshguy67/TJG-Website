@@ -9,7 +9,7 @@ import { getCornerSmoothingEnabled } from '../lib/getCornerSmoothingFlag';
 import { getFmpSeparatedViewEnabled } from '../lib/getFmpSeparatedViewFlag';
 import { getSeslRedesignEnabled } from '../lib/getSeslRedesignFlag';
 import { getCompactMobileNavEnabled } from '../lib/getCompactMobileNavFlag';
-import { getOneUiSansFlexEnabled } from '../lib/getOneUiSansFlexFlag';
+import { getOneUiSansFlexEnabled, getOneUiSansFlexEffectsEnabled } from '../lib/getOneUiSansFlexFlag';
 import './globals.css';
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
@@ -92,15 +92,18 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [blogEnabledValue, cornerSmoothingEnabledValue, fmpSeparatedViewEnabledValue, site, seslRedesignValue, compactMobileNav, oneUiSansFlex] = await Promise.all([
+  const [blogEnabledValue, cornerSmoothingEnabledValue, fmpSeparatedViewEnabledValue, site,
+    seslRedesignValue, compactMobileNav, oneUiSansFlex, effectsEnabled] = await Promise.all([
     getBlogEnabled(), getCornerSmoothingEnabled(), getFmpSeparatedViewEnabled(), getSiteContext(),
-    getSeslRedesignEnabled(), getCompactMobileNavEnabled(), getOneUiSansFlexEnabled(),
+    getSeslRedesignEnabled(), getCompactMobileNavEnabled(), getOneUiSansFlexEnabled(), getOneUiSansFlexEffectsEnabled(),
   ]);
+  const flexEffects = oneUiSansFlex && effectsEnabled;
   
   return (
     <html lang="en" className={googleSansCode.variable} data-site-edition={site.edition} data-site-environment={site.environment} data-scroll-behavior="smooth"
       data-sesl-redesign={seslRedesignValue ? "true" : undefined}
       data-one-ui-sans-flex={oneUiSansFlex ? "true" : undefined}
+      data-flex-effects={flexEffects || undefined}
       suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -143,13 +146,19 @@ export default async function RootLayout({
             `,
           }}
         />
+        {/* Warm the small local face first. Browsers can otherwise show a
+            system font until the larger variable face finishes loading. */}
         <link
           rel="preload"
-          href={oneUiSansFlex ? '/fonts/one-ui-sans-flex.woff2' : '/fonts/oneuisans-subset.woff2'}
+          href="/fonts/oneuisans-subset.woff2"
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"
+          fetchPriority="high"
         />
+        {oneUiSansFlex && (
+          <link rel="preload" href="/fonts/one-ui-sans-flex.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        )}
         <script
           dangerouslySetInnerHTML={{
             __html: `
@@ -214,7 +223,7 @@ export default async function RootLayout({
             `,
           }}
         />
-        <ThemeProvider cornerSmoothingAvailable={cornerSmoothingEnabledValue} fmpSeparatedViewAvailable={fmpSeparatedViewEnabledValue} seslRedesign={seslRedesignValue}>
+        <ThemeProvider cornerSmoothingAvailable={cornerSmoothingEnabledValue} fmpSeparatedViewAvailable={fmpSeparatedViewEnabledValue} seslRedesign={seslRedesignValue} flexFont={oneUiSansFlex} flexEffects={flexEffects}>
           <BlogFlagProvider blogEnabled={blogEnabledValue}>
             <a className="skip-link" href="#main-content" data-no-smooth-corners="">Skip to main content</a>
             <ProgressiveBlur />

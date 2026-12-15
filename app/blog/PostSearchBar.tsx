@@ -5,7 +5,8 @@ import { rankPostSections, searchWords } from '../../lib/postSearch';
 import { isArticleHeading, postHeadingOffset, scrollToPostHeading } from '../../lib/postNavigation';
 import { isKeyboardInput } from '../../lib/keyboard';
 import { useReadingPreferences } from './useReadingPreferences';
-import { useSesl } from '../components/ThemeProvider';
+import { useTheme } from '../components/ThemeProvider';
+import { searchMatches } from '../components/SearchMatches';
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
@@ -30,7 +31,7 @@ function searchable(element: HTMLElement | null) {
 }
 
 export default function PostSearchBar({ enabledByDefault = true }: { enabledByDefault?: boolean }) {
-  const sesl = useSesl();
+  const { seslRedesign: sesl, flexEffects } = useTheme();
   const { hasSavedPreferences } = useReadingPreferences();
   const [searchQuery, setSearchQuery] = useState('');
   const [matches, setMatches] = useState<Range[]>([]);
@@ -225,7 +226,8 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
             id={`post-search-result-${index}`} aria-selected={index === activeResult}
             onPointerDown={event => event.preventDefault()}
             onClick={() => goToResult(index)} tabIndex={-1}>
-            <strong>{result.title}</strong><span>{result.excerpt}</span>
+            <strong>{searchMatches(result.title, flexEffects ? searchQuery : undefined)}</strong>
+            <span>{searchMatches(result.excerpt, flexEffects ? searchQuery : undefined)}</span>
           </button>)}
         </div>
       </div>}
@@ -233,7 +235,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
       {/* Match count */}
       {sesl && searchQuery && matchCount > 0 ? (
         <span className="post-search-find" role="group" aria-label="Matches">
-          <span className="post-search-find-count" role="status">{matchIndex + 1} of {matchCount}</span>
+          <span className="post-search-find-count" role="status"><span key={`${matchIndex}-${matchCount}`}>{matchIndex + 1} of {matchCount}</span></span>
           <span className="post-search-find-divider" aria-hidden="true" />
           {([-1, 1] as const).map(direction => (
             <button key={direction} type="button" className="post-search-find-step"

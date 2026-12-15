@@ -1200,11 +1200,17 @@ html[data-theme="dark"] .hero-theme-asset-dark {
   transform: none;
 }
 
-@media (hover: hover) {
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .home-hover-card:hover {
     transform: translateY(-4px);
   }
 
+  .story-card:hover .story-card-image {
+    transform: scale(1.025);
+  }
+}
+
+@media (hover: hover) {
   /* Paint outside the clipped card, only while its shadow is visible. */
   .home-hover-card:hover:has(> [data-slot="smooth-corners"]) {
     filter: drop-shadow(0 8px 6px rgb(0 0 0 / 12%));
@@ -1240,10 +1246,6 @@ html[data-theme="dark"] .hero-theme-asset-dark {
   object-fit: cover;
   display: block;
   transition: transform 0.35s ease;
-}
-
-.story-card:hover .story-card-image {
-  transform: scale(1.025);
 }
 
 .story-card-info {
@@ -1722,8 +1724,10 @@ html[data-theme="dark"] .hero-theme-asset-dark {
   transition: box-shadow 0.22s ease;
 }
 
-.project-app-card:hover {
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.12);
+@media (hover: hover) {
+  .project-app-card:hover {
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.12);
+  }
 }
 
 .project-app-card--light {

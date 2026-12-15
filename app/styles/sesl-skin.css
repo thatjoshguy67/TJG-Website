@@ -4,7 +4,7 @@
  * !important; the extra attribute selector lets these win without rewriting them. */
 
 /* ------------------------------------------------------------------ */
-/*  SESL never scales or lifts content on hover                       */
+/*  Suppress generic hover scaling. Home carousels own their lift and image zoom. */
 /* ------------------------------------------------------------------ */
 :root[data-sesl-redesign] :is(
   .blog-button, .button, .list, .media-card, .top-app-bar-icon, .top-app-bar-action-group, .stack-icon,
@@ -15,11 +15,10 @@
 /* Cancels the global a:hover scale without beating class rules that position links. */
 :where(:root[data-sesl-redesign]) a:hover { transform: none; }
 :root[data-sesl-redesign] :is(
-  .theme-card:hover .theme-card-preview, .story-card:hover .story-card-image, .design-project-card:hover .design-project-image,
-  .shop-product-card:hover .shop-product-card-background img, .accent-color-selection label .accent-color-swatch,
-  .home-hover-card:hover
+  .theme-card:hover .theme-card-preview,
+  .shop-product-card:hover .shop-product-card-background img, .accent-color-selection label .accent-color-swatch
 ) { transform: none !important; }
-:root[data-sesl-redesign] :is(.blog-button, .list, .media-card, .story-card, .design-project-card, .shop-product-card, .blog-card-container, .role-card, .publication-item, .top-app-bar-icon, .top-app-bar-action-group):hover {
+:root[data-sesl-redesign] :is(.blog-button, .list, .media-card, .shop-product-card, .blog-card-container, .role-card, .publication-item, .top-app-bar-icon, .top-app-bar-action-group):hover {
   box-shadow: none;
 }
 
@@ -37,10 +36,8 @@
 :root[data-sesl-redesign] .list-group > .list { border-radius: 0; margin: 0; }
 :root[data-sesl-redesign] .list-group > .list + .list::before {
   content: ''; position: absolute; top: 0; inset-inline: var(--sesl-list-divider-inset); height: 1px;
-  background: var(--sesl-sys-outline-low); pointer-events: none; transition: opacity 100ms linear;
+  background: var(--sesl-sys-outline-low); pointer-events: none;
 }
-:root[data-sesl-redesign] .list-group > .list:is(:active, .is-pressed) + .list::before,
-:root[data-sesl-redesign] .list-group > .list:is(:active, .is-pressed)::before { opacity: 0; }
 :root[data-sesl-redesign] .list-item-separator { display: none; }
 :root[data-sesl-redesign] .list .body-text { font: var(--sesl-type-list-label); color: var(--sesl-text1); }
 :root[data-sesl-redesign] .list .information { font: var(--sesl-type-list-secondary); color: var(--sesl-text4); }
@@ -467,10 +464,20 @@
   --plate-blur: var(--sesl-blur-search);
   --plate-solid: var(--sesl-search-surface);
 }
+:root[data-sesl-redesign] .ui-surface-floating {
+  --plate-blur: var(--ui-blur);
+  --plate-tint: var(--ui-blur-tint);
+  --plate-solid: var(--ui-floating-fill);
+}
+:root[data-sesl-redesign] :is(.top-app-bar, .ui-menu) {
+  --plate-blur: var(--sesl-blur-toolbar);
+  --plate-tint: var(--sesl-blur-component-tint);
+  --plate-solid: var(--sesl-toolbar-floating-fill);
+}
 @supports (-webkit-backdrop-filter: blur(1px)) {
   @media (max-width: 699px) {
-    /* The button and the field it expands into share the navigation finish. */
-    :root[data-sesl-redesign] :is(.mobile-nav-tabs, .mobile-search-fab, .floating-search-bar, .post-search-bar) {
+    /* Keep the same base tint on all mobile controls using the MD blur preset. */
+    :root[data-sesl-redesign] :is(.mobile-nav-tabs, .mobile-search-fab, .floating-search-bar, .post-search-bar, .top-app-bar, .ui-menu) {
       --plate-tint: var(--sesl-webkit-nav-tint);
       --plate-blur: var(--sesl-webkit-nav-tone) saturate(1.64) blur(var(--sesl-blur-radius-md));
     }
@@ -484,18 +491,9 @@
   --plate-blur: var(--sesl-blur-dialog);
   --plate-tint: var(--sesl-blur-dialog-tint);
 }
-:root[data-sesl-redesign] .ui-surface-floating {
-  --plate-blur: var(--ui-blur);
-  --plate-tint: var(--ui-blur-tint);
-  --plate-solid: var(--ui-floating-fill);
-}
 /* Leave filtered surfaces transparent. Solid fallback below also covers
  * browsers without a filter and the reduced-transparency preference. */
 :root[data-sesl-redesign][data-blur-quality="light"] { --blur-cap: .5; }
-:root[data-sesl-redesign] .top-app-bar {
-  --plate-blur: var(--sesl-blur-toolbar);
-  --plate-solid: var(--sesl-toolbar-floating-fill);
-}
 /* A toolbar snapshot cannot blur the page beneath it. Match the projected
  * button surface while the page slides, keeping expanded controls clear. */
 :root[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) .top-app-bar {

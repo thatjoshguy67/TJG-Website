@@ -1,3 +1,5 @@
+import { InlineWordCount } from '../../WordCounter';
+import { FitTitle } from '../../../components/FlexTypography';
 import PostOutline from '../../PostOutline';
 import { routeMetadata } from '../../../../lib/routeMetadata';
 import PortableTextContent from '../../PortableTextContent';
@@ -102,28 +104,28 @@ async function SectionBody({ slug, section }: { slug: string; section: string })
             />
             <div className="post-hero-gradient" />
             <div className="post-hero-text">
-              <h1 className="post-hero-title">{matched.title}</h1>
+              <FitTitle as="h1" className="post-hero-title">{matched.title}</FitTitle>
               <div className="post-hero-meta">
                 <span className="post-hero-chip post-hero-chip--context" title={postTitle}>
                   {postTitle}
                 </span>
                 <span className="post-hero-chip">
-                  {sectionWordCount.toLocaleString()} words
+                  <InlineWordCount value={sectionWordCount.toLocaleString()} /> words
                 </span>
               </div>
             </div>
           </>
         ) : (
           <div className="post-hero-fallback">
-            <h1 className="post-hero-title" style={{ color: 'var(--primary)' }}>
+            <FitTitle as="h1" className="post-hero-title" style={{ color: 'var(--primary)' }}>
               {matched.title}
-            </h1>
+            </FitTitle>
             <div className="post-hero-meta">
               <span className="post-hero-chip post-hero-chip--context" title={postTitle}>
                 {postTitle}
               </span>
               <span className="post-hero-chip">
-                {sectionWordCount.toLocaleString()} words
+                <InlineWordCount value={sectionWordCount.toLocaleString()} /> words
               </span>
             </div>
           </div>

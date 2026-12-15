@@ -9,6 +9,7 @@ import { BlogContentCard } from '../components/ContentCards';
 import { useBlogSearch } from './BlogSearchWrapper';
 import EmptyState from '../components/ui/EmptyState';
 import GoToTop from '../components/ui/GoToTop';
+import { useTheme } from '../components/ThemeProvider';
 
 interface BlogPostsWithSearchProps {
   categoryMap: Record<string, string>;
@@ -19,6 +20,8 @@ export default function BlogPostsWithSearch({ categoryMap }: BlogPostsWithSearch
   const Group = layout === 'list' ? ItemGroup : 'div';
   const categoryLabel = activeCategory && (categoryMap[activeCategory] ?? activeCategory);
   const count = filteredPosts.length;
+  const { flexEffects } = useTheme();
+  const highlight = flexEffects && !loading ? searchQuery : undefined;
   const initialImageIds = new Set(
     filteredPosts
       .filter((post) => Boolean(post.featuredImageUrl))
@@ -33,7 +36,7 @@ export default function BlogPostsWithSearch({ categoryMap }: BlogPostsWithSearch
           <span role="status">
             {!loading && !error && <>
               {categoryLabel && `${categoryLabel} · `}
-              {count}{hasMore && '+'} {count === 1 && !hasMore ? 'article' : 'articles'}
+              <span key={count} className="blog-result-count">{count}{hasMore && '+'} {count === 1 && !hasMore ? 'article' : 'articles'}</span>
             </>}
           </span>
           <Button emphasis="low" size="compact" onClick={() => {setSearchQuery(''); setActiveCategory(null);}}>Clear filters</Button>
@@ -51,8 +54,8 @@ export default function BlogPostsWithSearch({ categoryMap }: BlogPostsWithSearch
 
                 return <ListMotion key={post.id} id={post.id}>
                   {layout === 'list'
-                    ? <BlogListRow post={post} categories={categories} />
-                    : <BlogContentCard post={post} categories={categories} preload={initialImageIds.has(post.id)} />}
+                    ? <BlogListRow post={post} categories={categories} highlight={highlight} />
+                    : <BlogContentCard post={post} categories={categories} highlight={highlight} preload={initialImageIds.has(post.id)} />}
                 </ListMotion>;
               })}
             </Group>

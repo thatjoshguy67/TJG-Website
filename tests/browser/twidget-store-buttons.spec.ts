@@ -22,6 +22,10 @@ test('Twidget store actions follow the flag and fit desktop and mobile cards', a
   await expect(github).toHaveAttribute('href', 'https://github.com/thatjoshguy67/twidget');
   await expect(card.getByRole('link', { name: 'View Twidget releases' })).toHaveCount(0);
   await expect(page.locator('.project-app-card-actions')).toHaveCount(1);
+  const icons = card.locator('.project-app-card-panel img');
+  await expect(icons).toHaveCount(3);
+  // Check the app icon and both store glyphs before scrolling to the card.
+  await icons.evaluateAll(images => Promise.all(images.map(img => (img as HTMLImageElement).decode())));
 
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 900 });

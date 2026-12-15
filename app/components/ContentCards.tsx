@@ -1,5 +1,7 @@
+import { FitTitle } from './FlexTypography';
 import Image from 'next/image';
 import BlogThumbnail from './BlogThumbnail';
+import { searchMatches } from './SearchMatches';
 import { bypassShopImageOptimization } from '../../lib/shopImages';
 import Link from 'next/link';
 import { OPEN_TRANSITION } from './ui/transitionTypes';
@@ -52,7 +54,7 @@ export function ShopContentCard({ product }: { product: GumroadProduct }) {
       </div>
       <div className="shop-product-card-gradient" aria-hidden="true" />
       <div className="shop-product-card-content">
-        <h2>{product.name}</h2>
+        <FitTitle as="h2">{product.name}</FitTitle>
         <div className="shop-product-card-meta">
           {product.formattedPrice && (
             <span className="shop-product-pill shop-product-price">
@@ -81,7 +83,7 @@ export function ShopContentCard({ product }: { product: GumroadProduct }) {
   );
 }
 
-export function BlogContentCard({ post, categories = [], preload = false }: { post: BlogSummary; categories?: string[]; preload?: boolean }) {
+export function BlogContentCard({ post, categories = [], preload = false, highlight }: { post: BlogSummary; categories?: string[]; preload?: boolean; highlight?: string }) {
   const featuredImageUrl = post.featuredImageUrl;
   return (
     <Link href={`/blog/${post.slug}`} prefetch transitionTypes={OPEN_TRANSITION} className="list blog-index-card">
@@ -95,9 +97,9 @@ export function BlogContentCard({ post, categories = [], preload = false }: { po
         </div>
         <div className="blog-card-gradient" aria-hidden="true" />
         <div className="blog-card-text-content">
-          <div className="body-text-blog-title" >{stripHtmlAndDecode(post.title.rendered)}</div>
+          <FitTitle as="div" className="body-text-blog-title">{searchMatches(stripHtmlAndDecode(post.title.rendered), highlight)}</FitTitle>
           <div className="information-wrapper">
-            <div className="information" >{stripHtmlAndDecode(post.excerpt.rendered)}</div>
+            <div className="information">{searchMatches(stripHtmlAndDecode(post.excerpt.rendered), highlight)}</div>
             <div className="blog-card-meta">
               <div className="blog-card-pill">
                 {new Date(post.date).toLocaleDateString('en-US', {
@@ -135,7 +137,7 @@ export function CarouselContentCard({ post, ...linkProps }: { post: RecentBlogPo
         )}
       </div>
       <div className="design-project-info">
-        <span className="design-project-title" >{stripHtmlAndDecode(post.title)}</span>
+        <FitTitle as="span" className="design-project-title" >{stripHtmlAndDecode(post.title)}</FitTitle>
         <span className="design-project-tag">Blog</span>
       </div>
     </Link>

@@ -1,0 +1,299 @@
+/* The base face still owns weight and optical sizing unless a role varies them. */
+:root[data-flex-effects] {
+  --flex-release: var(--sesl-duration-recoil-release) cubic-bezier(.2, .8, .25, 1.22);
+}
+.flex-action-label { display: inline-grid; place-items: center; }
+.flex-action-label::before { content: attr(data-rest); visibility: hidden; }
+.flex-action-label::before, .flex-action-label > span { grid-area: 1 / 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Both title copies follow the same scroll position, including during snap. */
+  :root[data-flex-effects] .top-app-bar-hero-title {
+    --title-width: min(var(--fit-width, 105), calc(105 - 7 * var(--title-collapse)));
+  }
+  :root[data-flex-effects] :is(.top-app-bar-hero-title, .top-app-bar-title-text) {
+    font-weight: calc(600 + 100 * var(--title-collapse));
+    font-variation-settings:
+      "wdth" var(--title-width, 100),
+      "opsz" calc(34 - 14 * var(--title-collapse)),
+      "GRAD" calc(10 * var(--title-collapse) + var(--glass-grade, var(--flex-grade)));
+  }
+
+  /* PressFeedback owns the minimum hold, keyboard and cancellation rules. */
+  :root[data-flex-effects] :is(.ui-row, .ui-menu-item, .list, .top-app-bar-text-action).is-pressed {
+    --press-grade: -20;
+    --press-timing: var(--sesl-duration-recoil-press) linear;
+  }
+  :root[data-flex-effects] :is(.ui-menu-item, .top-app-bar-text-action).is-pressed {
+    --action-width: 97;
+  }
+  :root[data-flex-effects] :is(.flex-action-label > span, .ui-menu-item .ui-menu-item-label) {
+    font-variation-settings: "wdth" var(--action-width, 100), "GRAD" var(--action-grade, var(--flex-grade));
+    transition: font-variation-settings var(--press-timing, var(--sesl-duration-recoil-release) var(--sesl-ease-standard));
+  }
+  :root[data-flex-effects] .flex-action-label {
+    --action-grade: calc(var(--flex-grade) + var(--press-grade, 0));
+  }
+  /* Grade keeps headings and descriptions aligned without changing line breaks. */
+  :root[data-flex-effects] :is(.ui-row .ui-row-title, .ui-row .ui-row-summary, .ui-row .ui-row-value,
+    .list-item-content .body-text, .list-item-content .information, .home-fact-copy .home-fact-label,
+    .home-fact-copy .home-fact-value, a.list:not(.blog-index-card) > span:only-of-type) {
+    font-variation-settings: "GRAD" calc(var(--flex-grade) + var(--press-grade, 0));
+    transition: font-variation-settings var(--press-timing, var(--sesl-duration-recoil-release) var(--sesl-ease-standard));
+  }
+  :root[data-flex-effects] :is(.ui-button, .ui-chip, .ui-dialog-button, .ui-subtabs button) {
+    font-variation-settings: "GRAD" var(--flex-grade), "ROND" 0;
+    --flex-feedback: font-variation-settings var(--flex-release);
+  }
+  :root[data-flex-effects] .ui-subtabs button {
+    transition: transform 250ms var(--sesl-ease-standard), font-weight 180ms var(--sesl-ease-standard), var(--flex-feedback);
+  }
+  :where(:root[data-flex-effects]) :is(.ui-button, .ui-chip, .ui-dialog-button) {
+    transition: box-shadow 350ms var(--sesl-ease-recoil-fade), transform var(--sesl-duration-recoil-release) var(--sesl-ease-standard),
+      background-color 100ms linear, color 100ms linear, var(--flex-feedback);
+  }
+  :root[data-flex-effects] :is(.ui-button.is-pressed, .ui-chip.is-pressed, .ui-dialog-button.is-pressed, .ui-subtabs button.is-pressed) {
+    --flex-feedback: font-variation-settings var(--sesl-duration-recoil-press) linear;
+    font-variation-settings: "GRAD" calc(var(--flex-grade) + 42), "ROND" 55;
+  }
+}
+
+/* Keep label opacity, recoil, colour and hit areas under the existing rail. */
+/* Keep the original 10px rail lettering even over busy artwork. */
+:root[data-flex-effects] body .mobile-nav-label {
+  font-variation-settings: "GRAD" min(4, var(--glass-grade) + var(--tab-grade, 0)),
+    "ROND" var(--tab-round, 0), "wdth" var(--tab-width, 100);
+}
+:root[data-flex-effects] .mobile-nav-tab--active .mobile-nav-label {
+  font-weight: 600;
+}
+/* Match the drawer's font shorthand, which resets font-variation-settings. */
+:root[data-flex-effects] body .desktop-nav :is(.nav-label, .nav-label-selected) {
+  font-variation-settings: "GRAD" min(75, var(--tab-grade, 0) + var(--flex-grade)),
+    "ROND" var(--tab-round, 15), "wdth" var(--tab-width, 100);
+}
+:root[data-flex-effects] .nav-label-selected {
+  font-weight: 700;
+  --tab-width: 104;
+  --tab-grade: 35;
+  --tab-round: 45;
+}
+@media (hover: hover) {
+  :root[data-flex-effects] .mobile-nav-tab:hover .mobile-nav-label {
+    font-weight: 600;
+  }
+  :root[data-flex-effects] .nav-icon-container:hover .nav-label {
+    font-weight: 700;
+    --tab-width: 104;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-flex-effects] .mobile-nav-tab.is-pressed .mobile-nav-label {
+    --tab-grade: 8;
+    --tab-round: 15;
+    --tab-axis-time: var(--sesl-duration-recoil-press) linear;
+  }
+  :root[data-flex-effects] :is(.nav-icon-container, .nav-icon-container-selected).is-pressed :is(.nav-label, .nav-label-selected) {
+    --tab-grade: 55;
+    --tab-round: 75;
+    --tab-axis-time: var(--sesl-duration-recoil-press) linear;
+  }
+  :root[data-flex-effects] [data-scroll-labels="hidden"]:not(:has(:focus-visible)) .mobile-nav-label {
+    --tab-width: 85;
+  }
+  :root[data-flex-effects] .mobile-nav-tabs .mobile-nav-label {
+    transition: opacity var(--sesl-duration-short) linear,
+      font-weight var(--sesl-duration-short) var(--sesl-ease-standard),
+      font-variation-settings var(--tab-axis-time, var(--sesl-duration-short) var(--sesl-ease-standard));
+  }
+  :root[data-flex-effects][data-sesl-redesign] body .desktop-nav:not(.collapsed) :is(.nav-label, .nav-label-selected) {
+    transition: opacity 180ms var(--sesl-ease-standard) 40ms,
+      font-weight var(--sesl-duration-short) var(--sesl-ease-standard),
+      font-variation-settings var(--tab-axis-time, var(--sesl-duration-short) var(--sesl-ease-standard));
+  }
+}
+
+[data-flex-text] {
+  font-family: var(--one-ui-sans);
+  display: inline-block;
+  cursor: default;
+}
+.flex-word { display: inline-block; max-width: 100%; }
+.flex-cell { display: inline-block; position: relative; }
+.flex-cell::before { content: attr(data-rest); visibility: hidden; }
+.flex-glyph {
+  position: absolute;
+  inset-block-start: 0;
+  left: 50%;
+  translate: -50% 0;
+  pointer-events: none;
+  font-variation-settings: "wght" 400, "wdth" 100;
+}
+[data-flex-text="inverse"] .flex-glyph { font-variation-settings: "wght" 700, "wdth" 100; }
+@media (prefers-reduced-motion: no-preference) {
+  [data-flex-text] { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+  .flex-glyph { transition: font-variation-settings var(--flex-release); }
+  .flex-glyph[style] { transition-duration: 110ms; transition-timing-function: var(--sesl-ease-standard); }
+}
+
+/* Use the width axis only for titles for which the narrower setting helps. */
+html:root[data-flex-effects] :is(.blog-index-card .body-text-blog-title, .post-hero-title, .blog-list-row .ui-row-title,
+  .shop-product-card-content h2, .story-card-title, .design-project-title, .project-app-card-title) {
+  font-stretch: calc(var(--fit-width, 100) * 1%);
+}
+:root[data-flex-effects] { --flex-grade: 0; }
+:root[data-flex-effects][data-theme="dark"] { --flex-grade: -5; }
+/* Only prose links. Cards, buttons and navigation have their own feedback. */
+:root[data-flex-effects] :is(.about-text, .body-text, .information, .prose) a:any-link:not(
+  .list, .media-card, .blog-button, .ui-button, .blog-embed-link, :has(img, svg)
+) {
+  font-variation-settings: "GRAD" var(--flex-grade), "wdth" 100;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: font-variation-settings var(--sesl-duration-short) var(--sesl-ease-standard),
+      letter-spacing var(--sesl-duration-short) var(--sesl-ease-standard) !important;
+  }
+  &:focus-visible { font-variation-settings: "GRAD" 60, "wdth" 100; }
+  @media (hover: hover) {
+    &:hover {
+      font-variation-settings: "GRAD" 60, "wdth" 100;
+      @media (prefers-reduced-motion: no-preference) {
+        font-variation-settings: "GRAD" 60, "wdth" 101.5;
+        letter-spacing: -.0065em;
+      }
+    }
+  }
+}
+:root[data-flex-effects] :where(.ui-row, .ui-row-title, .ui-row-summary, .ui-row-value, .ui-subheader, .ui-caption, .ui-dialog-body) {
+  font-variation-settings: "GRAD" var(--flex-grade);
+}
+@media (prefers-contrast: more) {
+  :root[data-flex-effects][data-theme] { --flex-grade: 18; }
+}
+:root[data-flex-effects] :is(.mobile-nav-tabs, .top-app-bar-title, .post-search-bar, .floating-search-bar) {
+  --glass-grade: var(--flex-grade);
+}
+:root[data-flex-effects]:not([data-progressive-blur="false"]) [data-over-artwork] {
+  --glass-grade: calc(var(--flex-grade) + 18);
+}
+:root[data-flex-effects] :is(.story-card-title, .design-project-title, .project-app-card-title,
+  .shop-product-card-content h2, .post-hero-text) {
+  --artwork-grade: 18;
+}
+html:root[data-flex-effects] :is(.story-card-title, .design-project-title, .project-app-card-title,
+  .shop-product-card-content h2, .blog-index-card .body-text-blog-title, .post-hero-title, .post-hero-chip, .blog-index-card .blog-card-pill, .shop-product-pill) {
+  font-variation-settings: "GRAD" calc(var(--flex-grade) + var(--artwork-grade, 0)), "ROND" 20;
+}
+:root[data-flex-effects] :is(.post-search-input, .floating-search-input) {
+  font-variation-settings: "GRAD" var(--glass-grade);
+}
+:root[data-flex-effects] mark.flex-search-match {
+  background: transparent;
+  color: inherit;
+  font-variation-settings: "GRAD" 70;
+}
+:root[data-flex-effects] .post-reader .body-text {
+  font-optical-sizing: auto;
+  font-variation-settings: "GRAD" var(--flex-grade);
+}
+:root[data-flex-effects] .post-reader .body-text :is(h1,h2,h3,h4,h5,h6):not(.ui-subheader) {
+  font-variation-settings: "GRAD" var(--flex-grade), "ROND" 32;
+}
+/* Let the font draw the slant without a synthetic italic on top. */
+:root[data-flex-effects] .post-reader .body-text blockquote {
+  font-style: normal !important;
+  font-variation-settings: "ital" .6, "wdth" 110, "opsz" 21, "GRAD" var(--flex-grade);
+}
+:root[data-flex-effects] .post-reader .body-text figcaption {
+  font-weight: 430;
+  font-variation-settings: "opsz" 14, "wdth" 98, "GRAD" var(--flex-grade);
+  text-wrap: balance;
+}
+:root[data-flex-effects] .post-reader .body-text figcaption:not(.rich-blog-caption, .native-slideshow__caption) {
+  font-size: .875rem;
+  line-height: 1.45;
+  color: var(--sesl-text4, var(--secondary)) !important;
+}
+
+/* Chart typography stays local to the reader, outside the shared editor styles. */
+:root[data-flex-effects] .post-reader .rich-blog--chart {
+  .rich-blog-title {
+    font-weight: 600;
+    font-variation-settings: "opsz" 24, "GRAD" var(--flex-grade);
+    text-wrap: balance;
+  }
+  .rich-blog-chart-metric strong {
+    font-weight: 620;
+    font-variation-settings: "opsz" 26, "GRAD" calc(var(--flex-grade) + var(--series-grade, 0));
+    letter-spacing: -.01em;
+  }
+  .rich-blog-chart-metric[data-active="true"] { --series-grade: 14; }
+  :is(.rich-blog-chart-metric-label, .rich-blog-chart-legend, .rich-blog-axis-heading, .rich-blog-x-label,
+    .rich-blog-chart-tooltip, .recharts-cartesian-axis-tick-value) {
+    font-weight: 480;
+    font-variation-settings: "opsz" 12, "wdth" 98, "GRAD" var(--flex-grade);
+  }
+  .recharts-cartesian-axis-tick-value {
+    fill: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+  }
+  .rich-blog-chart-tooltip-value { font-weight: 600; }
+}
+/* Only top-level sections get a slightly heavier resting weight. */
+:root[data-flex-effects] :where(.post-outline-scroll > ol > li) > .post-outline-row {
+  --outline-weight: 425;
+}
+:root[data-flex-effects] .post-outline-row {
+  & .post-outline-title {
+    font-weight: var(--outline-weight, 400);
+    font-variation-settings: "wdth" var(--outline-width, 100), "GRAD" var(--flex-grade);
+  }
+  &:has(:focus-visible) {
+    --outline-weight: 550;
+    --outline-width: 104;
+  }
+  @media (hover: hover) {
+    &:hover {
+      --outline-weight: 550;
+      --outline-width: 104;
+    }
+  }
+  &[data-current] {
+    --outline-weight: 675;
+    --outline-width: 108;
+  }
+}
+@keyframes flex-count {
+  0%, 100% { font-variation-settings: "GRAD" 0; }
+  35% { font-variation-settings: "GRAD" 60; }
+}
+@keyframes flex-word-wave {
+  0%, 100% { font-variation-settings: "GRAD" var(--count-grade), "ROND" 20; }
+  45% { font-variation-settings: "GRAD" calc(var(--count-grade) + 35), "ROND" 95; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-flex-effects] .flex-word-count > span {
+    --count-grade: calc(var(--flex-grade) + var(--artwork-grade, 0));
+    animation: flex-word-wave 480ms ease-in-out;
+  }
+  :root[data-flex-effects] .post-outline-title {
+    transition: font-variation-settings var(--sesl-duration-default) var(--sesl-ease-standard),
+      font-weight var(--sesl-duration-default) var(--sesl-ease-standard);
+  }
+  :root[data-flex-effects] :is(.floating-search-input, .post-search-input)::placeholder {
+    font-variation-settings: "ROND" 0, "GRAD" var(--glass-grade);
+    transition: font-variation-settings var(--sesl-duration-default) var(--sesl-ease-standard);
+  }
+  :root[data-flex-effects] :is(.floating-search-input:focus, .post-search-input:focus,
+    [data-fab-state="open"] .floating-search-input, [data-fab-handoff="open"] .post-search-input)::placeholder {
+    font-variation-settings: "ROND" 55, "GRAD" var(--glass-grade);
+  }
+  :root[data-flex-effects] :is(.post-search-find-count > span, .blog-result-count, .post-search-match-badge) {
+    animation: flex-count var(--sesl-duration-recoil-release) var(--sesl-ease-standard);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[data-flex-effects] :is(.top-app-bar-hero-title, .top-app-bar-title-text) {
+    font-stretch: calc(var(--fit-width, 100) * 1%);
+    font-variation-settings: "GRAD" var(--glass-grade, var(--flex-grade));
+  }
+}

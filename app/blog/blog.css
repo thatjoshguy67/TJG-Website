@@ -1827,6 +1827,14 @@ body.post-reading-compact .post-reader .body-text { --article-gap:12px; }
 }
 .post-reader .body-text:not(.portable-text) > :last-child {margin-bottom:0 !important}
 .post-reader .body-text figcaption {margin-block:8px 0 !important;text-align:center}
+
+/* Keep the chart's active-series indicator, grid and keyboard focus visible. */
+.post-reader .rich-blog--chart { --background: var(--container-background); }
+.post-reader .rich-blog--chart :is(.rich-blog-chart-card, .rich-blog-chart-header,
+  .rich-blog-chart-metrics, .rich-blog-chart-metric) {
+  border: 0;
+}
+
 .blog-filter-summary {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 10px 12px;color:var(--sesl-text4);font-size:14px}
 .blog-filter-summary button {background:none;color:var(--sesl-sys-primary-high, var(--accent));border:0;padding:8px;cursor:pointer;font:inherit}
 

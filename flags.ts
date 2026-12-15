@@ -164,6 +164,17 @@ export const oneUiSansFlexEnabled = flag<boolean>({
   ],
 });
 
+export const oneUiSansFlexEffectsEnabled = flag<boolean>({
+  key: 'one-ui-sans-flex-effects-enabled',
+  adapter: vercelAdapter(),
+  defaultValue: environment === 'development' || environment === 'preview',
+  description: 'Use One UI Sans Flex for interactive typography, responsive titles, navigation and reading. Requires One UI Sans Flex.',
+  options: [
+    { value: true, label: 'Enabled' },
+    { value: false, label: 'Disabled' },
+  ],
+});
+
 export const compactMobileNavEnabled = flag({
   key: 'compact-mobile-nav-enabled',
   adapter: vercelAdapter(),

@@ -22,8 +22,9 @@ test.each([
   ['production', false],
 ] as const)('Flex default in %s without Vercel access', async (environment, expected) => {
   process.env.VERCEL_ENV = environment;
-  const { getOneUiSansFlexEnabled } = await import('../lib/getOneUiSansFlexFlag');
+  const { getOneUiSansFlexEnabled, getOneUiSansFlexEffectsEnabled } = await import('../lib/getOneUiSansFlexFlag');
   expect(await getOneUiSansFlexEnabled()).toBe(expected);
+  expect(await getOneUiSansFlexEffectsEnabled()).toBe(expected);
 });
 
 test('revalidates the previous blob against main and streams the updated WOFF2', async () => {

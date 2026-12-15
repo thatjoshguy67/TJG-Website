@@ -1,4 +1,5 @@
 "use client";
+import { FitTitle } from './FlexTypography';
 import Image from "next/image";
 import Link from "next/link";
 import { OPEN_TRANSITION } from './ui/transitionTypes';
@@ -365,7 +366,7 @@ function StoryCard({ story }: { story: FeaturedStory }) {
           />
         </div>
         <div className="story-card-info">
-          <span className="story-card-title">{story.title}</span>
+          <FitTitle as="span" className="story-card-title">{story.title}</FitTitle>
           <span className="story-card-site">{story.site}</span>
         </div>
       </a>
@@ -390,6 +391,8 @@ function ProjectCard({ project, twidgetStoreButtonsEnabled = false }: {
   const actionIcon = (
     <Image
       src={PROJECT_ACTION_ICONS[project.actionIcon]}
+      loading="eager"
+      fetchPriority="low"
       alt=""
       width={24}
       height={24}
@@ -447,6 +450,8 @@ function ProjectCard({ project, twidgetStoreButtonsEnabled = false }: {
             <Image
               src={project.icon}
               unoptimized={/^https:\/\//i.test(project.icon)}
+              loading={project.icon.startsWith('/') ? 'eager' : 'lazy'}
+              fetchPriority="low"
               alt=""
               width={80}
               height={80}
@@ -454,18 +459,20 @@ function ProjectCard({ project, twidgetStoreButtonsEnabled = false }: {
             />
           )}
           <div className="project-app-card-copy">
-            <h3 className="project-app-card-title">{project.title}</h3>
+            <FitTitle as="h3" className="project-app-card-title">{project.title}</FitTitle>
             <p className="project-app-card-description">{project.description}</p>
           </div>
           {showStoreButtons ? (
             <div className="project-app-card-actions">
               <IconAction className="project-app-card-action" label="Get Twidget on Google Play"
                 href="https://play.google.com/store/apps/details?id=com.tjg.twidget">
-                <Image src="/images/home/projects/action-google-play.svg" alt="" width={24} height={24} className="project-app-card-store-icon" />
+                <Image src="/images/home/projects/action-google-play.svg" loading="eager" fetchPriority="low"
+                  alt="" width={24} height={24} className="project-app-card-store-icon" />
               </IconAction>
               <IconAction className="project-app-card-action" label="View Twidget on GitHub"
                 href={project.bodyUrl ?? project.actionUrl}>
-                <Image src="/images/home/projects/action-github.svg" alt="" width={24} height={24} className="project-app-card-store-icon" />
+                <Image src="/images/home/projects/action-github.svg" loading="eager" fetchPriority="low"
+                  alt="" width={24} height={24} className="project-app-card-store-icon" />
               </IconAction>
             </div>
           ) : action}

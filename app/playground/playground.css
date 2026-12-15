@@ -4,6 +4,50 @@
   color: var(--primary);
 }
 
+.font-playground {
+  container-type: inline-size;
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 14px;
+}
+
+.font-playground textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  resize: none;
+  padding: .3em .15em;
+  height: 3.15em;
+  border: 0;
+  border-bottom: 1px solid var(--sesl-sys-outline-low);
+  background: transparent;
+  color: var(--primary);
+  caret-color: var(--accent);
+  font: 400 clamp(24px, 9cqi, 42px)/1.22 var(--one-ui-sans), sans-serif;
+  text-align: center;
+  align-content: center;
+}
+.font-playground textarea:focus {
+  outline: none;
+  box-shadow: 0 2px var(--sesl-sys-primary);
+}
+.font-presets { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.font-axes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(16px, 6cqi, 36px);
+}
+.font-axes .ui-seek { padding-block: 4px; font-size: var(--sesl-font-size-sm); }
+.font-axes .ui-seek > span:first-child { margin-inline-end: 4px; }
+.font-css { font-size: 13px; overflow-wrap: anywhere; user-select: all; }
+@container (max-width: 305px) {
+  .font-presets { gap: 5px; }
+  .font-presets .ui-chip { padding-inline: 7px; font-size: var(--sesl-font-size-2xs); }
+  .font-axes .ui-seek { font-size: var(--sesl-font-size-2xs); }
+  .font-playground .ui-button { padding-inline: 8px; }
+}
+
 .playground-options-progress {
   display: grid;
   grid-template-columns: 1fr auto;

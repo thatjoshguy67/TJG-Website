@@ -8,6 +8,7 @@ import { supportsLisseSmoothCorners } from '../utils/cornerSmoothingSupport';
 import { defaultQuality, useBlurQuality } from './useBlurQuality';
 import { HoverHints } from './ui/Hints';
 import PressFeedback from './ui/PressFeedback';
+import FlexTypography from './FlexTypography';
 const LazyCornerSmoothingManager = lazy(
   () => import('./CornerSmoothingManager').then((module) => ({
     default: module.CornerSmoothingManager,
@@ -32,6 +33,8 @@ interface ThemeContextType {
   cornerSmoothingAvailable: boolean;
   fmpSeparatedViewAvailable: boolean;
   seslRedesign: boolean;
+  flexFont: boolean;
+  flexEffects: boolean;
   hydrated: boolean;
 }
 
@@ -51,6 +54,8 @@ const ThemeContext = createContext<ThemeContextType>({
   cornerSmoothingAvailable: false,
   fmpSeparatedViewAvailable: false,
   seslRedesign: false,
+  flexFont: false,
+  flexEffects: false,
   hydrated: false,
 });
 
@@ -90,9 +95,11 @@ interface ThemeProviderProps {
   cornerSmoothingAvailable?: boolean;
   fmpSeparatedViewAvailable?: boolean;
   seslRedesign?: boolean;
+  flexFont?: boolean;
+  flexEffects?: boolean;
 }
 
-export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpSeparatedViewAvailable = false, seslRedesign = false }: ThemeProviderProps) {
+export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpSeparatedViewAvailable = false, seslRedesign = false, flexFont = false, flexEffects = false }: ThemeProviderProps) {
   // Keep the server render and the first client render identical. Stored
   // preferences are applied after hydration; the head script handles the
   // pre-hydration visual theme without changing React's element tree.
@@ -193,9 +200,11 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, accentColor, setAccentColor, blurEnabled, setBlurEnabled, blurQuality, buttonShapes, setButtonShapes, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable, fmpSeparatedViewAvailable, seslRedesign, hydrated }}>
+    <ThemeContext.Provider value={{ theme, setTheme, accentColor, setAccentColor, blurEnabled, setBlurEnabled, blurQuality, buttonShapes, setButtonShapes, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable, fmpSeparatedViewAvailable, seslRedesign, flexFont, flexEffects, hydrated }}>
       {children}
-      {seslRedesign && <><PressFeedback /><HoverHints /></>}
+      {flexEffects && <FlexTypography />}
+      {(seslRedesign || flexEffects) && <PressFeedback sesl={seslRedesign} flexEffects={flexEffects} />}
+      {seslRedesign && <HoverHints />}
       {hydrated && cornerSmoothingAvailable && cornerSmoothing
         ? (
           <Suspense fallback={null}>

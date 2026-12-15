@@ -3,7 +3,7 @@
   position: fixed;
   z-index: 1100;
   width: min(300px, calc(100vw - 24px));
-  max-height: calc(100dvh - 110px);
+  max-height: min(calc(100dvh - 110px), var(--menu-available-height, 100dvh));
   overflow-y: auto;
   box-sizing: border-box;
   padding: 16px 8px 8px;

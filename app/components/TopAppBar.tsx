@@ -1,5 +1,6 @@
 "use client";
 
+import { ActionLabel, FitTitle } from './FlexTypography';
 import { Back, Settings } from "@thatjoshguy/oneui-icons";
 import Link from "next/link";
 import { CLOSE_TRANSITION, OPEN_TRANSITION } from './ui/transitionTypes';
@@ -84,8 +85,10 @@ interface TopAppBarProps {
   mobileSettingsHref?: string;
 }
 
-export function TopAppBarTextAction(props: Omit<ComponentPropsWithRef<'button'>, 'className'>) {
-  return <button type="button" className="top-app-bar-icon top-app-bar-text-action" {...props} />;
+export function TopAppBarTextAction({ children, ...props }: Omit<ComponentPropsWithRef<'button'>, 'className'>) {
+  return <button type="button" className="top-app-bar-icon top-app-bar-text-action" {...props}>
+    {typeof children === 'string' ? <ActionLabel>{children}</ActionLabel> : children}
+  </button>;
 }
 
 function ScrollingBarTitle({ title, hidden, opacity, hideOnMobile, decorative = false }: {
@@ -316,6 +319,8 @@ export default function TopAppBar({
   const usesHeadingPosition = !defaultCollapsed && !collapseTarget;
   const heroOpacity = seslHeader ? seslHeader.extendedAlpha : usesHeadingPosition ? 1 - headingReveal : Math.max(0, 1 - progress / 0.7);
   const titleOpacity = seslHeader ? seslHeader.compactAlpha : usesHeadingPosition ? headingReveal : Math.min(1, Math.max(0, (progress - 0.4) / 0.4));
+  // The two title copies fade over different parts of the same scroll.
+  const titleCollapse = collapseTarget || seslHeader?.phase === 'floating' ? 1 : (1 - heroOpacity + titleOpacity) / 2;
   // Article heroes, title-less and collapsed presentations keep floating controls throughout.
   const phase: AppBarPhase | undefined = seslHeader?.phase ?? (sesl ? 'collapsed' : undefined);
   const titleHidden = titleOpacity < 0.1;
@@ -337,6 +342,17 @@ export default function TopAppBar({
   const hasMobileButtons = Boolean(backHref || actions || mobileSettingsHref);
   const hasDesktopHeading = Boolean(title);
   const hasMobileHeading = Boolean(title);
+  const settingsAction = mobileSettingsHref && (
+    <Link
+      href={mobileSettingsHref}
+      transitionTypes={sesl ? OPEN_TRANSITION : undefined}
+      className="top-app-bar-icon top-app-bar-settings"
+      aria-label="Settings"
+      data-hint={sesl || undefined} title={sesl ? undefined : "Open settings"}
+    >
+      <Settings size={24} color="var(--primary)" />
+    </Link>
+  );
 
   return (
     <>
@@ -352,10 +368,11 @@ export default function TopAppBar({
 
       {title && !collapseTarget && (
         <div ref={heroRef} className="top-app-bar-hero" data-expandable={seslStandard || undefined} style={heroStyle}>
-          <h1 ref={heroTitleRef} className={`top-app-bar-hero-title${sesl ? ' sesl-type-expanded-title' : ''}`}
-            style={{ opacity: heroOpacity, transform: seslHeader ? `translateY(${seslHeader.offset / 3}px)` : undefined }}>
+          <FitTitle as="h1" ref={heroTitleRef} className={`top-app-bar-hero-title${sesl ? ' sesl-type-expanded-title' : ''}`}
+            style={{ '--title-collapse': titleCollapse, opacity: heroOpacity,
+              transform: seslHeader ? `translateY(${seslHeader.offset / 3}px)` : undefined } as CSSProperties}>
             {title}
-          </h1>
+          </FitTitle>
         </div>
       )}
 
@@ -367,6 +384,7 @@ export default function TopAppBar({
           data-appbar-phase={phase}
           data-layout-ready={layoutReady || undefined}
           style={{
+            "--title-collapse": titleCollapse,
             "--top-app-bar-left": `${barLayout.left}px`,
             "--top-app-bar-right": `${barLayout.right}px`,
             "--top-app-bar-padding-left": `${barLayout.paddingLeft}px`,
@@ -392,19 +410,14 @@ export default function TopAppBar({
               )}
 
               {(actions || mobileSettingsHref) && (
-                <div className={actions && mobileSettingsHref ? "top-app-bar-actions top-app-bar-action-group" : "top-app-bar-actions"}>
-                  {actions}
-                  {mobileSettingsHref && (
-                    <Link
-                      href={mobileSettingsHref}
-                      transitionTypes={sesl ? OPEN_TRANSITION : undefined}
-                      className="top-app-bar-icon top-app-bar-settings"
-                      aria-label="Settings"
-                      data-hint={sesl || undefined} title={sesl ? undefined : "Open settings"}
-                    >
-                      <Settings size={24} color="var(--primary)" />
-                    </Link>
-                  )}
+                <div className="top-app-bar-actions">
+                  {/* Direct child icons get their own surface. Grouped icons share one. */}
+                  {actions && settingsAction ? (
+                    <div className="top-app-bar-action-group">
+                      {actions}
+                      {settingsAction}
+                    </div>
+                  ) : actions || settingsAction}
                 </div>
               )}
             </>}

@@ -22,6 +22,7 @@ import PageTransition from '../components/ui/PageTransition';
 import EmptyState from '../components/ui/EmptyState';
 import GoToTop from '../components/ui/GoToTop';
 import ColorSwatch from "./ColorSwatch";
+import FontPlayground from './FontPlayground';
 import { ContentCardsDemo, MenusDemo, PopoverDemo } from "./AdditionalDemos";
 import type { BlogSort } from "../../lib/blogSort";
 import { BlogSearchControl } from "../blog/FloatingSearchBar";
@@ -248,7 +249,7 @@ function DemoColourPalette() {
 /*  Main playground content                                            */
 /* ------------------------------------------------------------------ */
 function PlaygroundContent() {
-  const sesl = useSesl();
+  const { seslRedesign: sesl, flexFont, flexEffects } = useTheme();
   const [toggleA, setToggleA] = useState(true);
   const [toggleB, setToggleB] = useState(false);
   const [toggleC, setToggleC] = useState(true);
@@ -279,6 +280,10 @@ function PlaygroundContent() {
 
         <div className="card-columns-layout playground-columns">
           <div className="card-column">
+            {flexFont && <Section title="One UI Sans Flex" description="Edit the sample or pick a preset, then adjust the six axes. Changes stay in this preview.">
+              <FontPlayground />
+            </Section>}
+
             {/* ---- Colour Palette ---- */}
             <Section title="Colour Palette" description="Theme tokens and every accent, background, container, control and link variant" bare>
               <DemoColourPalette />
@@ -290,7 +295,9 @@ function PlaygroundContent() {
             </Section>
 
             {/* ---- Animated Text ---- */}
-            <Section title="Animated Text" description="Hover or drag across the text to see font weight react to your cursor">
+            <Section title="Animated Text" description={flexEffects
+              ? "Hover or drag across the letters. Both samples widen, while the inverse sample gets lighter."
+              : "Hover or drag across the text to see the weight change."}>
               <AnimatedText
                 text="Interactive weight"
                 style={{ fontSize: "var(--title-size)", letterSpacing: "-0.5px" }}
@@ -354,7 +361,9 @@ function PlaygroundContent() {
             </Section>
 
             {/* ---- List Items ---- */}
-            <Section title="List Items" description="Grouped rows with toggles, subtext, and navigation" bare>
+            <Section title="List Items" description={flexEffects
+              ? "Press a row to lighten the heading and description together while keeping their line breaks."
+              : "Grouped rows with toggles, subtext, and navigation"} bare>
               <DemoListItems />
             </Section>
 

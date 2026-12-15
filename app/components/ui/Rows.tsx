@@ -6,12 +6,13 @@ import { CompoundInput } from './CompoundInput';
 import { Badge } from './Controls';
 import Switch from '../Switch';
 import { useSesl } from '../ThemeProvider';
+import { FitTitle } from '../FlexTypography';
 import Menu from './Menu';
 import { OPEN_TRANSITION } from './transitionTypes';
 
-type Content = { label: ReactNode; description?: ReactNode; value?: ReactNode; leading?: ReactNode; trailing?: ReactNode; dot?: boolean };
+type Content = { label: ReactNode; description?: ReactNode; value?: ReactNode; leading?: ReactNode; trailing?: ReactNode; dot?: boolean; fitLabel?: boolean };
 
-function RowContent({ label, description, value, leading, trailing, dot, labelId, descriptionId, before }: Content & { labelId?: string; descriptionId?: string; before?: ReactNode }) {
+function RowContent({ label, description, value, leading, trailing, dot, fitLabel, labelId, descriptionId, before }: Content & { labelId?: string; descriptionId?: string; before?: ReactNode }) {
   const sesl = useSesl();
   if (!sesl) return <>
     {before}
@@ -29,7 +30,9 @@ function RowContent({ label, description, value, leading, trailing, dot, labelId
     {before}
     {leading && <span className="ui-row-leading" aria-hidden="true">{leading}</span>}
     <span className="ui-row-content">
-      <span className="ui-row-title" id={labelId}>{label}{dot && <Badge dot />}</span>
+      {fitLabel
+        ? <FitTitle as="span" className="ui-row-title" id={labelId}>{label}{dot && <Badge dot />}</FitTitle>
+        : <span className="ui-row-title" id={labelId}>{label}{dot && <Badge dot />}</span>}
       {value != null && <span className="ui-row-value">{value}</span>}
       {description && <span className="ui-row-summary" id={descriptionId}>{description}</span>}
     </span>
@@ -83,9 +86,9 @@ export function InformationRow({ as: Tag = 'div', label, description, value, lea
 }
 
 /** PreferenceScreen: opens a destination. One UI shows no chevron on these rows. */
-export function NavigationRow({ label, description, value, leading, trailing, dot, className = '', href, ...props }: Content & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'children'> & { href: string }) {
+export function NavigationRow({ label, description, value, leading, trailing, dot, fitLabel, className = '', href, ...props }: Content & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'children'> & { href: string }) {
   const sesl = useSesl();
-  const content = <RowContent {...{ label, description, value, leading, dot }} trailing={sesl ? trailing : <>{trailing}<LegacyChevron /></>} />;
+  const content = <RowContent {...{ label, description, value, leading, dot, fitLabel }} trailing={sesl ? trailing : <>{trailing}<LegacyChevron /></>} />;
   const attributes = { ...props, className: `${sesl ? 'ui-row ui-row-interactive' : 'list'} ${className}`, 'data-row-kind': 'navigation', 'data-smooth-corners': true };
   return href.startsWith('/') && !href.startsWith('//')
     ? <Link {...attributes} href={href} transitionTypes={sesl ? OPEN_TRANSITION : undefined}>{content}</Link>

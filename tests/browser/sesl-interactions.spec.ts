@@ -49,6 +49,29 @@ test('home cards and facts take their corner paths from CSS', async ({ page, con
   }
 });
 
+test('home story and project cards lift and zoom only with hover and motion enabled', async ({ page, context, baseURL }) => {
+  await context.addCookies(['projects', 'popular-stories'].map(flag => ({
+    name: `ff-${flag}-enabled`, value: 'true', url: baseURL!,
+  })));
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const canHover = await page.evaluate(() => matchMedia('(hover: hover)').matches);
+  for (const selector of ['.story-card', '.project-app-card']) {
+    const wrapper = page.locator(`.home-hover-card:has(> ${selector})`).first();
+    const image = wrapper.locator('.story-card-image, .design-project-image');
+    await wrapper.hover();
+    if (canHover) {
+      await expect(wrapper).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, -4)');
+      await expect(image).toHaveCSS('transform', 'matrix(1.025, 0, 0, 1.025, 0, 0)');
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+    }
+    await expect(wrapper).toHaveCSS('transform', 'none');
+    await expect(image).toHaveCSS('transform', 'none');
+    await page.mouse.move(0, 0);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+  }
+});
+
 test('corner smoothing follows expansion and skips full capsules', async ({ page }) => {
   await page.goto('/playground');
   const group = page.locator('.ui-expand').first();
@@ -461,6 +484,105 @@ test('home skips idle work and resumes a visible marquee', async ({ page }) => {
     links.map(link => (link as HTMLLinkElement).href).filter(url => url.includes('_next/static')))).toEqual([]);
 });
 
+test('Blog layout and Settings share one toolbar surface with and without blur', async ({ page, browserName }) => {
+  // Short windows start collapsed regardless of article count or scroll restoration.
+  await page.setViewportSize({ width: 600, height: 390 });
+  await page.goto('/blog');
+  const group = page.locator('.top-app-bar-action-group');
+  const buttons = group.locator('.top-app-bar-icon');
+  await expect(buttons).toHaveCount(2);
+  await expect(page.locator('.top-app-bar')).toHaveAttribute('data-appbar-phase', 'collapsed');
+
+  for (const blur of [true, false]) {
+    await page.evaluate(enabled => { document.documentElement.dataset.progressiveBlur = String(enabled); }, blur);
+    await expect(group).not.toHaveCSS('box-shadow', 'none');
+    await expect(group).toHaveCSS('backdrop-filter', blur ? /blur\(/ : 'none');
+    if (blur && browserName === 'webkit') {
+      const tint = await page.locator('.mobile-nav-tabs').evaluate(el => getComputedStyle(el).backgroundColor);
+      await expect(group).toHaveCSS('background-color', tint);
+    }
+    if (!blur) await expect(group).toHaveCSS('background-color', /^rgb\(/);
+    for (const button of await buttons.all()) {
+      await expect(button).toHaveCSS('box-shadow', 'none');
+      await expect(button).toHaveCSS('backdrop-filter', 'none');
+      await expect(button).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    }
+  }
+});
+
+test('Blog content menu is inset, elevated outside its clip and clear of its row', async ({ page, context, baseURL }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await context.addCookies([{ name: 'ff-blog-content-edition', value: 'college', url: baseURL! }]);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/settings/feature-flags');
+  const row = page.getByRole('button', { name: /^Blog content/ });
+  await row.evaluate(el => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
+  await row.press('ArrowDown');
+  const menu = page.getByRole('menu', { name: 'Blog content' });
+  const frame = page.locator('.ui-menu-frame');
+  await expect(menu).toHaveCSS('clip-path', /^path\(/);
+  await expect(frame).toHaveCSS('clip-path', 'none');
+  await frame.evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)));
+  expect(await frame.evaluate(el => el.getAnimations().length)).toBe(0);
+  await expect(frame).not.toHaveCSS('box-shadow', 'none');
+  const selected = menu.getByRole('menuitemradio', { name: 'College' });
+  await expect(selected).toBeChecked();
+  await expect(selected.locator('.ui-menu-item-label')).toHaveCSS('font-weight', '600');
+  await expect.poll(async () => {
+    const box = (await menu.boundingBox())!;
+    return (await row.boundingBox())!.y - box.y - box.height;
+  }).toBeCloseTo(16, 0);
+  const title = row.locator('.ui-row-title');
+  expect((await menu.boundingBox())!.x).toBeCloseTo((await title.boundingBox())!.x, 0);
+  const insets = await menu.evaluate(el => {
+    const bounds = el.getBoundingClientRect();
+    const items = el.querySelectorAll('.ui-menu-item');
+    const first = items[0].getBoundingClientRect();
+    const last = items[items.length - 1].getBoundingClientRect();
+    return [first.top - bounds.top, bounds.right - first.right, bounds.bottom - last.bottom, last.left - bounds.left];
+  });
+  expect(insets).toEqual([6, 6, 6, 6]);
+  const back = page.getByRole('link', { name: 'Back', exact: true });
+  for (const blur of [true, false]) {
+    await page.evaluate(enabled => { document.documentElement.dataset.progressiveBlur = String(enabled); }, blur);
+    await expect(menu).toHaveCSS('backdrop-filter', blur ? /blur\(/ : 'none');
+    // The toolbar transitions its background when blur is toggled.
+    for (const property of ['backdrop-filter', 'background-color']) {
+      await expect(back).toHaveCSS(property, await menu.evaluate((el, key) => getComputedStyle(el).getPropertyValue(key), property));
+    }
+  }
+  await page.keyboard.press('Escape');
+  await expect(frame).toHaveCount(0);
+  await expect(row).toBeFocused();
+});
+
+test('dropdowns leave a gap above and below triggers and scroll in short windows', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 600 });
+  await page.goto('/settings');
+  const choice = page.getByRole('button', { name: /^Reading layout/ });
+  await choice.evaluate(el => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
+  await choice.press('ArrowDown');
+  const menu = page.getByRole('menu');
+  await expect(menu).toBeVisible();
+  await expect.poll(async () => {
+    const box = (await menu.boundingBox())!;
+    return (await choice.boundingBox())!.y - box.y - box.height;
+  }).toBeCloseTo(16, 0);
+
+  await page.setViewportSize({ width: 600, height: 300 });
+  await page.goto('/blog/oneui-design-kit');
+  await page.getByRole('button', { name: 'More post options' }).click();
+  await expect(menu).toBeVisible();
+  const group = page.getByRole('group', { name: 'Post actions' });
+  await expect.poll(async () => {
+    const box = (await group.boundingBox())!;
+    return (await menu.boundingBox())!.y - box.y - box.height;
+  }).toBeCloseTo(10, 0);
+  expect(await menu.evaluate(el => el.scrollHeight > el.clientHeight)).toBe(true);
+  await page.keyboard.press('End');
+  await expect(menu.getByRole('menuitem').last()).toBeInViewport();
+});
+
 test('Blog options switch layouts without reloading articles and remember the choice', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const requests: string[] = [];
@@ -480,6 +602,10 @@ test('Blog options switch layouts without reloading articles and remember the ch
   await layout.click();
   const menu = page.getByRole('menu', { name: 'Blog layout' });
   await expect(menu.getByRole('menuitemradio')).toHaveCount(2);
+  await expect.poll(async () => {
+    const group = (await page.locator('.top-app-bar-action-group').boundingBox())!;
+    return (await menu.boundingBox())!.y - group.y - group.height;
+  }).toBeCloseTo(10, 0);
   await expect(menu.getByRole('menuitem')).toHaveCount(0);
   const grid = page.getByRole('menuitemradio', { name: 'Grid' });
   const list = page.getByRole('menuitemradio', { name: 'List' });
@@ -842,7 +968,8 @@ test('sheet returns from a short drag and dismisses from the release point', asy
 test('keyboard presses release and a drag cancels feedback before pointerup', async ({ page }) => {
   await page.goto('/playground');
   const show = page.getByRole('button', { name: 'Show Dialog' });
-  await expect(show).toHaveAttribute('data-state', 'ready');
+  // The 36px button can be a native capsule, which skips the smoothing path.
+  await expect(page.locator('html')).toHaveAttribute('data-corner-smoothing', 'true');
   await show.focus();
   await page.keyboard.down('Space');
   await expect(show).toHaveClass(/is-pressed/);

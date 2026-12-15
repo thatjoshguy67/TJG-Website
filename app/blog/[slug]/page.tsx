@@ -1,3 +1,5 @@
+import { InlineWordCount } from '../WordCounter';
+import { FitTitle } from '../../components/FlexTypography';
 import { articleWords } from '../../../lib/richBlog/article';
 import PostOutline from '../PostOutline';
 import { canonicalContentHref } from '../../../lib/contentUrls';
@@ -171,14 +173,14 @@ function BlogPostBody({ content, slug }: { content: BlogPost; slug: string }) {
             />
             <div className="post-hero-gradient" />
             <div className="post-hero-text">
-              <h1
-                className="post-hero-title">{titleText}</h1>
+              <FitTitle as="h1"
+                className="post-hero-title">{titleText}</FitTitle>
               <div className="post-hero-meta">
                 <span className="post-hero-chip">
                   {new Date(content.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
                 </span>
                 <span className="post-hero-chip">
-                  {displayedWordCount.toLocaleString()} words · {Math.max(1,Math.ceil(displayedWordCount/220))} min read
+                  <InlineWordCount value={displayedWordCount.toLocaleString()} /> words · {Math.max(1,Math.ceil(displayedWordCount/220))} min read
                 </span>
                 {content.categories
                   .filter(c => c !== 'uncategorized')
@@ -192,15 +194,15 @@ function BlogPostBody({ content, slug }: { content: BlogPost; slug: string }) {
           </>
         ) : (
           <div className="post-hero-fallback">
-            <h1
+            <FitTitle as="h1"
               className="post-hero-title"
-              style={{ color: 'var(--primary)' }}>{titleText}</h1>
+              style={{ color: 'var(--primary)' }}>{titleText}</FitTitle>
             <div className="post-hero-meta">
               <span className="post-hero-chip" style={{ background: 'var(--background)' }}>
                 {new Date(content.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
               </span>
               <span className="post-hero-chip" style={{ background: 'var(--background)' }}>
-                {displayedWordCount.toLocaleString()} words · {Math.max(1,Math.ceil(displayedWordCount/220))} min read
+                <InlineWordCount value={displayedWordCount.toLocaleString()} /> words · {Math.max(1,Math.ceil(displayedWordCount/220))} min read
               </span>
               {content.categories
                 .filter(c => c !== 'uncategorized')
