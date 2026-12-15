@@ -162,7 +162,7 @@ input:checked + .slider {
 
 /* Toast Notification Component */
 .toast {
-    font-family: 'One UI Sans', sans-serif;
+    font-family: var(--one-ui-sans), sans-serif;
     position: fixed;
     bottom: 60px;
     left: 50%;
@@ -238,7 +238,7 @@ html[data-theme="light"] .toast {
 .dialogue-sheet {
     width: 100%;
     max-width: 420px;
-    font-family: 'One UI Sans', sans-serif;
+    font-family: var(--one-ui-sans), sans-serif;
     display: flex;
     flex-direction: column;
     background: var(--container-background);
@@ -359,7 +359,7 @@ html[data-theme="light"] .dialogue-body {
     border: none;
     background: transparent;
     color: var(--primary);
-    font-family: 'One UI Sans', var(--body), sans-serif;
+    font-family: var(--one-ui-sans-stack), sans-serif;
     font-size: 18px;
     font-weight: 700;
     cursor: pointer;
@@ -469,7 +469,7 @@ html[data-theme="light"] .dialogue-btn-separator {
 .top-app-bar-hero-title {
     font-size: 34px;
     font-weight: 700;
-    font-family: 'One UI Sans', var(--body), sans-serif;
+    font-family: var(--one-ui-sans-stack), sans-serif;
     color: var(--primary);
     margin: 0;
     padding: 0 48px;

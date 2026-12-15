@@ -4,7 +4,7 @@
   --native-slideshow-edge-fade: clamp(24px, 5vw, 40px);
   width: 100%;
   margin: 0;
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   overflow: visible;
 }
 

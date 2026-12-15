@@ -61,7 +61,7 @@
 }
 .footer-contact-label,
 .footer-copyright {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 20px;
   font-weight: 400;
   line-height: 1.2;
@@ -88,7 +88,7 @@ a.shop-gumroad-button:not(.ui-button):any-link {
   background-color: var(--accent-control);
   color: var(--on-accent);
   text-decoration: none;
-  font-family: 'One UI Sans';
+  font-family: var(--one-ui-sans);
   font-weight: 600;
   font-size: 16px;
   margin-top: 8px;
@@ -173,7 +173,7 @@ a.shop-product-card:focus-visible {
 }
 .shop-product-card-content,
 .shop-product-card-content * {
-  font-family: 'One UI Sans', var(--body), sans-serif !important;
+  font-family: var(--one-ui-sans-stack), sans-serif !important;
 }
 .shop-product-card-content h2 {
   margin: 0;

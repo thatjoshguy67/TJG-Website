@@ -9,6 +9,7 @@ import { getCornerSmoothingEnabled } from '../lib/getCornerSmoothingFlag';
 import { getFmpSeparatedViewEnabled } from '../lib/getFmpSeparatedViewFlag';
 import { getSeslRedesignEnabled } from '../lib/getSeslRedesignFlag';
 import { getCompactMobileNavEnabled } from '../lib/getCompactMobileNavFlag';
+import { getOneUiSansFlexEnabled } from '../lib/getOneUiSansFlexFlag';
 import './globals.css';
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
@@ -91,13 +92,16 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [blogEnabledValue, cornerSmoothingEnabledValue, fmpSeparatedViewEnabledValue, site, seslRedesignValue, compactMobileNav] = await Promise.all([
+  const [blogEnabledValue, cornerSmoothingEnabledValue, fmpSeparatedViewEnabledValue, site, seslRedesignValue, compactMobileNav, oneUiSansFlex] = await Promise.all([
     getBlogEnabled(), getCornerSmoothingEnabled(), getFmpSeparatedViewEnabled(), getSiteContext(),
-    getSeslRedesignEnabled(), getCompactMobileNavEnabled(),
+    getSeslRedesignEnabled(), getCompactMobileNavEnabled(), getOneUiSansFlexEnabled(),
   ]);
   
   return (
-    <html lang="en" className={googleSansCode.variable} data-site-edition={site.edition} data-site-environment={site.environment} data-scroll-behavior="smooth" data-sesl-redesign={seslRedesignValue ? "true" : undefined} suppressHydrationWarning>
+    <html lang="en" className={googleSansCode.variable} data-site-edition={site.edition} data-site-environment={site.environment} data-scroll-behavior="smooth"
+      data-sesl-redesign={seslRedesignValue ? "true" : undefined}
+      data-one-ui-sans-flex={oneUiSansFlex ? "true" : undefined}
+      suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <style>{paletteStyles}</style>
@@ -141,7 +145,7 @@ export default async function RootLayout({
         />
         <link
           rel="preload"
-          href="/fonts/oneuisans-subset.woff2"
+          href={oneUiSansFlex ? '/fonts/one-ui-sans-flex.woff2' : '/fonts/oneuisans-subset.woff2'}
           as="font"
           type="font/woff2"
           crossOrigin="anonymous"

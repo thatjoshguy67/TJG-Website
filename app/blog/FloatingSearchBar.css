@@ -102,7 +102,7 @@ html[data-theme="dark"] .floating-search-bar {
   border: none;
   outline: none;
   color: var(--primary);
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 1rem;
   font-weight: 400;
   padding: 2px 0;
@@ -153,7 +153,7 @@ html[data-theme="dark"] .floating-search-bar {
   background: none;
   border: none;
   color: var(--on-accent);
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 0.8125rem;
   font-weight: 600;
   cursor: pointer;

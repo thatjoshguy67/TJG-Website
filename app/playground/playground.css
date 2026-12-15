@@ -44,7 +44,7 @@
   gap: 16px;
   width: 100%;
   min-width: 0;
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
 }
 
 .playground-demo-row {
@@ -79,7 +79,7 @@
   border: 1px solid color-mix(in srgb, var(--secondary) 40%, transparent);
   background: color-mix(in srgb, var(--container-background) 50%, transparent);
   color: var(--secondary);
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 16px;
   font-weight: 500;
   line-height: 20px;
@@ -114,7 +114,7 @@ html[data-corner-smoothing="true"] .playground-chip:focus-visible {
   border: 0;
   background: none;
   text-align: left;
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   cursor: pointer;
 }
 
@@ -200,7 +200,7 @@ html[data-corner-smoothing="true"] .playground-chip:focus-visible {
 
 .palette-group-title {
   margin: 0 0 10px;
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-weight: 600;
   font-size: var(--body-size);
   color: var(--secondary);

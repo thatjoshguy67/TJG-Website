@@ -329,7 +329,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 .hero-subtitle {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 38px;
   font-weight: 400;
   line-height: normal;
@@ -337,7 +337,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 .hero-name {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 98px;
   font-weight: 700;
   line-height: normal;
@@ -354,7 +354,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 .hero-description {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 38px;
   font-weight: 400;
   line-height: normal;
@@ -469,14 +469,14 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 .role-card-label {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 13px;
   font-weight: 400;
   color: rgba(255, 255, 255, 0.7);
 }
 
 .role-card-title {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 18px;
   font-weight: 600;
   color: #fff;
@@ -586,7 +586,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
   display: flex;
   width: max-content;
   white-space: nowrap;
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 18px;
   font-weight: 500;
   line-height: 1.2;
@@ -715,7 +715,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 .quote-text {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 18px;
   font-weight: 700;
   color: var(--primary);
@@ -965,7 +965,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 .journalist-headline {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: clamp(24px, 5vw, 48px);
   font-weight: 700;
   color: var(--primary);
@@ -1129,7 +1129,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 .featured-stories-headline {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: clamp(24px, 5vw, 48px);
   font-weight: 700;
   color: var(--primary);
@@ -1259,7 +1259,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 .story-card-title {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 18px;
   font-weight: 700;
   color: #fff;
@@ -1271,7 +1271,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 .story-card-site {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   max-width: 100%;
   padding: 5px 12px;
   border-radius: 999px;
@@ -1484,7 +1484,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 .design-projects-headline {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: clamp(24px, 5vw, 48px);
   font-weight: 700;
   color: var(--primary);
@@ -1495,7 +1495,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 
 .design-projects-subtitle,
 .journalist-subtitle {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 16px;
   font-weight: 400;
   color: var(--secondary);
@@ -1879,7 +1879,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 .project-app-card-title,
 .project-app-card-description {
   margin: 0;
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   overflow-wrap: anywhere;
 }
 
@@ -1993,7 +1993,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 .stack-headline {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: clamp(24px, 5vw, 48px);
   font-weight: 700;
   color: var(--primary);
@@ -2008,7 +2008,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 .stack-subtitle {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 16px;
   font-weight: 400;
   color: var(--secondary);
@@ -2040,7 +2040,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 .about-headline {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: clamp(42px, 3vw, 46px);
   font-weight: 700;
   color: var(--primary);
@@ -2049,7 +2049,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 .about-text {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 22px;
   font-weight: 400;
   color: var(--primary);
@@ -2135,7 +2135,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
   justify-content: center;
   gap: 9px;
   color: #fff;
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 22px;
   font-weight: 600;
   line-height: 1.2;
@@ -2211,7 +2211,7 @@ html[data-theme="dark"] .home-fact-icon-f1 img {
 
 .home-fact-label {
   color: var(--secondary);
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 14px;
   font-weight: 400;
   line-height: 1.2;
@@ -2219,7 +2219,7 @@ html[data-theme="dark"] .home-fact-icon-f1 img {
 
 .home-fact-value {
   color: var(--primary);
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 18px;
   font-weight: 600;
   line-height: 1.2;
@@ -2523,7 +2523,7 @@ html[data-theme="dark"] .home-fact-icon-f1 img {
   opacity: 0;
   transition: opacity 0.3s ease, translate 0.3s ease;
   box-shadow: 0 6px 32px rgba(88, 101, 242, 0.4);
-  font-family: 'One UI Sans', var(--body);
+  font-family: var(--one-ui-sans-stack);
   white-space: nowrap;
   user-select: none;
   -webkit-user-select: none;

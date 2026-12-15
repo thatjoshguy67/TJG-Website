@@ -250,7 +250,7 @@ function StringOverrideControl({
             }
           }}
           style={{
-            fontFamily: "'One UI Sans', sans-serif",
+            fontFamily: "var(--one-ui-sans), sans-serif",
             fontSize: '0.85rem',
             padding: '6px 10px',
             borderRadius: 'var(--br-sm)',

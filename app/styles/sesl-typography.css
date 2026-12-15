@@ -2,7 +2,7 @@
  * Use rem so browser text preferences scale the role hierarchy. Line heights allow
  * wrapping; they are not Android font padding or font-scale emulation. */
 :root {
-  --sesl-font-family: 'One UI Sans', var(--body), sans-serif;
+  --sesl-font-family: var(--one-ui-sans-stack), sans-serif;
 
   /* basic_token_sys_font_size_* */
   --sesl-font-size-5xs: 0.625rem;

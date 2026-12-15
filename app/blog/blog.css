@@ -70,7 +70,7 @@ html[data-progressive-blur="false"] body:has(.post-reader) .top-app-bar:has(.top
 }
 
 .post-hero-title {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: clamp(1.6rem, 3.5vw, 2.2rem);
   font-weight: 700;
   margin: 0;
@@ -115,7 +115,7 @@ html[data-progressive-blur="false"] body:has(.post-reader) .top-app-bar:has(.top
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.18);
   color: rgba(255, 255, 255, 0.9);
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 0.8125rem;
   font-weight: 500;
   white-space: nowrap;
@@ -519,7 +519,7 @@ dialog.lightbox-overlay {
   background: transparent;
   color: var(--viewer-ink);
   color-scheme: dark;
-  font: 500 15px/1.4 'One UI Sans', 'One UI Sans APP VF', system-ui, sans-serif;
+  font: 500 15px/1.4 var(--one-ui-sans-stack), system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   grid-template-columns: 1fr auto 1fr;
   grid-template-rows: auto minmax(0,1fr) auto auto;
@@ -1003,7 +1003,7 @@ dialog.lightbox-overlay .lightbox-glass {
   border-radius: var(--br-lg) !important;
   padding: 16px 20px !important;
   margin: 0 !important;
-  font-family: 'One UI Sans', sans-serif !important;
+  font-family: var(--one-ui-sans), sans-serif !important;
   display: flex !important;
   flex-direction: column !important;
   gap: 12px !important;
@@ -1025,7 +1025,7 @@ dialog.lightbox-overlay .lightbox-glass {
 .body-text .custom-audio-player__duration {
   color: var(--secondary) !important;
   font-size: 12px !important;
-  font-family: 'One UI Sans', sans-serif !important;
+  font-family: var(--one-ui-sans), sans-serif !important;
   font-variant-numeric: tabular-nums !important;
   min-width: 36px !important;
   user-select: none !important;
@@ -1294,7 +1294,7 @@ mark.post-search-hl {
   background: color-mix(in srgb, var(--accent) 15%, transparent);
   color: var(--accent-link);
   border-radius: 999px;
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
@@ -1317,7 +1317,7 @@ mark.post-search-hl {
   padding: 0 20px;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.15);
   color: #fff;
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
@@ -1457,7 +1457,7 @@ body:has(.floating-search-input:focus, .post-search-input:focus) .progressive-bl
 }
 
 .post-search-results {
-  font-family: 'One UI Sans', var(--body), sans-serif;
+  font-family: var(--one-ui-sans-stack), sans-serif;
   position: absolute;
   bottom: calc(100% + 12px);
   left: 0;
@@ -1667,7 +1667,7 @@ body.post-reading-compact .body-text.portable-text { row-gap: 12px; }
     z-index: 110;
     display: flex;
     align-items: flex-start;
-    font: 400 14px/1.45 var(--sesl-font-family, 'One UI Sans', sans-serif);
+    font: 400 14px/1.45 var(--sesl-font-family, var(--one-ui-sans), sans-serif);
     color: var(--secondary);
   }
   .post-outline-trigger {

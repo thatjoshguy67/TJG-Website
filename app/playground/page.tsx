@@ -43,7 +43,7 @@ function Section({ title, description, bare, children }: { title: string; descri
       <div className="section-header">
         <h2 className="title">{title}</h2>
         {description && (
-          <div style={{ color: 'var(--secondary)', fontSize: 'var(--body-size)', fontFamily: 'One UI Sans' }}>
+          <div style={{ color: 'var(--secondary)', fontSize: 'var(--body-size)', fontFamily: 'var(--one-ui-sans)' }}>
             {description}
           </div>
         )}
@@ -122,11 +122,11 @@ function DemoSearchInput() {
 function LegacyTypography() {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%" }}>
-      <span style={{ fontFamily: "One UI Sans", fontWeight: 700, fontSize: "var(--title-size)", color: "var(--primary)" }}>Title (40px / 700)</span>
-      <span style={{ fontFamily: "One UI Sans", fontWeight: 600, fontSize: "var(--subtitle-size)", color: "var(--primary)" }}>Subtitle (20px / 600)</span>
-      <span style={{ fontFamily: "One UI Sans", fontWeight: 500, fontSize: "var(--subheading-size)", color: "var(--primary)" }}>Subheading (18px / 500)</span>
-      <span style={{ fontFamily: "One UI Sans", fontWeight: 400, fontSize: "var(--body-size)", color: "var(--primary)" }}>Body text (14px / 400) &mdash; The quick brown fox jumps over the lazy dog.</span>
-      <span style={{ fontFamily: "One UI Sans", fontWeight: 400, fontSize: "var(--font-size-2xs)", color: "var(--secondary)" }}>Caption (11px / 400) &mdash; Secondary information and metadata</span>
+      <span style={{ fontFamily: "var(--one-ui-sans)", fontWeight: 700, fontSize: "var(--title-size)", color: "var(--primary)" }}>Title (40px / 700)</span>
+      <span style={{ fontFamily: "var(--one-ui-sans)", fontWeight: 600, fontSize: "var(--subtitle-size)", color: "var(--primary)" }}>Subtitle (20px / 600)</span>
+      <span style={{ fontFamily: "var(--one-ui-sans)", fontWeight: 500, fontSize: "var(--subheading-size)", color: "var(--primary)" }}>Subheading (18px / 500)</span>
+      <span style={{ fontFamily: "var(--one-ui-sans)", fontWeight: 400, fontSize: "var(--body-size)", color: "var(--primary)" }}>Body text (14px / 400) &mdash; The quick brown fox jumps over the lazy dog.</span>
+      <span style={{ fontFamily: "var(--one-ui-sans)", fontWeight: 400, fontSize: "var(--font-size-2xs)", color: "var(--secondary)" }}>Caption (11px / 400) &mdash; Secondary information and metadata</span>
       <code style={{ fontWeight: 400, fontSize: 'var(--body-size)', color: 'var(--primary)', overflowWrap: 'anywhere' }}>Google Sans Code (14px / 400) &mdash; const accent = &quot;#387AFF&quot;;</code>
     </div>
   );
@@ -387,15 +387,15 @@ function PlaygroundContent() {
               <div className="playground-demo-centered" style={{ display: "flex", gap: 32, alignItems: "center", flexWrap: "wrap" }}>
                 <div style={{ textAlign: "center" }}>
                   <LoadingDots size={32} />
-                  <div style={{ color: "var(--secondary)", fontSize: 12, fontFamily: "One UI Sans", marginTop: 8 }}>Small</div>
+                  <div style={{ color: "var(--secondary)", fontSize: 12, fontFamily: "var(--one-ui-sans)", marginTop: 8 }}>Small</div>
                 </div>
                 <div style={{ textAlign: "center" }}>
                   <LoadingDots />
-                  <div style={{ color: "var(--secondary)", fontSize: 12, fontFamily: "One UI Sans", marginTop: 8 }}>Default</div>
+                  <div style={{ color: "var(--secondary)", fontSize: 12, fontFamily: "var(--one-ui-sans)", marginTop: 8 }}>Default</div>
                 </div>
                 <div style={{ textAlign: "center" }}>
                   <LoadingDots size={80} />
-                  <div style={{ color: "var(--secondary)", fontSize: 12, fontFamily: "One UI Sans", marginTop: 8 }}>Large</div>
+                  <div style={{ color: "var(--secondary)", fontSize: 12, fontFamily: "var(--one-ui-sans)", marginTop: 8 }}>Large</div>
                 </div>
               </div>
             </Section>

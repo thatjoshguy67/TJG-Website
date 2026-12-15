@@ -160,7 +160,7 @@ export default function AnimatedText({ text, className, style, inverse = false }
           }}
           style={{
             display: 'inline-block',
-            fontFamily: 'One UI Sans',
+            fontFamily: 'var(--one-ui-sans)',
             fontWeight: inverse ? 700 : 400,
             transition: 'font-weight 0.1s ease-out',
             '--animated-text-character-index': index,

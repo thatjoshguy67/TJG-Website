@@ -4,7 +4,7 @@ form {
 
 .title {
   position: relative;
-  font-family: 'One UI Sans';
+  font-family: var(--one-ui-sans);
   font-weight: 700;
   color: var(--primary);
 }
@@ -81,7 +81,7 @@ a.nav-icon-container-selected:any-link {
 
 .body-text {
   position: relative;
-  font-family: 'One UI Sans';
+  font-family: var(--one-ui-sans);
   font-weight: 400;
 }
 
@@ -139,7 +139,7 @@ a.nav-icon-container-selected:any-link {
 .settings-page .section-header > h2.title,
 .contact-page .section-header > h2.title,
 .post-options-label {
-  font-family: 'One UI Sans';
+  font-family: var(--one-ui-sans);
   color: var(--secondary);
   font-size: 14px;
   font-weight: 700;
@@ -158,7 +158,7 @@ a.skip-link:any-link {
   border-radius: var(--br-md);
   background: var(--primary);
   color: var(--background) !important;
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 16px;
   font-weight: 700;
   clip-path: inset(50%);
@@ -213,7 +213,7 @@ a.skip-link:any-link:focus-visible {
   background-color: var(--accent);
   color: var(--on-accent) !important;
   text-decoration: none;
-  font-family: 'One UI Sans';
+  font-family: var(--one-ui-sans);
   font-weight: 600;
   font-size: 16px;
   transition: transform 0.2s ease-out, box-shadow 0.2s ease-out;
@@ -356,7 +356,7 @@ button.list:hover {
 }
 
 .theme-card-label {
-  font-family: 'One UI Sans';
+  font-family: var(--one-ui-sans);
   font-weight: 500;
   font-size: var(--subheading-size);
   color: var(--secondary);
@@ -405,7 +405,7 @@ button.list:hover {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font-family: 'One UI Sans';
+  font-family: var(--one-ui-sans);
   font-weight: 400;
   font-size: var(--body-size);
 }
@@ -492,7 +492,7 @@ button.list:hover {
   flex-shrink: 0;
   font-size: var(--body-size);
   color: var(--secondary);
-  font-family: 'One UI Sans';
+  font-family: var(--one-ui-sans);
   font-weight: 400;
   width: 100%;
   height: auto;
@@ -1096,7 +1096,7 @@ button.media-card:hover {
   min-width: 0;
   margin: 0;
   color: var(--primary);
-  font-family: 'One UI Sans', var(--body), sans-serif;
+  font-family: var(--one-ui-sans-stack), sans-serif;
   font-size: 20px;
   font-weight: 700;
   line-height: 1.25;
@@ -1505,7 +1505,7 @@ button.media-card:hover {
   font-weight: 600;
   margin-right: 8px;
   display: inline-block;
-  font-family: 'One UI Sans';
+  font-family: var(--one-ui-sans);
   letter-spacing: 0.02em;
   flex-shrink: 0;
 }
@@ -1709,6 +1709,29 @@ button.media-card:hover {
   .stack-icon-image {
     border-radius: 17px;
   }
+}
+
+:root {
+  --one-ui-sans: 'One UI Sans';
+  --one-ui-sans-stack: var(--one-ui-sans), var(--body);
+}
+
+html[data-one-ui-sans-flex] {
+  --one-ui-sans: 'One UI Sans Flex', 'One UI Sans';
+  --one-ui-sans-stack: var(--one-ui-sans);
+  --body: var(--one-ui-sans);
+}
+
+html[data-one-ui-sans-flex] .rich-blog--chart {
+  --body: var(--one-ui-sans);
+  font-family: var(--body), system-ui, sans-serif;
+}
+
+@font-face {
+  font-family: 'One UI Sans Flex';
+  src: url('/fonts/one-ui-sans-flex.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
 }
 
 @font-face {
@@ -1933,7 +1956,7 @@ body.nav-collapsed .desktop-nav-shadow {
 
   .mobile-nav-label {
     font-size: 12.5px;
-    font-family: 'One UI Sans';
+    font-family: var(--one-ui-sans);
     line-height: 1.2;
     text-align: center;
     white-space: nowrap;
@@ -2060,7 +2083,7 @@ overflow: hidden;
 white-space: nowrap;
 font-size: 16px;
 font-weight: 600;
-font-family: 'One UI Sans';
+font-family: var(--one-ui-sans);
 transition: color 0.3s cubic-bezier(0.4, 0, 0.2, 1),
             opacity 0.18s ease 0.09s,
             max-width 0.24s cubic-bezier(0.4, 0, 0.2, 1) 0.05s,
@@ -2744,7 +2767,7 @@ justify-content: flex-start;
   border-radius: 6px;
   background: color-mix(in srgb, var(--primary) 5%, transparent);
   color: var(--secondary);
-  font: 500 11px/1.2 'One UI Sans', sans-serif;
+  font: 500 11px/1.2 var(--one-ui-sans), sans-serif;
   white-space: nowrap;
 }
 .sidebar-toggle { position: relative; }
@@ -2761,7 +2784,7 @@ justify-content: flex-start;
   border-radius: 20px;
   color: var(--primary);
   box-shadow: 0 6px 24px rgb(0 0 0 / 14%);
-  font: 14px/1.5 'One UI Sans', sans-serif;
+  font: 14px/1.5 var(--one-ui-sans), sans-serif;
   animation: shortcut-popover-in 140ms ease-out;
 }
 .shortcut-popover-surface { position: absolute; inset: -8px; pointer-events: none; }
@@ -2828,7 +2851,7 @@ justify-content: flex-start;
 .reading-layout-trigger,
 .reading-layout-menu,
 .reading-layout-menu button {
-  font-family: 'One UI Sans', var(--body), sans-serif;
+  font-family: var(--one-ui-sans-stack), sans-serif;
 }
 
 .page-loading-spinner {

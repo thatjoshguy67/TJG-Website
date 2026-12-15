@@ -73,7 +73,7 @@ a.blog-index-card:hover {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-weight: 600;
   color: #fff;
 }
@@ -115,7 +115,7 @@ a.blog-index-card:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
 }
 
 .blog-card-pill {
@@ -208,7 +208,7 @@ html[data-theme="dark"] .blog-card-pill-muted {
 }
 
 .design-project-title {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 18px;
   font-weight: 700;
   color: #fff;
@@ -218,7 +218,7 @@ html[data-theme="dark"] .blog-card-pill-muted {
 }
 
 .design-project-tag {
-  font-family: 'One UI Sans', sans-serif;
+  font-family: var(--one-ui-sans), sans-serif;
   font-size: 12px;
   font-weight: 600;
   color: #fff;

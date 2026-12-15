@@ -153,6 +153,17 @@ export const seslRedesignEnabled = flag({
 });
 
 const environment = process.env.VERCEL_ENV ?? process.env.NODE_ENV;
+export const oneUiSansFlexEnabled = flag<boolean>({
+  key: 'one-ui-sans-flex-enabled',
+  adapter: vercelAdapter(),
+  defaultValue: environment === 'development' || environment === 'preview',
+  description: 'Use One UI Sans Flex from GitHub at the existing site weights.',
+  options: [
+    { value: true, label: 'Enabled' },
+    { value: false, label: 'Disabled' },
+  ],
+});
+
 export const compactMobileNavEnabled = flag({
   key: 'compact-mobile-nav-enabled',
   adapter: vercelAdapter(),
