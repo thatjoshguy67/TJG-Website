@@ -35,7 +35,10 @@ test('revalidates the previous blob against main and streams the updated WOFF2',
     .mockResolvedValueOnce(new Response(null, { status: 304, headers: { ETag: etag } }))
     .mockResolvedValueOnce(new Response('wOF2', { headers: { ETag: updated, 'X-Private': 'private' } }));
 
-  expect((await GET(request)).status).toBe(304);
+  const unchanged = await GET(request);
+  expect(unchanged.status).toBe(304);
+  expect(unchanged.headers.get('Cache-Control')).toBe('private, no-cache');
+  expect(unchanged.headers.get('ETag')).toBe(etag);
   const result = await GET(request);
   expect(github).toHaveBeenCalledTimes(2);
   const [source, options] = github.mock.calls[1];
@@ -45,7 +48,7 @@ test('revalidates the previous blob against main and streams the updated WOFF2',
   expect(headers.get('If-None-Match')).toBe(etag);
   expect(headers.get('Authorization')).toBe('Bearer test-token');
   expect(result.headers.get('X-Private')).toBeNull();
-  expect(result.headers.get('Cache-Control')).toContain('max-age=60');
+  expect(result.headers.get('Cache-Control')).toBe('private, no-cache');
   expect(result.headers.get('Content-Type')).toBe('font/woff2');
   expect(result.headers.get('ETag')).toBe(updated);
   expect(await result.text()).toBe('wOF2');

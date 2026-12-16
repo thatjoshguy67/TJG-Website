@@ -55,11 +55,25 @@ test('the font playground previews all axes without changing the page', async ({
   await page.goto('/playground');
   const card = page.getByRole('group', { name: 'One UI Sans Flex', exact: true });
   const sample = card.getByRole('textbox', { name: 'Sample text' });
+  const small = card.getByRole('textbox', { name: 'Small text sample' });
   const slider = (name: string) => card.getByRole('slider', { name, exact: true });
   await expect(card.getByRole('slider')).toHaveCount(6);
   const initial = await axes(sample);
   const heading = page.locator('.top-app-bar-hero-title');
+  await expect(sample).toHaveValue('Open a new window ·');
+  await expect(small).toHaveValue(/29\.90 · Ångström · Việt ngữ/);
+  for (const [name, values] of [
+    ['Thin 9', [100, 125, -75, 1, 100, 144]],
+    ['Wide rounded italic', [900, 125, 75, 1, 100, 18]],
+    ['Narrow rounded italic', [900, 80, 75, 1, 100, 8]],
+  ] as const) {
+    await card.getByRole('button', { name }).click();
+    expect(await card.getByRole('slider').evaluateAll(nodes =>
+      nodes.map(node => (node as HTMLInputElement).valueAsNumber))).toEqual(values);
+    await expect(small).toHaveCSS('font-variation-settings', await axes(sample));
+  }
   await sample.fill('Quick brown fox');
+  await small.fill('Small 9');
   await card.getByRole('button', { name: 'List press' }).click();
   await expect(slider('Weight')).toHaveValue('400');
   await expect(slider('Width')).toHaveValue('100');
@@ -75,10 +89,13 @@ test('the font playground previews all axes without changing the page', async ({
   await expect(sample).toHaveCSS('font-variation-settings', /"opsz" 144/);
   await slider('Grade').press('Home');
   await expect(sample).toHaveCSS('font-variation-settings', /"GRAD" -75/);
+  await expect(small).toHaveCSS('font-variation-settings', /"GRAD" -75/);
   expect(await axes(heading)).not.toContain('"GRAD" -75');
   expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await card.getByRole('button', { name: 'Reset axes' }).click();
   await expect(sample).toHaveValue('Quick brown fox');
+  await expect(small).toHaveValue('Small 9');
+  await expect(small).toHaveCSS('font-variation-settings', initial);
   await expect(sample).toHaveCSS('font-variation-settings', initial);
   await context.addCookies([{ name: 'ff-one-ui-sans-flex-enabled', value: 'false', url: baseURL! }]);
   await page.reload();

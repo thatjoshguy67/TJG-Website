@@ -28,7 +28,9 @@ export async function GET(request: Request) {
   if (!font || (font.status !== 200 && font.status !== 304)) return unavailable(502);
 
   const responseHeaders = new Headers({
-    'Cache-Control': 'private, max-age=60, must-revalidate',
+    // Multiple outline revisions can share a version number. Validate the
+    // cached bytes by blob SHA on each load, including back-to-back previews.
+    'Cache-Control': 'private, no-cache',
     'Content-Type': 'font/woff2',
   });
   const etag = font.headers.get('ETag');
