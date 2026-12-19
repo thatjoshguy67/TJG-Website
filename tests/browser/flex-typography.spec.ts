@@ -490,6 +490,13 @@ test('the font playground preserves edits, applies OpenType and copies the previ
   await expect(card.getByLabel('Small text sample')).toHaveValue('1234567890');
   await choose('Followers');
   await expect(sample).toHaveValue('Followers +68\nacges 23569');
+  await choose('Width comparison');
+  await expect(sample).toHaveValue('One UI Sans');
+  await expect(card.getByLabel('Small text sample')).toHaveValue('oae sg 0689 · minimum wavy');
+  await choose('Greek and Cyrillic');
+  await expect(sample).toHaveValue('Θα ρσ φθ\nФ б в ю Л');
+  await choose('Fractions and powers');
+  await expect(sample).toHaveValue('½ 3/16 x² H₂O');
   await choose('Accents');
   await expect(sample).toHaveValue('ffȉ ffǐ ffĭ ffĩ ffī');
   await choose('Ligature pairs');
