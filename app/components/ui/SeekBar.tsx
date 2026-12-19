@@ -2,9 +2,10 @@
 
 import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 
-/** SeslSeekBar MODE_EXPAND. Keep keyboard and assistive technology on the native range. */
-export function SeekBar({ label, min, max, step = 1, value, format = String, onPreview, onChange }: {
+/** SeslSeekBar. Keep keyboard and assistive technology on the native range. */
+export function SeekBar({ label, min, max, step = 1, value, mode = 'expand', disabled, warningAt, format = String, onPreview, onChange }: {
   label: string; min: number; max: number; step?: number; value: number;
+  mode?: 'normal' | 'expand' | 'level'; disabled?: boolean; warningAt?: number;
   onPreview?: (n: number | null) => void; format?: (n: number) => string; onChange: (n: number) => void;
 }) {
   const track = useRef<HTMLSpanElement>(null);
@@ -12,6 +13,9 @@ export function SeekBar({ label, min, max, step = 1, value, format = String, onP
   const [preview, setPreview] = useState<number | null>(null);
   const [pointerFocus, setPointerFocus] = useState(false);
   const shown = preview ?? value;
+  const intervals = Math.round((max - min) / step);
+  const ticks = mode === 'level' && intervals > 0 && intervals <= 50 ? intervals + 1 : 0;
+  const warning = warningAt !== undefined && shown >= warningAt;
   function updatePreview(next: number | null) {
     setPreview(next);
     onPreview?.(next);
@@ -22,7 +26,7 @@ export function SeekBar({ label, min, max, step = 1, value, format = String, onP
     return min + (rtl ? 1 - fraction : fraction) * (max - min);
   }
   function begin(event: PointerEvent<HTMLInputElement>) {
-    if (!event.isPrimary || event.button !== 0) return;
+    if (disabled || !event.isPrimary || event.button !== 0) return;
     // WebKit quantizes the native track before the first input event.
     event.preventDefault();
     const input = event.currentTarget;
@@ -45,10 +49,10 @@ export function SeekBar({ label, min, max, step = 1, value, format = String, onP
     cancel();
     onChange(Math.min(max, min + Math.round((raw - min) / step) * step));
   }
-  return <label className="ui-seek">
+  return <label className="ui-seek" data-mode={mode} data-warning={warning || undefined}>
     <span>{label}</span><span aria-hidden="true">{format(shown)}</span>
     <span className="ui-seek-control" data-tracking={preview !== null || undefined} data-pointer-focus={pointerFocus || undefined}>
-      <input type="range" min={min} max={max} step={preview === null ? step : 'any'}
+      <input type="range" disabled={disabled} min={min} max={max} step={preview === null ? step : 'any'}
         value={shown} aria-label={label} aria-valuetext={format(shown)}
         onPointerDown={begin} onPointerMove={event => {
           if (drag.current?.id === event.pointerId) updatePreview(read(event.clientX));
@@ -59,6 +63,9 @@ export function SeekBar({ label, min, max, step = 1, value, format = String, onP
       <span className="ui-seek-track" aria-hidden="true" ref={track}
         style={{ '--seek-progress': (shown - min) / (max - min) } as CSSProperties}>
         <span />
+        {ticks > 0 && <span className="ui-seek-ticks">
+          {Array.from({ length: ticks }, (_, i) => <i key={i} />)}
+        </span>}
       </span>
     </span>
   </label>;

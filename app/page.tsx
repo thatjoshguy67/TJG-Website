@@ -16,6 +16,7 @@ import HomeHero from "./components/HomeHero";
 import TopAppBar from "./components/TopAppBar";
 import { Suspense } from "react";
 import PageTransition from './components/ui/PageTransition';
+import GoToTop from './components/ui/GoToTop';
 
 // Ensure flags are evaluated per-request (needed for toolbar overrides)
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export default async function Home() {
         </div>
       </div>
     </div>
+    <GoToTop />
     </PageTransition>
   );
 }

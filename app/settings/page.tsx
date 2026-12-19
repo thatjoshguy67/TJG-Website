@@ -1,6 +1,7 @@
 "use client";
 import { CategoryHeader, ItemGroup, ItemSection, NavigationRow, SwitchRow, ChoiceRow } from '../components/ui/Rows';
 import PageTransition from '../components/ui/PageTransition';
+import GoToTop from '../components/ui/GoToTop';
 
 import { localPreferences } from '../../lib/browserStorage';
 import { getSettingsReturnPath, rememberSettingsReturnPath } from '../../lib/settingsNavigation';
@@ -195,6 +196,7 @@ export default function Settings() {
           </Suspense>
         </div>
       </div>
+      <GoToTop />
     </PageTransition>
   );
 }

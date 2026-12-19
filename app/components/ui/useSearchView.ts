@@ -41,6 +41,21 @@ export function useSearchView({ inputRef: fieldRef, inline, editing, visible = t
   }, [inline, visible]);
 
   const focus = useEffectEvent(() => {
+    // Snapshot the button before focus expands the compact rail. Use its
+    // layout size so the press recoil doesn't change the starting diameter.
+    const anchor = anchorRef.current;
+    if (anchor?.classList.contains('floating-search-anchor')) {
+      const button = document.querySelector<HTMLElement>('.mobile-search-fab');
+      if (button) {
+        const rect = button.getBoundingClientRect();
+        const width = button.offsetWidth;
+        const bounds = anchor.getBoundingClientRect();
+        const rtl = getComputedStyle(anchor).direction === 'rtl';
+        const start = rtl ? bounds.left + width / 2 : bounds.right - width / 2;
+        anchor.style.setProperty('--fab-start-x', rect.left + rect.width / 2 - start + 'px');
+        anchor.style.setProperty('--fab-start-size', width + 'px');
+      }
+    }
     onOpen?.();
     // Synchronous with the tap so mobile browsers can show the keyboard.
     inputRef.current?.focus({ preventScroll: true });

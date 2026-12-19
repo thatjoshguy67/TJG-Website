@@ -1,6 +1,7 @@
 'use client';
 
-import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { SearchClearIcon } from './SearchIcons';
 import { useSesl } from '../ThemeProvider';
 
 export function Badge({ count, label = 'New', dot = false }: { count?: number; label?: string; dot?: boolean }) {
@@ -8,19 +9,43 @@ export function Badge({ count, label = 'New', dot = false }: { count?: number; l
     className={dot ? 'ui-row-dot' : 'ui-badge'}>{dot ? null : count === undefined ? 'N' : count > 99 ? '99+' : count}</span>;
 }
 
-export function EditText({ label, error, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string }) {
+export function ClearButton({ label, onClear, hidden = false }: {
+  label: string; onClear: () => void; hidden?: boolean;
+}) {
+  return <button type="button" className="ui-clear" aria-label={label} disabled={hidden} aria-hidden={hidden}
+    onMouseDown={event => event.preventDefault()}
+    onClick={event => { event.stopPropagation(); onClear(); }}>
+    <SearchClearIcon />
+  </button>;
+}
+
+export function EditText({ label, error, onClear, ...props }: InputHTMLAttributes<HTMLInputElement> & {
+  label: string; error?: string; onClear?: () => void;
+}) {
   const id = useId();
-  return <label className="ui-edit">
-    <span>{label}</span>
-    <input {...props} aria-invalid={!!error} aria-describedby={error ? id : undefined} />
-    {error && <span id={id} role="alert">{error}</span>}
-  </label>;
+  const input = useRef<HTMLInputElement>(null);
+  const inputId = props.id ?? id;
+  const description = [props['aria-describedby'], error && id + '-error'].filter(Boolean).join(' ');
+  return <div className="ui-edit">
+    {!props['aria-labelledby'] && <label htmlFor={inputId}>{label}</label>}
+    <div className="ui-edit-field">
+      <input {...props} ref={input} id={inputId} aria-invalid={!!error} aria-describedby={description || undefined} />
+      {onClear && <ClearButton label={`Clear ${label}`} hidden={props.disabled || props.readOnly || !props.value}
+        onClear={() => { onClear(); input.current?.focus({ preventScroll: true }); }} />}
+    </div>
+    {error && <span id={id + '-error'} role="alert">{error}</span>}
+  </div>;
 }
 
 export function LinearProgress({ label, value, max = 100 }: { label: string; value?: number; max?: number }) {
-  const sesl = useSesl();
-  if (!sesl && value === undefined) return <p role="status">{label}…</p>;
-  return <progress className="ui-progress" aria-label={label} max={max} value={value} />;
+  if (!useSesl()) return value === undefined ? <p role="status">{label}…</p>
+    : <progress className="ui-progress" aria-label={label} max={max} value={value} />;
+  const limit = max > 0 ? max : 1;
+  const current = value === undefined ? undefined : Math.max(0, Math.min(limit, value));
+  return <span role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={limit}
+    aria-valuenow={current} className="ui-progress">
+    <span style={current === undefined ? undefined : { transform: `scaleX(${current / limit})` }} />
+  </span>;
 }
 
 export function Subtabs<T extends string>({ label, options, value, onChange, children }: {

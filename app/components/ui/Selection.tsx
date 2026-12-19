@@ -12,7 +12,7 @@ export function useSelection(eligible: string[]) {
   function toggle(items: string[], checked: boolean) {
     setKeys(checked ? Array.from(new Set([...selected, ...items])) : selected.filter(key => !items.includes(key)));
   }
-  return { selected, toggle, clear: () => setKeys([]) };
+  return { selected, toggle, replace: setKeys, clear: () => setKeys([]) };
 }
 
 export function SelectionToolbar({ selection, visible, appBar = false }: {
@@ -43,29 +43,97 @@ export function SelectionActions({ action, clear, apply }: {
   </div>;
 }
 
-/** Only a stationary touch or pen press on row text can start selection. */
-export function useSelectionPress(start: (key: string) => void) {
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const origin = useRef({ x: 0, y: 0 });
+/** A swipe scrolls normally. Once a hold starts, dragging extends the range
+ * from the original row. Backtracking restores the previous selection. */
+export function useSelectionPress(start: (key: string) => void, selection: ReturnType<typeof useSelection>, selecting: boolean) {
+  const gesture = useRef<{ move: (x: number, y: number) => void; id: number; stop: (finish?: boolean) => void } | null>(null);
   const consumed = useRef(false);
-  function cancel() { clearTimeout(timer.current); }
+  function cancel() {
+    gesture.current?.stop();
+    gesture.current = null;
+  }
   useEffect(() => cancel, []);
+  useEffect(() => { if (!selecting) cancel(); }, [selecting]);
+  function end(event: PointerEvent) {
+    if (gesture.current?.id !== event.pointerId) return;
+    gesture.current.stop(event.type === 'pointerup');
+    gesture.current = null;
+  }
   return {
     onPointerDown(event: PointerEvent<HTMLElement>) {
+      if (!event.isPrimary || event.button !== 0) return;
       cancel();
       consumed.current = false;
-      if (!event.isPrimary || event.button !== 0 || event.pointerType === 'mouse') return;
-      const target = event.target as Element;
-      const key = target.closest<HTMLElement>('.ui-row-content')?.querySelector<HTMLElement>('[data-select-key]')?.dataset.selectKey;
+      if (event.pointerType === 'mouse') return;
+      const target = event.target as HTMLElement;
+      const key = target.closest('.ui-row-content')?.querySelector<HTMLElement>('[data-select-key]')?.dataset.selectKey;
       if (!key) return;
-      origin.current = { x: event.clientX, y: event.clientY };
-      timer.current = setTimeout(() => { consumed.current = true; start(key); }, 500);
+      const { currentTarget: list, pointerId, clientX, clientY } = event;
+      let y = clientY;
+      let frame = 0;
+      let last = key;
+      const initial = selection.selected;
+      const extend = (finish = false) => {
+        frame = 0;
+        const rows = Array.from(list.querySelectorAll<HTMLElement>('[data-select-key]'));
+        const first = rows.findIndex(row => row.dataset.selectKey === key);
+        if (first < 0) return;
+        // Moving across disabled rows must not select an override beyond the finger.
+        let index = first;
+        while (index + 1 < rows.length && rows[index + 1].closest('.ui-row')!.getBoundingClientRect().top <= y) index++;
+        while (index > 0 && rows[index - 1].closest('.ui-row')!.getBoundingClientRect().bottom >= y) index--;
+        const current = rows[index].dataset.selectKey!;
+        if (current !== last) {
+          last = current;
+          const range = rows.slice(Math.min(first, index), Math.max(first, index) + 1);
+          selection.replace([...new Set([...initial, ...range.map(row => row.dataset.selectKey!)])]);
+        }
+        if (finish) return;
+        const edge = Math.min(96, innerHeight / 5);
+        const dy = y < edge ? y - edge : Math.max(0, y - innerHeight + edge);
+        if (!dy) return;
+        const before = scrollY;
+        window.scrollBy({ top: Math.sign(dy) * Math.ceil(Math.min(16, Math.abs(dy) / 4)), behavior: 'instant' });
+        if (scrollY !== before) frame = requestAnimationFrame(() => extend());
+      };
+      // Touch-action is fixed at pointerdown. Cancel native panning only
+      // after activation, including when React replaces the original row.
+      const pan = (touch: TouchEvent) => {
+        if (touch.touches.length > 1) cancel();
+        else if (consumed.current && touch.cancelable) touch.preventDefault();
+      };
+      target.addEventListener('touchmove', pan, { passive: false });
+      const timer = setTimeout(() => {
+        consumed.current = true;
+        if (event.isTrusted) list.setPointerCapture(pointerId);
+        start(key);
+      }, 500);
+      gesture.current = {
+        id: pointerId,
+        move(x, nextY) {
+          if (!consumed.current) {
+            if (Math.hypot(x - clientX, nextY - clientY) > 10) cancel();
+            return;
+          }
+          y = nextY;
+          if (!frame) frame = requestAnimationFrame(() => extend());
+        },
+        stop(finish) {
+          clearTimeout(timer);
+          cancelAnimationFrame(frame);
+          if (finish && frame) extend(true);
+          target.removeEventListener('touchmove', pan);
+          if (list.hasPointerCapture(pointerId)) list.releasePointerCapture(pointerId);
+        },
+      };
     },
     onPointerMove(event: PointerEvent<HTMLElement>) {
-      if (Math.hypot(event.clientX - origin.current.x, event.clientY - origin.current.y) > 10) cancel();
+      if (gesture.current?.id === event.pointerId) gesture.current.move(event.clientX, event.clientY);
     },
-    onPointerUp: cancel,
-    onPointerCancel: cancel,
+    onPointerUp: end, onPointerCancel: end,
+    onLostPointerCapture(event: PointerEvent<HTMLElement>) {
+      if (event.target === event.currentTarget) end(event);
+    },
     onClickCapture(event: React.MouseEvent) {
       if (!consumed.current || event.detail === 0) return;
       consumed.current = false;

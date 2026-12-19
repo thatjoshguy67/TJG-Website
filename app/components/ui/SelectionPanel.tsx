@@ -30,7 +30,7 @@ export default function SelectionPanel({ options, label, action, onApply }: {
 
   return <ExpandableGroup label={label} onCollapse={clear}>
     <div className="ui-selection" ref={panel}>
-      <EditText type="search" label="Search" value={query} onChange={event => setQuery(event.target.value)} />
+      <EditText type="search" label="Search" value={query} onClear={() => setQuery('')} onChange={event => setQuery(event.target.value)} />
       <Subtabs label={label} value={tab} onChange={next => changeList(() => setTab(next))}
         options={[{ id: 'all', label: 'All' }, { id: 'selected', label: <>Selected <Badge count={selected.length} /></> }]}>
         <SelectionToolbar selection={selection} visible={visible.map(option => option.key)} />

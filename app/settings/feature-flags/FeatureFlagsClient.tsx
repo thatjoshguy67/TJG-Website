@@ -8,6 +8,7 @@ import TopAppBar, { TopAppBarTextAction } from "../../components/TopAppBar";
 import { useSesl } from '../../components/ThemeProvider';
 import { SelectionActions, SelectionToolbar, useSelection, useSelectionPress } from '../../components/ui/Selection';
 import { useOverlayDismiss } from '../../components/ui/useOverlayDismiss';
+import { ClearButton, EditText } from '../../components/ui/Controls';
 import { ChipGroup } from '../../components/ui/ChipGroup';
 import SearchPlate from '../../components/ui/SearchPlate';
 import { changeList, ListMotion } from '../../components/ui/ListMotion';
@@ -15,6 +16,7 @@ import Toast from '../../components/Toast';
 import Switch from "../../components/Switch";
 import { ActionRow, Caption, CheckboxRow, ChoiceRow, InformationRow, ItemSection } from "../../components/ui/Rows";
 import PageTransition from "../../components/ui/PageTransition";
+import GoToTop from "../../components/ui/GoToTop";
 import type { FlagDef, FlagCatalog } from '../../../lib/flagCatalog';
 
 const FLAG_COOKIE_PREFIX = 'ff-';
@@ -115,40 +117,8 @@ function OverrideControl({
   };
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          e.preventDefault();
-          onSelect('cloud');
-        }}
-        aria-label={`Revert ${label} to cloud value`}
-        aria-hidden={!isOverriding}
-        disabled={!isOverriding}
-        className="feature-flag-reset-button"
-        style={{
-          opacity: isOverriding ? 1 : 0,
-          pointerEvents: isOverriding ? 'auto' : 'none',
-          transition: 'opacity 0.15s ease-out',
-          width: '32px',
-          height: '32px',
-          borderRadius: '50%',
-          background: 'rgba(120,120,128,0.18)',
-          border: 'none',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 0,
-          flexShrink: 0,
-        }}
-      >
-        <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
-          <path d="M1 1L7 7M7 1L1 7" stroke="var(--secondary)" strokeWidth="1.5" strokeLinecap="round"/>
-        </svg>
-      </button>
-
+    <div className="flag-controls">
+      <ClearButton label={`Revert ${label} to cloud value`} hidden={!isOverriding} onClear={() => onSelect('cloud')} />
       <Switch
         id={`flag-toggle-${flagKey}`}
         checked={isOn}
@@ -182,11 +152,14 @@ function StringOverrideControl({
 }) {
   const isOverriding = value !== null;
   const [inputValue, setInputValue] = useState(value ?? '');
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string>();
 
-  const commitValue = () => {
+  const commitValue = (input: HTMLInputElement) => {
     const trimmed = inputValue.trim();
-    if (valueType === 'number' && trimmed && !Number.isFinite(Number(trimmed))) return;
+    if (input.validity.badInput || (valueType === 'number' && trimmed && !Number.isFinite(Number(trimmed)))) {
+      setError('Enter a valid number');
+      return;
+    }
     if (trimmed && trimmed !== value) {
       onChange(trimmed);
     } else if (!trimmed && isOverriding) {
@@ -195,81 +168,19 @@ function StringOverrideControl({
   };
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, width: '100%' }}>
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          e.preventDefault();
-          onClear();
-          setInputValue('');
-        }}
-        aria-label={`Revert ${label} to cloud value`}
-        aria-hidden={!isOverriding}
-        disabled={!isOverriding}
-        className="feature-flag-reset-button"
-        style={{
-          opacity: isOverriding ? 1 : 0,
-          pointerEvents: isOverriding ? 'auto' : 'none',
-          transition: 'opacity 0.15s ease-out',
-          width: '32px',
-          height: '32px',
-          borderRadius: '50%',
-          background: 'rgba(120,120,128,0.18)',
-          border: 'none',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 0,
-          flexShrink: 0,
-        }}
-      >
-        <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
-          <path d="M1 1L7 7M7 1L1 7" stroke="var(--secondary)" strokeWidth="1.5" strokeLinecap="round"/>
-        </svg>
-      </button>
-
-      {(
-        <input
-          ref={inputRef}
-          id={`flag-string-${flagKey}`}
-          className="feature-flag-control"
-          aria-labelledby={labelledBy}
-          type={valueType === 'number' ? 'number' : 'text'}
-          step={valueType === 'number' ? 'any' : undefined}
-          value={inputValue}
-          placeholder={defaultValue}
-          onChange={(e) => setInputValue(e.target.value)}
-          onBlur={commitValue}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              commitValue();
-              inputRef.current?.blur();
-            }
-          }}
-          style={{
-            fontFamily: "var(--one-ui-sans), sans-serif",
-            fontSize: '0.85rem',
-            padding: '6px 10px',
-            borderRadius: 'var(--br-sm)',
-            border: '1px solid rgba(120,120,128,0.2)',
-            background: isOverriding ? 'var(--container-background)' : 'transparent',
-            color: 'var(--primary)',
-            opacity: 1,
-            transition: 'border-color 0.15s ease-out',
-            width: '100%',
-            minWidth: 0,
-          }}
-          onFocus={(e) => {
-            e.target.style.borderColor = 'var(--accent)';
-          }}
-          onBlurCapture={(e) => {
-            e.target.style.borderColor = 'rgba(120,120,128,0.2)';
-          }}
-        />
-      )}
+    <div className="flag-controls">
+      <ClearButton label={`Revert ${label} to cloud value`} hidden={!isOverriding}
+        onClear={() => { setInputValue(''); setError(undefined); onClear(); }} />
+      <EditText label={label} error={error} id={`flag-string-${flagKey}`} aria-labelledby={labelledBy}
+        type={valueType === 'number' ? 'number' : 'text'} step={valueType === 'number' ? 'any' : undefined}
+        value={inputValue} placeholder={defaultValue} onBlur={event => commitValue(event.currentTarget)}
+        onChange={event => { setInputValue(event.target.value); setError(undefined); }}
+        onKeyDown={event => {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            event.currentTarget.blur();
+          }
+        }} />
     </div>
   );
 }
@@ -342,7 +253,7 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
     if (filter === 'Default') setFilter('Overridden');
     setSelecting(true);
   }
-  const press = useSelectionPress(start);
+  const press = useSelectionPress(start, selection, selecting);
   function finish() {
     modeScroll.current = window.scrollY;
     setSelecting(false);
@@ -419,6 +330,7 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
         )}
         <div className="section-header" />
       </div>
+      {!selecting && <GoToTop />}
       {sesl && <SearchPlate label="Search flags" placeholder="Search flags" value={query} onChange={setQuery} />}
     </>
   );
@@ -426,7 +338,7 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
   function renderFlag(flag: FlagDef) {
     const labelId = `flag-label-${flag.key}`;
     const overridden = overrides.includes(flag);
-    const label = <span id={labelId} data-select-key={sesl && overridden && !selecting ? flag.key : undefined}>{flag.name}</span>;
+    const label = <span id={labelId} data-select-key={sesl && overridden ? flag.key : undefined}>{flag.name}</span>;
     const baseline = `${flag.key === CONTENT_PREVIEW.key ? 'Site default' : flag.source === 'vercel' ? 'Cloud value' : 'Application default'}: ${String(flag.defaultValue)}`;
     const description = <>{flag.description}<br />{baseline}</>;
     if (selecting) {

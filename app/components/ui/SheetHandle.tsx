@@ -1,51 +1,81 @@
-import { useRef, type PointerEvent } from 'react';
+import { useEffect, useEffectEvent, useRef } from 'react';
 
 type Sample = { y: number; time: number };
 
 export default function SheetHandle({ dismiss }: { dismiss: () => void }) {
-  const drag = useRef<{ id: number; origin: number; samples: Sample[] } | null>(null);
-  function start(event: PointerEvent<HTMLDivElement>) {
-    const dialog = event.currentTarget.closest('dialog');
-    if (!dialog || !event.isPrimary || event.button !== 0 || dialog.dataset.closing) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    // A second touch can interrupt the return spring at any point.
-    const transform = getComputedStyle(dialog).transform;
-    const offset = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;
-    dialog.setAttribute('data-dragging', '');
-    dialog.style.setProperty('--drag', offset + 'px');
-    drag.current = { id: event.pointerId, origin: event.clientY - offset,
-      samples: [{ y: event.clientY, time: event.timeStamp }] };
-  }
-
-  function move(event: PointerEvent<HTMLDivElement>) {
-    const gesture = drag.current;
-    if (!gesture || event.pointerId !== gesture.id) return;
-    const samples = gesture.samples;
-    samples.push({ y: event.clientY, time: event.timeStamp });
-    while (samples.length > 1 && event.timeStamp - samples[0].time > 100) samples.shift();
-    const offset = Math.max(0, event.clientY - gesture.origin);
-    event.currentTarget.closest('dialog')?.style.setProperty('--drag', offset + 'px');
-    return offset;
-  }
-
-  function end(event: PointerEvent<HTMLDivElement>) {
-    const dialog = event.currentTarget.closest('dialog');
-    const gesture = drag.current;
-    if (!dialog || !gesture || event.pointerId !== gesture.id) return;
-    const offset = event.type === 'pointerup' ? move(event) : 0;
-    const first = gesture.samples[0];
-    const speed = (event.clientY - first.y) / Math.max(1, event.timeStamp - first.time);
-    drag.current = null;
-    dialog.removeAttribute('data-dragging');
-    if (offset && (offset > dialog.offsetHeight * .32 || (offset > 12 && speed > .65))) {
-      // Retain the drag transform. The exit animation adds only the remaining travel.
-      dialog.style.setProperty('--sheet-exit', Math.max(0, innerHeight - dialog.getBoundingClientRect().top) + 'px');
-      dismiss();
-    } else {
-      dialog.style.removeProperty('--drag');
+  const handle = useRef<HTMLDivElement>(null);
+  const close = useEffectEvent(dismiss);
+  useEffect(() => {
+    const grip = handle.current!;
+    const dialog = grip.closest('dialog')!;
+    const body = dialog.querySelector<HTMLElement>('.ui-dialog-body')!;
+    let drag: { id: number; x: number; origin: number; samples: Sample[]; active: boolean } | null = null;
+    function activate() {
+      if (!drag) return;
+      drag.active = true;
+      dialog.setPointerCapture(drag.id);
+      // Allow a second drag to interrupt the return spring.
+      const transform = getComputedStyle(dialog).transform;
+      const offset = transform === 'none' ? 0 : new DOMMatrixReadOnly(transform).m42;
+      drag.origin -= offset;
+      dialog.setAttribute('data-dragging', '');
+      dialog.style.setProperty('--drag', offset + 'px');
     }
-  }
-
-  return <div className="ui-sheet-handle" aria-hidden="true" onPointerDown={start} onPointerMove={move}
-    onPointerUp={end} onPointerCancel={end} onLostPointerCapture={end} />;
+    function start(event: PointerEvent) {
+      if (!event.isPrimary || event.button !== 0 || dialog.dataset.closing || !grip.offsetHeight) return;
+      const target = event.target as Element;
+      if (target !== grip && (!target.closest('.ui-dialog-body, .ui-dialog-title') ||
+        target.closest('input, label, textarea, button, select, a, [contenteditable], [role="slider"]'))) return;
+      // A mouse drag starting on decorative artwork can otherwise select the
+      // controls below it and auto-scroll the body under the pointer.
+      if (event.pointerType === 'mouse' && target.closest('[aria-hidden="true"]')) event.preventDefault();
+      if (target !== grip && body.scrollTop > 0) return;
+      drag = { id: event.pointerId, x: event.clientX, origin: event.clientY, active: false,
+        samples: [{ y: event.clientY, time: event.timeStamp }] };
+      if (target === grip) activate();
+    }
+    function move(event: PointerEvent) {
+      if (!drag || event.pointerId !== drag.id) return;
+      if (!drag.active) {
+        const dy = event.clientY - drag.origin;
+        const dx = Math.abs(event.clientX - drag.x);
+        if (Math.max(dx, Math.abs(dy)) < 5) return;
+        if (dy <= dx || body.scrollTop > 0) { drag = null; return; }
+        activate();
+      }
+      const samples = drag.samples;
+      samples.push({ y: event.clientY, time: event.timeStamp });
+      while (samples.length > 1 && event.timeStamp - samples[0].time > 100) samples.shift();
+      const offset = Math.max(0, event.clientY - drag.origin);
+      dialog.style.setProperty('--drag', offset + 'px');
+      return offset;
+    }
+    function pan(event: TouchEvent) {
+      if (drag?.active && event.touches.length === 1 && event.cancelable) event.preventDefault();
+    }
+    function end(event: PointerEvent) {
+      if (!drag || event.pointerId !== drag.id) return;
+      if (event.type === 'lostpointercapture' && event.target !== dialog) return;
+      if (!drag.active) { drag = null; return; }
+      const offset = event.type === 'pointerup' ? move(event) : 0;
+      const first = drag.samples[0];
+      const speed = (event.clientY - first.y) / Math.max(1, event.timeStamp - first.time);
+      drag = null;
+      dialog.removeAttribute('data-dragging');
+      if (offset && (offset > dialog.offsetHeight * .32 || (offset > 12 && speed > .65))) {
+        dialog.style.setProperty('--sheet-exit', Math.max(0, innerHeight - dialog.getBoundingClientRect().top) + 'px');
+        close();
+      } else dialog.style.removeProperty('--drag');
+    }
+    const controller = new AbortController();
+    const { signal } = controller;
+    dialog.addEventListener('pointerdown', start, { signal });
+    dialog.addEventListener('pointermove', move, { signal });
+    dialog.addEventListener('touchmove', pan, { signal, passive: false });
+    dialog.addEventListener('pointerup', end, { signal });
+    dialog.addEventListener('pointercancel', end, { signal });
+    dialog.addEventListener('lostpointercapture', end, { signal });
+    return () => controller.abort();
+  }, []);
+  return <div ref={handle} className="ui-sheet-handle" aria-hidden="true" />;
 }

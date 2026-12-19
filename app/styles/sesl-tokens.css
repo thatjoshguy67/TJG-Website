@@ -319,6 +319,10 @@ html[data-theme="dark"] {
 
   --sesl-disabled-alpha: .4; /* sesl_disabled_color_alpha */
   --sesl-rim-color: rgb(255 255 255 / 70%);
+  --sesl-subtab-fill: #e4e4e7;
+  --sesl-seek-disabled: #dedee1;
+  --sesl-tick-disabled: #a6a6a9;
+  --sesl-seek-normal-track: #17171a1a;
 
   /* Interpolators */
   --sesl-ease-standard: cubic-bezier(.22, .25, 0, 1); /* sesl_interpolator_22_25_0_1, menu popup, chip, recoil release */
@@ -349,8 +353,22 @@ html[data-theme="dark"] {
   --sesl-recoil-card: .98;
   --sesl-recoil-list: .99;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sesl-rim-color: rgb(255 255 255 / 10%); } }
-html[data-theme="dark"] { --sesl-rim-color: rgb(255 255 255 / 10%); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --sesl-rim-color: rgb(255 255 255 / 10%);
+    --sesl-subtab-fill: #2d2d30;
+    --sesl-seek-disabled: #5a5a5d;
+    --sesl-tick-disabled: #77777a;
+    --sesl-seek-normal-track: #fcfcff26;
+  }
+}
+html[data-theme="dark"] {
+  --sesl-rim-color: rgb(255 255 255 / 10%);
+  --sesl-subtab-fill: #2d2d30;
+  --sesl-seek-disabled: #5a5a5d;
+  --sesl-tick-disabled: #77777a;
+  --sesl-seek-normal-track: #fcfcff26;
+}
 
 /* SemBlurInfo CurveParameter presets (r, s, level, xmin, xmax, ymin, ymax), e.g.
  * component MD light (240, .4, 20, 15, 235, 173.1, 249.6). Native rendering maps

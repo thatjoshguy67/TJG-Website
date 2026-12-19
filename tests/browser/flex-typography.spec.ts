@@ -473,7 +473,10 @@ test('the font playground preserves edits, applies OpenType and copies the previ
   }));
   await page.goto('/playground');
   const card = page.getByRole('group', { name: 'One UI Sans Flex', exact: true });
-  const choose = (name: string) => card.getByLabel('Specimen').selectOption({ label: name });
+  const choose = async (name: string, label = 'Specimen') => {
+    await card.getByRole('button', { name: label, exact: true }).click();
+    await page.getByRole('menuitemradio', { name, exact: true }).click();
+  };
   const sample = card.getByLabel('Sample text', { exact: true });
   await sample.fill('My own text');
   await choose('Accents');
@@ -488,8 +491,8 @@ test('the font playground preserves edits, applies OpenType and copies the previ
   await expect(sample).toHaveValue('Il1 · O0');
   await choose('OpenType');
   await card.getByText('OpenType features').click();
-  await card.getByRole('combobox', { name: 'Figures', exact: true }).selectOption('onum');
-  await card.getByRole('combobox', { name: 'Spacing', exact: true }).selectOption('tnum');
+  await choose('Old-style', 'Figures');
+  await choose('Tabular', 'Spacing');
   for (const name of ['Fractions', 'Small caps', 'Ligatures', 'Caps punctuation']) {
     await card.getByRole('button', { name, exact: true }).click();
   }

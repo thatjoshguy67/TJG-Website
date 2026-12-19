@@ -2,6 +2,8 @@
 
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Button, Chip } from '../components/ui/Button';
+import { CompoundInput } from '../components/ui/CompoundInput';
+import Spinner from '../components/ui/Spinner';
 import { SeekBar } from '../components/ui/SeekBar';
 
 // One UI Sans Flex fvar coordinates. Optical size is independent of the
@@ -117,10 +119,8 @@ export default function FontPlayground() {
   if (unavailable) return <p role="status">One UI Sans Flex couldn’t load. Reload to try again.</p>;
   return <div className="font-playground" role="group" aria-label="One UI Sans Flex" data-playing={playing || undefined}>
     <div className="playground-demo-row font-tools">
-      <select aria-label="Specimen" value={index} onChange={e => setIndex(Number(e.target.value))}>
-        {samples.map(({ name }, i) => <option key={name} value={i}>{name}</option>)}
-        <option value={samples.length}>Interface</option>
-      </select>
+      <Spinner label="Specimen" value={String(index)} onChange={value => setIndex(Number(value))}
+        options={[...samples.map(sample => sample.name), 'Interface'].map((label, i) => ({ label, value: String(i) }))} />
       <Button emphasis="low" size="compact" aria-pressed={playing} onClick={() => {
         if (!playing) {
           apply(values === presets[0].settings ? presets[1].settings : presets[0].settings);
@@ -143,12 +143,10 @@ export default function FontPlayground() {
     <details className="font-options">
       <summary>OpenType features</summary>
       <div className="font-figure-options">
-        <label>Spacing<select value={spacing} onChange={e => { setSpacing(e.target.value); setCopy(null); }}>
-          <option value="">Default</option><option value="tnum">Tabular</option><option value="pnum">Proportional</option>
-        </select></label>
-        <label>Figures<select value={figures} onChange={e => { setFigures(e.target.value); setCopy(null); }}>
-          <option value="">Default</option><option value="lnum">Lining</option><option value="onum">Old-style</option>
-        </select></label>
+        <div>Spacing<Spinner narrow label="Spacing" value={spacing} onChange={value => { setSpacing(value); setCopy(null); }}
+          options={[{ value: '', label: 'Default' }, { value: 'tnum', label: 'Tabular' }, { value: 'pnum', label: 'Proportional' }]} /></div>
+        <div>Figures<Spinner narrow label="Figures" value={figures} onChange={value => { setFigures(value); setCopy(null); }}
+          options={[{ value: '', label: 'Default' }, { value: 'lnum', label: 'Lining' }, { value: 'onum', label: 'Old-style' }]} /></div>
       </div>
       <div className="font-presets">
         {toggles.map(([tag, label]) => <Chip key={tag} aria-pressed={options[tag]} onClick={() => {
@@ -175,7 +173,7 @@ export default function FontPlayground() {
           onChange={n => apply({ ...values, [tag]: Number(n.toFixed(2)) }, auto && tag !== 'opsz')} />
       ))}
     </div>
-    <label className="font-auto"><input type="checkbox" checked={auto}
+    <label className="font-auto"><CompoundInput type="checkbox" checked={auto}
       onChange={e => apply(values, e.target.checked)} /> Automatic optical size</label>
     <div className="playground-demo-row">
       <Button emphasis="low" onClick={() => apply(defaults)}>Reset axes</Button>

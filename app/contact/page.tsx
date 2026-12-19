@@ -5,6 +5,7 @@ import Footer from '../components/Footer';
 import TopAppBar from "../components/TopAppBar";
 import { Discord, Telegram } from '@thatjoshguy/oneui-icons';
 import PageTransition from '../components/ui/PageTransition';
+import GoToTop from '../components/ui/GoToTop';
 
 function ContactLink({ href, label, detail, icon: Icon }: { href: string; label: string; detail: string; icon: typeof Discord }) {
   return (
@@ -81,6 +82,7 @@ export default function Contact() {
         </div>
       </div>
     </div>
+      <GoToTop />
     </PageTransition>
   );
 }

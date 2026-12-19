@@ -860,13 +860,17 @@ test('selection in Playground can be filtered, changed with tabs and undone', as
   await page.goto('/playground');
   await page.getByRole('button', { name: 'Select options' }).click();
   const selection = page.locator('.ui-selection');
+  await selection.getByRole('searchbox').fill('no results');
+  await selection.getByRole('button', { name: 'Clear Search' }).click();
+  await expect(selection.getByRole('searchbox')).toBeFocused();
+  await expect(selection.getByRole('searchbox')).toHaveValue('');
   await selection.getByRole('searchbox').fill('notif');
   await selection.getByRole('checkbox', { name: 'Select all' }).click();
   await selection.getByRole('tab', { name: 'All' }).press('ArrowRight');
   await expect(selection.locator('.ui-group').getByRole('checkbox')).toHaveCount(1);
   await selection.getByRole('button', { name: 'Remove selected' }).click();
   await expect(selection.locator('.ui-group').getByRole('checkbox')).toHaveCount(2);
-  await expect(page.getByRole('progressbar', { name: 'Options remaining' })).toHaveAttribute('value', '2');
+  await expect(page.getByRole('progressbar', { name: 'Options remaining' })).toHaveAttribute('aria-valuenow', '2');
   await expect(page.getByText('2 of 3', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(selection.locator('.ui-group').getByRole('checkbox')).toHaveCount(3);
@@ -1340,4 +1344,72 @@ test('switching to selection keeps the pressed flag and its action in view', asy
   await page.keyboard.press('Escape');
   await expect(target).toBeInViewport();
   expect(Math.abs((await target.boundingBox())!.y - before!.y)).toBeLessThan(3);
+});
+
+test('slider variants fill their panel and keep the disabled level in sync', async ({ page }) => {
+  await page.setViewportSize({ width: 862, height: 1038 });
+  await page.goto('/playground');
+  const panel = page.locator('.panel').filter({ has: page.getByRole('slider', { name: 'Intensity' }) });
+  const tracks = panel.locator('.ui-seek-track');
+  await expect(tracks).toHaveCount(3);
+  const available = await panel.evaluate(el => {
+    const style = getComputedStyle(el);
+    return el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  });
+  for (const track of await tracks.all()) {
+    expect(Math.abs((await track.boundingBox())!.width - (available - 6))).toBeLessThan(1);
+  }
+  await expect(tracks.first()).toHaveCSS('height', '3px');
+  await expect(tracks.nth(1).locator('.ui-seek-ticks i')).toHaveCount(6);
+  await panel.getByRole('slider', { name: 'Intensity' }).press('ArrowRight');
+  const disabled = panel.getByRole('slider', { name: 'Preview level' });
+  await expect(disabled).toBeDisabled();
+  await expect(disabled).toHaveValue('4');
+  await panel.getByRole('slider', { name: 'Volume' }).press('End');
+  await expect(panel.locator('[data-warning]')).toHaveCount(1);
+  await expect.poll(() => tracks.first().evaluate(el => [
+    getComputedStyle(el, '::after').borderColor,
+    getComputedStyle(el.firstElementChild!, '::before').backgroundColor,
+  ])).toEqual(['rgb(230, 91, 23)', 'rgb(230, 91, 23)']);
+});
+
+test('a downward drag dismisses a sheet from content only at the scroll boundary', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto('/settings');
+  await page.getByRole('button', { name: /^Blur effects/ }).click();
+  const body = page.locator('.ui-dialog-body');
+  await body.evaluate(el => { el.style.maxHeight = '160px'; el.scrollTop = 12; });
+  const drag = async () => {
+    const bounds = (await body.boundingBox())!;
+    await page.mouse.move(bounds.x + 66, bounds.y + 25);
+    await page.mouse.down();
+    await page.mouse.move(bounds.x + 66, bounds.y + 165, { steps: 6 });
+    await page.mouse.up();
+  };
+  await drag();
+  await expect(body).toBeVisible();
+  await body.evaluate(el => { el.scrollTop = 0; });
+  await drag();
+  await expect(body).toHaveCount(0);
+});
+
+test('dragging a held override extends and reverses the selection range', async ({ page }) => {
+  await page.setViewportSize({ width: 470, height: 1000 });
+  await page.goto('/settings/feature-flags');
+  await page.getByRole('button', { name: 'Overridden', exact: true }).click();
+  const list = page.locator('.feature-flags');
+  const rows = list.locator('[data-select-key]');
+  await expect(rows).toHaveCount(3);
+  await list.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const pointer = { pointerType: 'touch', isPrimary: true, pointerId: 4, button: 0 };
+  const count = page.locator('.ui-context-bar [role=status]');
+  await rows.first().dispatchEvent('pointerdown', pointer);
+  await expect(count).toHaveText('1 selected');
+  for (const index of [2, 1, 0]) {
+    const rect = (await rows.nth(index).boundingBox())!;
+    await list.dispatchEvent('pointermove', { ...pointer, clientY: rect.y + rect.height / 2 });
+    await expect(count).toHaveText(`${index + 1} selected`);
+  }
+  await list.dispatchEvent('pointerup', pointer);
+  await expect(list.locator('input:checked')).toHaveCount(1);
 });

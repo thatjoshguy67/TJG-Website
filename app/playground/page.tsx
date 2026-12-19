@@ -12,6 +12,7 @@ import { ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_LIGHT_BACKGROUNDS, ACCEN
 import TopAppBar from "../components/TopAppBar";
 import { Caption, CategoryHeader, ItemGroup, NavigationRow, InformationRow, SwitchRow } from '../components/ui/Rows';
 import BlurPreference from '../components/BlurPreference';
+import { SeekBar } from '../components/ui/SeekBar';
 import SelectionPanel from '../components/ui/SelectionPanel';
 import { Badge, LinearProgress } from '../components/ui/Controls';
 import { ChipGroup } from '../components/ui/ChipGroup';
@@ -149,16 +150,27 @@ function DemoTypography() {
 /*  Badge / chip variants                                              */
 /* ------------------------------------------------------------------ */
 const sampleOptions = ['Notifications', 'Dark mode sync', 'Experimental'].map(name => ({ key: name, name }));
+function DemoSliders() {
+  const [volume, setVolume] = useState(60);
+  const [level, setLevel] = useState(3);
+  return <>
+    <SeekBar label="Volume" mode="normal" value={volume} min={0} max={100} warningAt={80}
+      format={n => Math.round(n) + '%'} onChange={setVolume} />
+    <SeekBar label="Intensity" mode="level" value={level} min={0} max={5} format={n => String(Math.round(n))} onChange={setLevel} />
+    <SeekBar label="Preview level" mode="level" value={level} min={0} max={5} disabled onChange={setLevel} />
+  </>;
+}
+
 function DemoSelection() {
   const [options, setOptions] = useState(sampleOptions);
   const [previous, setPrevious] = useState(sampleOptions);
   const [notice, setNotice] = useState(false);
   return <>
-    <label className="playground-options-progress">
+    <div className="playground-options-progress">
       <span>Options remaining</span>
       <span>{options.length} of {sampleOptions.length}</span>
       <LinearProgress label="Options remaining" max={sampleOptions.length} value={options.length} />
-    </label>
+    </div>
     {options.length ? <SelectionPanel options={options} label="Select options" action="Remove selected"
       onApply={keys => {
         setPrevious(options);
@@ -324,6 +336,9 @@ function PlaygroundContent() {
             {sesl && <>
               <Section title="Display controls" description="Open the row to try the slider and checkbox. Changes stay in this preview." bare>
                 <ItemGroup><BlurPreference preview /></ItemGroup>
+              </Section>
+              <Section title="Sliders" description="Volume turns orange at 80%. The disabled slider mirrors the intensity.">
+                <DemoSliders />
               </Section>
               <Section title="Selection" description="Filter options, select several and undo a removal." bare>
                 <DemoSelection />

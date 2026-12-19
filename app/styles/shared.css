@@ -1510,22 +1510,6 @@ button.media-card:hover {
   flex-shrink: 0;
 }
 
-.feature-flag-control:focus-visible,
-.feature-flag-reset-button:focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
-
-.feature-flag-control::placeholder {
-  color: var(--secondary);
-  opacity: 1;
-}
-
-.feature-flag-reset-button:disabled {
-  visibility: hidden;
-}
-
-
 /* ============================================
    STACK ICON GRID (hidden, kept for reference)
    ============================================ */

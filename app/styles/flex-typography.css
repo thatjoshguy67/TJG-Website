@@ -46,7 +46,7 @@
     --flex-feedback: font-variation-settings var(--flex-release);
   }
   :root[data-flex-effects] .ui-subtabs button {
-    transition: transform 250ms var(--sesl-ease-standard), font-weight 180ms var(--sesl-ease-standard), var(--flex-feedback);
+    transition: var(--tab-motion), var(--flex-feedback);
   }
   :where(:root[data-flex-effects]) :is(.ui-button, .ui-chip, .ui-dialog-button) {
     transition: box-shadow 350ms var(--sesl-ease-recoil-fade), transform var(--sesl-duration-recoil-release) var(--sesl-ease-standard),

@@ -7,6 +7,7 @@ import TopAppBar from "../components/TopAppBar";
 import { Shopping } from "@thatjoshguy/oneui-icons";
 import { connection } from 'next/server';
 import PageTransition from '../components/ui/PageTransition';
+import GoToTop from '../components/ui/GoToTop';
 
 export default async function Shop() {
   await connection();
@@ -53,6 +54,7 @@ export default async function Shop() {
         </div>
       </div>
     </div>
+      <GoToTop />
     </PageTransition>
   );
 }

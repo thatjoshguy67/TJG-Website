@@ -845,8 +845,12 @@
 ::view-transition-old(sesl-search-fab):only-child, ::view-transition-old(sesl-nav-tabs):only-child { animation: ui-fade-out 150ms linear both; }
 ::view-transition-new(sesl-search-fab):only-child, ::view-transition-new(sesl-nav-tabs):only-child { animation: ui-fade-in 150ms linear both; }
 @keyframes sesl-fab-glyph { to { color: var(--sesl-sys-on-surface-container-high); } }
-@keyframes sesl-fab-lift { from { translate: 0 var(--sesl-fab-lift); } }
-@keyframes sesl-fab-grow { from { width: var(--sesl-fab-size); height: var(--sesl-fab-size); min-height: var(--sesl-fab-size); } }
+@keyframes sesl-fab-lift {
+  from { translate: var(--fab-start-x, 0px) calc(var(--sesl-fab-lift) + (var(--fab-start-size, 56px) - var(--sesl-fab-size)) / 2); }
+}
+@keyframes sesl-fab-grow {
+  from { width: var(--fab-start-size, 56px); height: var(--fab-start-size, 56px); min-height: var(--fab-start-size, 56px); }
+}
 @keyframes sesl-fab-shrink { to { width: var(--sesl-fab-size); height: var(--sesl-fab-size); min-height: var(--sesl-fab-size); } }
 @keyframes sesl-fab-drop { to { translate: 0 var(--sesl-fab-lift); } }
 @media (prefers-reduced-motion: reduce) {

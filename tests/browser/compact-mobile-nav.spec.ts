@@ -152,7 +152,20 @@ test('four compact tabs stay centred with search and expand when it opens', asyn
   expect(fab.x - rail.x - rail.width).toBeCloseTo(5, 0);
   expect(fab.y + fab.height / 2).toBeCloseTo(rail.y + rail.height / 2, 0);
   expect(rail.x).toBeCloseTo(390 - fab.x - fab.width, 0);
+  // Sample the first frame before the anchor's own delayed max-width transition can move it.
+  const freeze = await page.addStyleTag({ content: `
+    .floating-search-anchor[data-fab-state=open] { transition-delay: 10s !important; }
+    .floating-search-bar { animation-play-state: paused !important; }
+  ` });
   await search.click();
+  const start = await page.locator('.floating-search-anchor[data-fab-state=open] .floating-search-bar').evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    return { centre: rect.x + rect.width / 2, width: rect.width, y: rect.y };
+  });
+  await freeze.evaluate(el => el.parentNode?.removeChild(el));
+  expect(start.width).toBeCloseTo(fab.width, 0);
+  expect(start.centre).toBeCloseTo(fab.x + fab.width / 2, 0);
+  expect(Math.abs(start.y - fab.y)).toBeLessThan(1);
   await expect(tabs).toHaveCSS('width', '304px');
   await expect(tabs).toHaveCSS('height', '56px');
   await expect(tabs.locator('.mobile-nav-label').first()).toHaveCSS('opacity', '1');
