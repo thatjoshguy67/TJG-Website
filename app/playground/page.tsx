@@ -295,7 +295,7 @@ function PlaygroundContent() {
 
         <div className="card-columns-layout playground-columns">
           <div className="card-column">
-            {flexFont && <Section title="One UI Sans Flex" description="Version 1.120 by Josh Skinner. Try Narrow text for softer curves, Classic wide at 125 for the original shapes or Expanded for slightly heavier strokes.">
+            {flexFont && <Section title="One UI Sans Flex" description="Version 1.121 by Josh Skinner. Choose the 6 and 9 specimen and try Rounded Black to see the revised curves. Turn on Fractions under OpenType features to compare fraction lengths.">
               <FontPlayground />
             </Section>}
 

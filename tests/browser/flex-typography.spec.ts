@@ -72,6 +72,7 @@ test('the font playground previews all axes without changing the page', async ({
     ['Expanded', [540, 151, 0, 0, 0, 18]],
     ['Narrow text', [400, 60, 0, 0, 0, 18]],
     ['Narrow Black', [900, 60, 0, 0, 0, 18]],
+    ['Rounded Black', [900, 60, 75, 0, 100, 8]],
   ] as const) {
     await card.getByRole('button', { name }).click();
     expect(await card.getByRole('slider').evaluateAll(nodes =>
@@ -484,12 +485,27 @@ test('the font playground preserves edits, applies OpenType and copies the previ
     await page.getByRole('menuitemradio', { name, exact: true }).click();
   };
   const sample = card.getByLabel('Sample text', { exact: true });
-  await sample.fill('My own text');
+  await sample.click();
+  await sample.selectText();
+  await page.keyboard.insertText('My own text');
+  await expect(sample).toHaveValue('My own text');
   await choose('Wide curves');
   await expect(sample).toHaveValue('Open a new\nwindow ·');
   await expect(card.getByLabel('Small text sample')).toHaveValue('1234567890');
   await choose('Followers');
   await expect(sample).toHaveValue('Followers +68\nacges 23569');
+  await choose('6 and 9');
+  await card.getByRole('button', { name: 'Rounded Black', exact: true }).click();
+  await expect(sample).toHaveValue('69');
+  await expect(card.getByLabel('Small text sample')).toHaveValue('Followers +68 · 6969 · 09:46');
+  await choose('Interface symbols');
+  await expect(sample).toHaveValue('← → ↔ ✓ ✗\n★ ☆ ♥ ⋯');
+  await choose('Spacing and pairs');
+  await expect(sample).toHaveValue('Œuvre · Æsir\n§ 12');
+  await expect(card.getByLabel('Small text sample')).toHaveValue('1 234 · 1\u00a0234 · 1\u202f234');
+  await choose('Fraction lengths');
+  await expect(sample).toHaveValue('1/32  3/32\n1/1000');
+  await card.getByRole('button', { name: 'Reset axes' }).click();
   await choose('Width comparison');
   await expect(sample).toHaveValue('One UI Sans');
   await expect(card.getByLabel('Small text sample')).toHaveValue('oae sg 0689 · minimum wavy');
