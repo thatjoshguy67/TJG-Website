@@ -306,3 +306,48 @@ html[data-corner-smoothing="true"] .playground-chip:focus-visible {
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
+
+.font-playground { grid-template-columns: minmax(0, 1fr); }
+.font-samples textarea {
+  font-optical-sizing: inherit;
+  font-feature-settings: inherit;
+}
+.font-playground select {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  color: var(--primary);
+  background-color: var(--sesl-sys-surface-container, transparent);
+  border: 1px solid var(--sesl-sys-outline-low, currentColor);
+  border-radius: 14px;
+  font: inherit;
+  padding: 8px;
+}
+.font-options, .font-tools, .font-auto { font-size: 14px; color: var(--secondary); }
+.font-options summary { padding: 8px 0; color: var(--primary); cursor: pointer; }
+.font-figure-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 6px 0 12px; }
+.font-figure-options label { display: grid; gap: 4px; min-width: 0; }
+.font-auto { display: flex; gap: 8px; align-items: center; cursor: pointer; }
+.font-auto input { width: 18px; height: 18px; accent-color: var(--accent); }
+.font-interface {
+  padding: 18px;
+  border-radius: 24px;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  font-family: var(--one-ui-sans), sans-serif;
+  font-size: 17px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.font-interface > div { padding: 10px 0; }
+.font-interface .font-clock { font-size: clamp(40px, 16cqi, 72px); text-align: center; line-height: 1; }
+.font-interface .font-notification { background: var(--sesl-sys-surface-brightest, var(--background)); padding: 14px; border-radius: 18px; margin: 8px 0; }
+.font-interface small { display: block; font-size: 14px; color: var(--secondary); }
+.font-interface .font-settings { font-size: 25px; }
+.font-interface > div:last-child { border-top: 1px solid var(--sesl-sys-outline-low); }
+.font-css { white-space: pre-wrap; }
+@media (prefers-reduced-motion: no-preference) {
+  .font-playground[data-playing] :is(.font-samples, .font-interface) {
+    transition: font-variation-settings 600ms ease;
+  }
+}

@@ -466,3 +466,48 @@ test('long toolbar titles scroll at their natural width', async ({ page }) => {
   await expect(page.locator('.top-app-bar-title')).toHaveAttribute('data-overflow', 'false');
   await expect(text).toHaveCSS('font-variation-settings', /"wdth" 100/);
 });
+
+test('the font playground preserves edits, applies OpenType and copies the preview CSS', async ({ page }) => {
+  await page.route('**/fonts/one-ui-sans-flex.woff2', route => route.fulfill({
+    path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2',
+  }));
+  await page.goto('/playground');
+  const card = page.getByRole('group', { name: 'One UI Sans Flex', exact: true });
+  const choose = (name: string) => card.getByLabel('Specimen').selectOption({ label: name });
+  const sample = card.getByLabel('Sample text', { exact: true });
+  await sample.fill('My own text');
+  await choose('Accents');
+  await expect(sample).toHaveValue('ffȉ ffǐ ffĭ ffĩ ffī');
+  await choose('OpenType');
+  await card.getByText('OpenType features').click();
+  await card.getByRole('combobox', { name: 'Figures', exact: true }).selectOption('onum');
+  await card.getByRole('combobox', { name: 'Spacing', exact: true }).selectOption('tnum');
+  for (const name of ['Fractions', 'Small caps', 'Ligatures', 'Caps punctuation']) {
+    await card.getByRole('button', { name, exact: true }).click();
+  }
+  await expect(sample).toHaveCSS('font-feature-settings', /"liga" (0|off)/);
+  await choose('Interface');
+  await expect(card.getByText('09:41')).toBeVisible();
+  await expect(card.getByText('09:41')).toHaveCSS('font-feature-settings', /"tnum"/);
+  await card.getByLabel('Automatic optical size').check();
+  await expect(card.getByText('09:41')).toHaveCSS('font-optical-sizing', 'auto');
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await card.getByRole('button', { name: 'Copy CSS' }).click();
+  const css = card.locator('code');
+  for (const setting of ['"onum" 1', '"tnum" 1', '"smcp" 1', '"frac" 1', '"case" 1', '"liga" 0']) {
+    await expect(css).toContainText(setting);
+  }
+  await expect(css).not.toContainText('"opsz"');
+  await card.getByRole('button', { name: 'Play presets' }).click();
+  await expect(card.getByRole('slider', { name: 'Weight' })).toHaveValue('100');
+  await expect(card.getByRole('slider', { name: 'Weight' })).toHaveValue('900');
+  await card.getByRole('button', { name: 'Pause', exact: true }).click();
+  await choose('Spacing');
+  await expect(sample).toHaveValue('My own text');
+  await card.getByRole('slider', { name: 'Grade' }).press('ArrowLeft');
+  await expect(sample).toHaveCSS('font-variation-settings', /"GRAD" 74.5/);
+  for (const width of [320, 390, 1280]) {
+    await page.setViewportSize({ width, height: 850 });
+    expect(await card.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+});
