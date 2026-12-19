@@ -1727,3 +1727,116 @@ test('desktop search keeps the compensated glass tone across themes', async ({ p
     expected.forEach((channel, i) => expect(Math.abs(pixel[i] - channel)).toBeLessThanOrEqual(3));
   }
 });
+
+test('flag suggestions complete description searches and clearing keeps the hint still', async ({ page }) => {
+  await page.goto('/settings/feature-flags');
+  await expect(page.locator('.sesl-toolbar-subtitle')).toHaveText('3 local overrides');
+  const search = page.getByRole('searchbox', { name: 'Search flags' });
+  await page.keyboard.press('Control+k');
+  await expect(search).toBeFocused();
+  const hint = page.locator('.ui-search-hint');
+  await expect(hint).toBeVisible();
+  await expect(hint.locator('span')).toHaveCSS('animation-name', 'none');
+  await search.fill('preview normal');
+  const option = page.getByRole('option', { name: /Blog content/ });
+  await expect(option).toBeVisible();
+  const match = page.locator('.feature-flags .ui-row-summary mark').first();
+  await expect(match).toHaveText('Preview');
+  expect(await match.evaluate(el => getComputedStyle(el).color !== getComputedStyle(el.parentElement!).color)).toBe(true);
+  await search.press('ArrowDown');
+  await expect(option).toHaveAttribute('aria-selected', 'true');
+  await search.press('Enter');
+  await expect(search).toHaveValue('Blog content');
+  await expect(option).toHaveCount(0);
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(hint).toHaveAttribute('data-typed', 'true');
+  await search.fill('no matches for this');
+  await expect(page.locator('.feature-flags .ui-empty-state')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(page.locator('.feature-flags .ui-row').first()).toBeVisible();
+});
+
+test('flag swipe resets only on release past the threshold and Undo restores the row', async ({ page }) => {
+  await page.goto('/settings/feature-flags');
+  await page.getByRole('button', { name: 'Overridden', exact: true }).click();
+  const rows = page.locator('.feature-flags .ui-row');
+  await expect(rows).toHaveCount(3);
+  const text = rows.first().locator('[data-select-key]');
+  const key = await text.getAttribute('data-select-key');
+  const finger = { pointerType: 'touch', isPrimary: true, pointerId: 22, button: 0, clientY: 200 };
+  for (const end of ['pointercancel', 'pointerup']) {
+    await text.dispatchEvent('pointerdown', { ...finger, clientX: 260 });
+    await text.dispatchEvent('pointermove', { ...finger, clientX: 222 });
+    await expect(rows.first()).not.toHaveAttribute('data-armed', '');
+    await text.dispatchEvent('pointermove', { ...finger, clientX: 60 });
+    await expect(rows.first()).toHaveAttribute('data-armed', '');
+    await expect(rows).toHaveCount(3);
+    await text.dispatchEvent(end, { ...finger, clientX: 60 });
+    await expect(rows).toHaveCount(end === 'pointercancel' ? 3 : 2);
+  }
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(text).toHaveAttribute('data-select-key', key!);
+  await page.getByRole('button', { name: 'Select overrides' }).click();
+  await page.getByRole('checkbox', { name: 'Select all', exact: true }).check();
+  await expect(page.getByRole('progressbar', { name: 'Selected items' })).toHaveAttribute('aria-valuenow', '3');
+});
+
+test('spectrum, brightness and swatches share a draft and only applied colors become recent', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-custom-accent-color-enabled', value: 'true', url: baseURL! }]);
+  await page.goto('/settings');
+  const open = page.getByRole('button', { name: /^Custom color/ });
+  await open.click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '#FF6B6B' }).click();
+  await dialog.getByRole('tab', { name: 'Spectrum' }).click();
+  const pad = dialog.locator('.ui-spectrum-pad');
+  await pad.scrollIntoViewIfNeeded();
+  const box = (await pad.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 3, box.y + 1);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 3, box.y + box.height + 4, { steps: 6 });
+  await page.mouse.up();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('slider', { name: 'Saturation' })).toHaveValue('100');
+  await dialog.getByRole('slider', { name: 'Hue' }).press('Home');
+  await dialog.getByRole('slider', { name: 'Brightness' }).press('End');
+  await dialog.getByRole('tab', { name: 'Hex code' }).click();
+  await expect(dialog.getByRole('textbox')).toHaveValue('#ff0000');
+  await dialog.getByRole('button', { name: 'Apply' }).click();
+  await open.click();
+  await expect(dialog.getByRole('group', { name: 'Recent colors' }).getByRole('button')).toHaveCount(1);
+  await dialog.getByRole('button', { name: '#FF6B6B' }).click();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(open).toContainText('#FF0000');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('recentAccentColors')!))).toEqual(['#ff0000']);
+});
+
+test('three dialog actions stack on narrow screens and restore equal widths after rotation', async ({ page }) => {
+  await page.setViewportSize({ width: 300, height: 680 });
+  await page.goto('/settings/feature-flags');
+  await page.getByRole('button', { name: /^Flag types/ }).click();
+  const bar = page.locator('.ui-dialog-actions');
+  await expect(bar).toHaveAttribute('data-stacked', '');
+  await expect(page.getByRole('progressbar', { name: 'Flag types selected' })).toBeVisible();
+  await page.setViewportSize({ width: 820, height: 480 });
+  await expect(bar).not.toHaveAttribute('data-stacked', '');
+  const widths = await bar.locator('button').evaluateAll(buttons => buttons.map(b => b.clientWidth));
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThanOrEqual(1);
+});
+
+test('semantic hint animation stops on input and does not replay on clear', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/settings/feature-flags');
+  await expect(page.locator('.sesl-toolbar-subtitle')).toBeAttached();
+  await page.keyboard.press('Control+k');
+  const input = page.getByRole('searchbox', { name: 'Search flags' });
+  const hint = page.locator('.ui-search-hint > span');
+  await expect(input).toBeFocused();
+  await expect(hint).toHaveCSS('animation-name', 'hint-reveal');
+  expect(await hint.evaluate(el => getComputedStyle(el, '::after').animationName)).toBe('hint-sweep');
+  await input.fill(' ');
+  await expect(hint).toHaveCount(0);
+  await input.fill('');
+  await expect(hint).toHaveCSS('animation-name', 'none');
+});

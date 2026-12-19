@@ -139,7 +139,7 @@
     height: var(--sesl-compact-header-height);
     overflow: hidden;
   }
-  :root[data-sesl-redesign] .top-app-bar-hero[data-expandable] h1 { opacity: 0 !important; }
+  :root[data-sesl-redesign] .top-app-bar-hero[data-expandable] :is(h1, .sesl-type-expanded-subtitle) { opacity: 0 !important; }
   :root[data-sesl-redesign] body:has(.top-app-bar-hero[data-expandable]) .top-app-bar {
     top: calc(12px + env(safe-area-inset-top, 0px) - clamp(12px, 1.5vw, 20px));
   }

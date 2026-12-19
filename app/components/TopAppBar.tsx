@@ -83,6 +83,8 @@ function AdaptiveActions({ items, slots }: { items: ToolbarAction[]; slots: numb
 interface TopAppBarProps {
   /** Omit on Home, where the page hero already provides the identity. */
   title?: string;
+  subtitle?: string;
+  titleOverflow?: 'ellipsis' | 'scroll';
   /** Adds the standard leading back button. */
   backHref?: string;
   /** Controls placed at the trailing edge, such as contents and refresh. */
@@ -138,6 +140,8 @@ function ScrollingBarTitle({ title, hidden, opacity, hideOnMobile, decorative = 
 
 export default function TopAppBar({
   title,
+  subtitle,
+  titleOverflow = 'ellipsis',
   backHref,
   actions: customActions,
   adaptiveActions,
@@ -151,6 +155,7 @@ export default function TopAppBar({
   const anchorRef = useRef<HTMLSpanElement>(null);
   const heroTitleRef = useRef<HTMLHeadingElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
+  const supportingTitle = sesl && !collapseTarget ? subtitle : undefined;
   const seslStandard = sesl && Boolean(title) && !collapseTarget && !defaultCollapsed;
   const seslHeader = useSeslAppBar(seslStandard, heroRef);
   const touchStartY = useRef(0);
@@ -390,12 +395,14 @@ export default function TopAppBar({
       />
 
       {title && !collapseTarget && (
-        <div ref={heroRef} className="top-app-bar-hero" data-expandable={seslStandard || undefined} style={heroStyle}>
+        <div ref={heroRef} className="top-app-bar-hero" data-subtitle={supportingTitle ? true : undefined} data-expandable={seslStandard || undefined} style={heroStyle}>
           <FitTitle as="h1" ref={heroTitleRef} className={`top-app-bar-hero-title${sesl ? ' sesl-type-expanded-title' : ''}`}
             style={{ '--title-collapse': titleCollapse, opacity: heroOpacity,
               transform: seslHeader ? `translateY(${seslHeader.offset / 3}px)` : undefined } as CSSProperties}>
             {title}
           </FitTitle>
+          {supportingTitle && <span className="sesl-type-expanded-subtitle" style={{ opacity: heroOpacity,
+            transform: seslHeader ? `translateY(${seslHeader.offset / 3}px)` : undefined }}>{supportingTitle}</span>}
         </div>
       )}
 
@@ -427,7 +434,13 @@ export default function TopAppBar({
                 </Link>
               )}
 
-              {title && (
+              {title && sesl && (supportingTitle || titleOverflow === 'ellipsis') ? (
+                <div className={`top-app-bar-title sesl-static-title${hideBarTitleOnMobile ? ' top-app-bar-title--mobile-hidden' : ''}`}
+                  aria-hidden={titleHidden || !collapseTarget} style={{ opacity: titleOpacity }}>
+                  <span className="top-app-bar-title-text sesl-type-toolbar-title">{title}</span>
+                  {supportingTitle && <span className="sesl-toolbar-subtitle">{supportingTitle}</span>}
+                </div>
+              ) : title && (
                 <ScrollingBarTitle title={title} hidden={titleHidden} opacity={titleOpacity}
                   hideOnMobile={hideBarTitleOnMobile} decorative={sesl && !collapseTarget} />
               )}

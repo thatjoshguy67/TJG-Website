@@ -40,6 +40,17 @@ export function EditText({ label, error, onClear, ...props }: InputHTMLAttribute
   </div>;
 }
 
+export function CircularProgress({ label, value, max = 100 }: { label: string; value: number; max?: number }) {
+  const limit = max > 0 ? max : 1;
+  const current = Math.max(0, Math.min(limit, value));
+  return <svg className="ui-progress-ring" width="24" height="24" viewBox="0 0 24 24" fill="none"
+    role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={current}>
+    <circle cx="12" cy="12" r="10" strokeWidth="3" stroke="var(--sesl-sys-outline-low)" />
+    <circle cx="12" cy="12" r="10" strokeWidth="3" stroke="currentColor" strokeLinecap="round" pathLength="100"
+      transform="rotate(-90 12 12)" strokeDasharray="100" strokeDashoffset={100 - 100 * current / limit} />
+  </svg>;
+}
+
 export function LinearProgress({ label, value, max = 100 }: { label: string; value?: number; max?: number }) {
   if (!useSesl()) return value === undefined ? <p role="status">{label}…</p>
     : <progress className="ui-progress" aria-label={label} max={max} value={value} />;

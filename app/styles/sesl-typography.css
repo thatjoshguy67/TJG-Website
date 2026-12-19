@@ -90,3 +90,14 @@
 /* Scroll-linked header values change with the scroll position, never on a timer. */
 :root[data-sesl-redesign] :is(.top-app-bar-title, .top-app-bar-hero-title) { transition: none; }
 :root[data-sesl-redesign] .top-app-bar-hero-title { padding-inline: var(--sesl-space-md-200); will-change: opacity, transform; } /* sesl_appbar_extended_title_padding */
+
+.top-app-bar-hero[data-subtitle] { flex-direction: column; gap: 4px; }
+.top-app-bar-hero[data-subtitle] .top-app-bar-hero-title { font: var(--sesl-type-expanded-title-with-subtitle); }
+.top-app-bar-hero[data-subtitle] .sesl-type-expanded-subtitle {
+  padding-inline: 24px; color: var(--sesl-text3); overflow-wrap: anywhere;
+}
+.top-app-bar-title.sesl-static-title > span {
+  display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline: 6px;
+}
+.sesl-static-title:has(.sesl-toolbar-subtitle) .top-app-bar-title-text { font: var(--sesl-type-toolbar-title-with-subtitle); }
+.sesl-toolbar-subtitle { font: var(--sesl-type-toolbar-subtitle); color: var(--sesl-text3); }

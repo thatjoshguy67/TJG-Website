@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { useKeyboardInset } from './useKeyboardInset';
+import { CircularProgress } from './Controls';
 import { Button } from './Button';
 import { CompoundInput } from './CompoundInput';
 import { ActionLabel } from '../FlexTypography';
@@ -32,20 +33,23 @@ export function SelectionToolbar({ selection, visible, appBar = false }: {
   return appBar ? controls : <div className="ui-selection-toolbar">{controls}</div>;
 }
 
-export function SelectionActions({ action, clear, apply }: {
+export function SelectionActions({ action, clear, apply, count, total }: {
+  count: number; total: number;
   action: string; clear: () => void; apply: () => void;
 }) {
   const surface = useRef<HTMLDivElement>(null);
   useKeyboardInset(surface);
   return <div ref={surface} className="ui-selection-actions ui-surface-floating" data-smooth-corners role="group" aria-label="Selection actions">
+    <CircularProgress label="Selected items" value={count} max={total} />
     <Button emphasis="low" onClick={clear}>Clear</Button>
     <Button emphasis="low" onClick={apply}>{action}</Button>
   </div>;
 }
 
-/** A swipe scrolls normally. Once a hold starts, dragging extends the range
- * from the original row. Backtracking restores the previous selection. */
-export function useSelectionPress(start: (key: string) => void, selection: ReturnType<typeof useSelection>, selecting: boolean) {
+/** A vertical swipe scrolls. A horizontal action must win before the long
+ * press starts range selection. Backtracking restores the original selection. */
+export function useSelectionPress(start: (key: string) => void, selection: ReturnType<typeof useSelection>, selecting: boolean,
+  swipe?: { label: string; run: (key: string) => void }) {
   const gesture = useRef<{ move: (x: number, y: number) => void; id: number; stop: (finish?: boolean) => void } | null>(null);
   const consumed = useRef(false);
   const anchor = useRef<string | null>(null);
@@ -107,6 +111,11 @@ export function useSelectionPress(start: (key: string) => void, selection: Retur
       const key = mouse ? rowKey(target) : target.closest('.ui-row-content')?.querySelector<HTMLElement>('[data-select-key]')?.dataset.selectKey;
       if (!key) return;
       const { currentTarget: list, pointerId, clientX, clientY } = event;
+      const row = !selecting && swipe ? target.closest<HTMLElement>('.ui-row') : null;
+      let swiping = false;
+      let distance = 0;
+      let threshold = 0;
+      let direction = 1;
       let y = clientY;
       let frame = 0;
       let last = key;
@@ -152,8 +161,26 @@ export function useSelectionPress(start: (key: string) => void, selection: Retur
       gesture.current = {
         id: pointerId,
         move(x, nextY) {
+          const dx = x - clientX;
+          const dy = nextY - clientY;
+          if (row && swipe && !consumed.current && Math.abs(dx) > 10 && Math.abs(dx) > 1.5 * Math.abs(dy)) {
+            direction = getComputedStyle(row).direction === 'rtl' ? -1 : 1;
+            if (dx * direction > 0) return cancel();
+            clearTimeout(timer);
+            consumed.current = true;
+            swiping = true;
+            threshold = Math.min(144, row.clientWidth * .35);
+            row.dataset.swipe = swipe.label;
+            if (event.isTrusted) list.setPointerCapture(pointerId);
+          }
+          if (swiping && row) {
+            distance = Math.min(threshold + 24, Math.max(0, -direction * dx));
+            row.style.setProperty('--swipe-distance', distance + 'px');
+            row.toggleAttribute('data-armed', distance >= threshold);
+            return;
+          }
           if (!consumed.current) {
-            if (Math.hypot(x - clientX, nextY - clientY) <= (mouse ? 5 : 10)) return;
+            if (Math.hypot(dx, dy) <= (mouse ? 5 : 10)) return;
             if (!mouse) return cancel();
             begin();
           }
@@ -164,6 +191,12 @@ export function useSelectionPress(start: (key: string) => void, selection: Retur
           clearTimeout(timer);
           cancelAnimationFrame(frame);
           if (finish && frame) extend(true);
+          if (swiping && row) {
+            delete row.dataset.swipe;
+            row.removeAttribute('data-armed');
+            row.style.removeProperty('--swipe-distance');
+            if (finish && distance >= threshold) swipe?.run(key);
+          }
           target.removeEventListener('touchmove', pan);
           if (list.hasPointerCapture(pointerId)) list.releasePointerCapture(pointerId);
         },

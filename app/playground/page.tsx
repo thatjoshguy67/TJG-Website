@@ -289,6 +289,7 @@ function PlaygroundContent() {
       <div className="main-content">
         <TopAppBar
           title="Component Playground"
+          subtitle="One UI components"
           backHref={from}
         />
 

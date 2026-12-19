@@ -50,9 +50,17 @@ function LegacyChevron() {
 }
 
 /** PreferenceCategory title. Without children it is the empty category spacer. */
-export function CategoryHeader({ children, id, as: Tag = 'h2' }: { children?: ReactNode; id?: string; as?: 'h2' | 'h3' }) {
+export function CategoryHeader({ children, id, as: Tag = 'h2', action, summary }: {
+  children?: ReactNode; id?: string; as?: 'h2' | 'h3'; action?: ReactNode; summary?: ReactNode;
+}) {
   const sesl = useSesl();
   if (!sesl) return children ? <div className="section-header"><Tag className="title" id={id}>{children}</Tag></div> : <div className="section-header" />;
+  if (action || summary) return <div className="ui-category-header">
+    <div><Tag className="ui-subheader" id={id}>{children}</Tag>
+      {summary && <div className="ui-caption">{summary}</div>}
+    </div>
+    {action}
+  </div>;
   return children ? <Tag className="ui-subheader" id={id}>{children}</Tag> : <div className="ui-subheader" aria-hidden="true" />;
 }
 
@@ -69,10 +77,12 @@ export function ItemGroup({ className = '', children, ...props }: ComponentProps
 }
 
 /** Category header, rounded group and optional caption as one unit. */
-export function ItemSection({ title, caption, children, className, ...props }: HTMLAttributes<HTMLDivElement> & { title?: ReactNode; caption?: ReactNode }) {
+export function ItemSection({ title, caption, children, className, headerAction, summary, ...props }: Omit<HTMLAttributes<HTMLDivElement>, 'title'> & {
+  title?: ReactNode; caption?: ReactNode; headerAction?: ReactNode; summary?: ReactNode;
+}) {
   const id = useId();
   return <>
-    <CategoryHeader id={title ? `${id}-title` : undefined}>{title}</CategoryHeader>
+    <CategoryHeader action={headerAction} summary={summary} id={title ? `${id}-title` : undefined}>{title}</CategoryHeader>
     <ItemGroup {...props} className={className} aria-labelledby={title ? `${id}-title` : props['aria-labelledby']}>{children}</ItemGroup>
     {caption && <Caption>{caption}</Caption>}
   </>;

@@ -11,6 +11,10 @@ import { useOverlayDismiss } from '../../components/ui/useOverlayDismiss';
 import { ClearButton, EditText } from '../../components/ui/Controls';
 import { MultiSelectPreference } from '../../components/ui/Preferences';
 import { ChipGroup } from '../../components/ui/ChipGroup';
+import { Button } from '../../components/ui/Button';
+import { searchMatches } from '../../components/SearchMatches';
+import EmptyState from '../../components/ui/EmptyState';
+import { useSearchSuggestions } from '../../components/ui/useSearchSuggestions';
 import SearchPlate from '../../components/ui/SearchPlate';
 import { changeList, ListMotion, useListQuery } from '../../components/ui/ListMotion';
 import Toast from '../../components/Toast';
@@ -248,6 +252,8 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
     if (filter === 'All') return true;
     return overrides.includes(flag) === (filter === 'Overridden');
   });
+  const suggestions = useSearchSuggestions(query, !selecting && query.trim().toLowerCase() === term ? visible : [], setQuery);
+  const filtered = !!term || !!typeFilter || filter !== 'All';
   // WebKit can clamp scrollY to zero while the old controls are detached.
   // Restore in the same commit and only for mode changes, never for filtering.
   const modeScroll = useRef<number | null>(null);
@@ -264,7 +270,7 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
     if (!key && typeFilter && !overrides.some(flag => typeFilter.includes(flag.type))) setTypeFilter(null);
     setSelecting(true);
   }
-  const press = useSelectionPress(start, selection, selecting);
+  const press = useSelectionPress(start, selection, selecting, { label: 'Reset', run: key => reset([key]) });
   const selectable = visible.filter(flag => overrides.includes(flag)).map(flag => flag.key);
   useEffect(() => {
     if (!selecting) return;
@@ -291,6 +297,12 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
     modeScroll.current = null;
     if (!selecting || focusToolbar.current) toolbarAction.current?.focus({ preventScroll: true });
     if (window.scrollY !== top) window.scrollTo({ top, behavior: 'instant' });
+    const group = panel.current?.querySelector('.feature-flags');
+    if (group && !selecting) {
+      group.setAttribute('data-restored', '');
+      const timer = setTimeout(() => group.removeAttribute('data-restored'), 280);
+      return () => { clearTimeout(timer); group.removeAttribute('data-restored'); };
+    }
   }, [selecting]);
 
   function reset(keys: string[]) {
@@ -320,6 +332,7 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
       <div ref={panel} className={selecting ? "main-content ui-selection ui-flag-selection" : "main-content"}>
         <TopAppBar
           title="Feature Flags"
+          subtitle={`${overrides.length} local override${overrides.length === 1 ? '' : 's'}`}
           backHref={from}
           actions={sesl && <TopAppBarTextAction ref={toolbarAction} id="select-overrides"
             aria-label="Select overrides" onClick={() => start()}>Select</TopAppBarTextAction>}
@@ -335,17 +348,23 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
         </div>}
         {sesl && types.length > 1 && <MultiSelectPreference label="Flag types" allLabel="All types" options={types}
           value={typeFilter ?? types.map(option => option.value)}
-          status={visible.length + ' of ' + flags.length + ' flags'}
           onChange={next => changeList(() => setTypeFilter(next.length === types.length ? null : next))} />}
-        <ItemSection {...(sesl ? press : {})} className="feature-flags" title="Flags" caption={<span role="status">{catalog.source === 'vercel'
+        <ItemSection {...(sesl ? press : {})} className="feature-flags" title="Flags"
+          summary={sesl && filtered ? <span role="status">{visible.length} of {flags.length} flags</span> : undefined}
+          headerAction={sesl && filtered && <Button emphasis="low" onClick={() => {
+            setQuery('');
+            setTypeFilter(null);
+            setFilter('All');
+          }}>Clear filters</Button>}
+          caption={<span role="status">{catalog.source === 'vercel'
           ? 'Values loaded from Vercel for this environment.'
           : catalog.source === 'unavailable'
             ? 'Vercel is temporarily unavailable. Showing application defaults.'
             : 'Vercel is not configured. Showing application defaults.'}</span>}>
-          {!visible.length && <p className="ui-caption" role="status">{filter === 'Selected' && !selected.length ? 'Nothing selected' : 'No matching flags'}</p>}
+          {!visible.length && <EmptyState compact label={filter === 'Selected' && !selected.length ? 'Nothing selected' : 'No matching flags'} />}
           {visible.map(flag => <ListMotion key={flag.key} id={`flag-${flag.key}`}>{renderFlag(flag)}</ListMotion>)}
         </ItemSection>
-        {selecting && !!selected.length && <SelectionActions action="Reset selected" clear={() => {
+        {selecting && !!selected.length && <SelectionActions count={selected.length} total={overrides.length} action="Reset selected" clear={() => {
           selection.clear();
           if (filter === 'Selected') setFilter('Overridden');
         }} apply={() => reset(selected)} />}
@@ -359,16 +378,16 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
         <div className="section-header" />
       </div>
       {!selecting && <GoToTop />}
-      {sesl && <SearchPlate label="Search flags" placeholder="Search flags" value={query} onChange={setQuery} />}
+      {sesl && <SearchPlate {...suggestions} semanticHint label="Search flags" placeholder="Search flags" value={query} onChange={setQuery} />}
     </>
   );
 
   function renderFlag(flag: FlagDef) {
     const labelId = `flag-label-${flag.key}`;
     const overridden = overrides.includes(flag);
-    const label = <span id={labelId} data-select-key={sesl && overridden ? flag.key : undefined}>{flag.name}</span>;
+    const label = <span id={labelId} data-select-key={sesl && overridden ? flag.key : undefined}>{searchMatches(flag.name, term)}</span>;
     const baseline = `${flag.key === CONTENT_PREVIEW.key ? 'Site default' : flag.source === 'vercel' ? 'Cloud value' : 'Application default'}: ${String(flag.defaultValue)}`;
-    const description = <>{flag.description}<br />{baseline}</>;
+    const description = <>{searchMatches(flag.description, term)}<br />{baseline}</>;
     if (selecting) {
       const option = flag.type !== 'boolean' && flag.options;
       return <CheckboxRow label={label} description={description} disabled={!overridden}

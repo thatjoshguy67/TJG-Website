@@ -10,6 +10,7 @@ import './SearchPlate.css';
 
 interface SearchPlateProps {
   enabled?: boolean;
+  semanticHint?: boolean;
   label: string;
   placeholder: string;
   value: string;
@@ -22,7 +23,7 @@ interface SearchPlateProps {
 
 /** The edge FAB and expanding desktop field share a single input across breakpoints. */
 export default function SearchPlate({
-  enabled = true, label, placeholder, value, onChange, inputRef: fieldRef, inputProps, popup, children,
+  enabled = true, semanticHint = false, label, placeholder, value, onChange, inputRef: fieldRef, inputProps, popup, children,
 }: SearchPlateProps) {
   const sesl = useSesl();
   const positionerRef = useRef<HTMLDivElement>(null);
@@ -30,6 +31,7 @@ export default function SearchPlate({
   const [mobileOpening, setMobileOpening] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [shortcutOpen, setShortcutOpen] = useState(false);
+  const [typed, setTyped] = useState(Boolean(value));
   const visible = enabled || shortcutOpen;
   const openMobile = () => { setMobileOpen(true); setMobileOpening(true); };
   const dismiss = () => { setMobileOpen(false); setMobileOpening(false); setShortcutOpen(false); };
@@ -91,6 +93,27 @@ export default function SearchPlate({
   if (!visible) return null;
 
   const hidden = fabState === 'closed' || fabState === 'closing';
+  const input = (
+    <input
+      ref={inputRef}
+      type="text"
+      role="searchbox"
+      {...inputProps}
+      className="post-search-input"
+      tabIndex={mobileOpening || hidden ? -1 : undefined}
+      placeholder={placeholder}
+      aria-label={label}
+      aria-keyshortcuts="Meta+k Control+k"
+      title={label}
+      onFocus={event => { setSearchFocused(true); inputProps?.onFocus?.(event); }}
+      onBlur={event => { setSearchFocused(false); inputProps?.onBlur?.(event); }}
+      value={value}
+      onChange={event => {
+        if (semanticHint && event.target.value) setTyped(true);
+        onChange(event.target.value);
+      }}
+    />
+  );
   return (
     <div ref={anchorRef} className="post-search-anchor" data-shortcut-open={shortcutOpen}
       data-fab-handoff={fabState === 'closing' ? 'open' : fabState}>
@@ -109,22 +132,14 @@ export default function SearchPlate({
               if (event.target instanceof HTMLElement) event.target.blur();
             }}>
             <SearchIcon className="post-search-icon" />
-            <input
-              ref={inputRef}
-              type="text"
-              role="searchbox"
-              {...inputProps}
-              className="post-search-input"
-              tabIndex={mobileOpening || hidden ? -1 : undefined}
-              placeholder={placeholder}
-              aria-label={label}
-              aria-keyshortcuts="Meta+k Control+k"
-              title={label}
-              onFocus={event => { setSearchFocused(true); inputProps?.onFocus?.(event); }}
-              onBlur={event => { setSearchFocused(false); inputProps?.onBlur?.(event); }}
-              value={value}
-              onChange={event => onChange(event.target.value)}
-            />
+            {sesl && semanticHint ? <span className="ui-search-editor">
+              {searchFocused && !value && placeholder && (
+                <span className="ui-search-hint" data-typed={typed || undefined} aria-hidden="true">
+                  <span data-text={placeholder}>{placeholder}</span>
+                </span>
+              )}
+              {input}
+            </span> : input}
             <SearchShortcutChip focused={searchFocused} />
             {children}
             {value && <button type="button" className="post-search-clear" aria-label="Clear search"

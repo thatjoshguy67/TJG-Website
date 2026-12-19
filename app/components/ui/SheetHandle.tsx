@@ -25,7 +25,7 @@ export default function SheetHandle({ dismiss }: { dismiss: () => void }) {
       if (!event.isPrimary || event.button !== 0 || dialog.dataset.closing || !grip.offsetHeight) return;
       const target = event.target as Element;
       if (target !== grip && (!target.closest('.ui-dialog-body, .ui-dialog-title') ||
-        target.closest('input, label, textarea, button, select, a, [contenteditable], [role="slider"]'))) return;
+        target.closest('input, label, textarea, button, select, a, [contenteditable], [role="slider"], [data-sheet-interactive]'))) return;
       // A mouse drag starting on decorative artwork can otherwise select the
       // controls below it and auto-scroll the body under the pointer.
       if (event.pointerType === 'mouse' && target.closest('[aria-hidden="true"]')) event.preventDefault();

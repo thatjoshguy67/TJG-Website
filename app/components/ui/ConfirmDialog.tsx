@@ -7,7 +7,8 @@ import SheetHandle from './SheetHandle';
 import { useSesl } from '../ThemeProvider';
 
 /** SESL alert dialog: title, body and an equal-width flat button bar. */
-export default function ConfirmDialog({ title, text, children, cancelLabel = 'Cancel', confirmLabel = 'Apply', confirmDisabled = false, destructive = false, sheet = false, onCancel, onConfirm }: {
+export default function ConfirmDialog({ title, text, children, cancelLabel = 'Cancel', confirmLabel = 'Apply', neutral, confirmDisabled = false, destructive = false, sheet = false, onCancel, onConfirm }: {
+  neutral?: { label: string; onClick: () => void };
   title: string; text?: string; children?: ReactNode; cancelLabel?: string; confirmLabel?: string; confirmDisabled?: boolean; destructive?: boolean; sheet?: boolean; onCancel: () => void; onConfirm: () => void;
 }) {
   const sesl = useSesl();
@@ -22,6 +23,16 @@ export default function ConfirmDialog({ title, text, children, cancelLabel = 'Ca
     const dialog = ref.current;
     if (!dialog) return;
     dialog.showModal();
+    // Measure the labels in the equal-width layout, including font changes.
+    const actions = dialog.querySelector<HTMLElement>('.ui-dialog-actions')!;
+    function arrange() {
+      actions.removeAttribute('data-stacked');
+      const overflow = Array.from(actions.children).some(button => button.scrollWidth > button.clientWidth);
+      actions.toggleAttribute('data-stacked', overflow);
+    }
+    const observer = new ResizeObserver(arrange);
+    observer.observe(dialog);
+    document.fonts.addEventListener('loadingdone', arrange);
     const viewport = window.visualViewport;
     function fit() {
       if (!viewport || !dialog) return;
@@ -36,6 +47,8 @@ export default function ConfirmDialog({ title, text, children, cancelLabel = 'Ca
     return () => {
       viewport?.removeEventListener('resize', fit);
       viewport?.removeEventListener('scroll', fit);
+      document.fonts.removeEventListener('loadingdone', arrange);
+      observer.disconnect();
       dialog.close();
       if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
     };
@@ -76,7 +89,8 @@ export default function ConfirmDialog({ title, text, children, cancelLabel = 'Ca
     {sheet && <SheetHandle dismiss={() => finish('cancel')} />}
     <h2 className="ui-dialog-title" id={`${id}-title`}>{title}</h2>
     <div className="ui-dialog-body" id={`${id}-text`}>{text ?? children}</div>
-    <div className="ui-dialog-actions">
+    <div className="ui-dialog-actions" data-three={neutral ? true : undefined}>
+      {neutral && <button type="button" className="ui-dialog-button ui-recoil" onClick={neutral.onClick}>{neutral.label}</button>}
       <button type="button" className="ui-dialog-button ui-recoil" onClick={() => finish('cancel')} autoFocus>{cancelLabel}</button>
       <button type="button" className="ui-dialog-button ui-recoil" disabled={confirmDisabled} data-destructive={destructive || undefined} onClick={() => finish('confirm')}>{confirmLabel}</button>
     </div>

@@ -6,6 +6,7 @@ import { ActionRow, CheckboxRow, SwitchRow } from './Rows';
 import { Button } from './Button';
 import Spinner from './Spinner';
 import { SeekBar } from './SeekBar';
+import { LinearProgress } from './Controls';
 import ConfirmDialog from './ConfirmDialog';
 
 export function SwitchBar({ label, checked, onChange }: {
@@ -41,22 +42,23 @@ type Option<T> = { value: T; label: string };
 /** The parent keeps filtering with the applied set until the user confirms. */
 export function MultiSelectPreference<T extends string>({ label, options, value, onChange, status, allLabel = 'All' }: {
   label: string; options: readonly Option<T>[]; value: readonly T[];
-  onChange: (next: T[]) => void; status: string; allLabel?: string;
+  onChange: (next: T[]) => void; status?: string; allLabel?: string;
 }) {
   const [draft, setDraft] = useState<T[] | null>(null);
   const all = options.map(option => option.value);
   const summary = value.length === all.length ? allLabel
     : options.filter(option => value.includes(option.value)).map(option => option.label).join(', ');
   return <>
-    <UpdatingPreference label={label} status={summary + ' · ' + status}
+    <UpdatingPreference label={label} status={status ? summary + ' · ' + status : summary}
       trailing={<ListFilter size={24} aria-hidden="true" color="currentColor" />}
       aria-haspopup="dialog" onClick={() => setDraft([...value])} />
     {draft && <ConfirmDialog sheet title={label} onCancel={() => setDraft(null)}
+      neutral={{ label: 'Select all', onClick: () => setDraft(all) }}
       onConfirm={() => { onChange(draft.length ? draft : all); setDraft(null); }}>
+      <LinearProgress label={label + ' selected'} max={all.length} value={draft.length} />
       {options.map(option => <CheckboxRow key={option.value} label={option.label}
         checked={draft.includes(option.value)} onChange={checked => setDraft(checked
           ? [...draft, option.value] : draft.filter(item => item !== option.value))} />)}
-      <Button emphasis="low" onClick={() => setDraft(all)}>Select all</Button>
       {!draft.length && <p className="ui-caption" role="status">No filters selected. All options will be shown.</p>}
     </ConfirmDialog>}
   </>;
