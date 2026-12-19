@@ -60,12 +60,18 @@ test('the font playground previews all axes without changing the page', async ({
   await expect(card.getByRole('slider')).toHaveCount(6);
   const initial = await axes(sample);
   const heading = page.locator('.top-app-bar-hero-title');
+  await expect(slider('Width')).toHaveAttribute('min', '60');
+  await expect(slider('Width')).toHaveAttribute('max', '151');
   await expect(sample).toHaveValue('Open a new window ·');
   await expect(small).toHaveValue(/29\.90 · Ångström · Việt ngữ/);
   for (const [name, values] of [
     ['Thin 9', [100, 125, -75, 1, 100, 144]],
-    ['Wide rounded italic', [900, 125, 75, 1, 100, 18]],
-    ['Narrow rounded italic', [900, 80, 75, 1, 100, 8]],
+    ['Wide rounded italic', [900, 151, 75, 1, 100, 18]],
+    ['Narrow rounded italic', [900, 60, 75, 1, 100, 8]],
+    ['Classic wide', [400, 125, 0, 0, 0, 18]],
+    ['Expanded', [540, 151, 0, 0, 0, 18]],
+    ['Narrow text', [400, 60, 0, 0, 0, 18]],
+    ['Narrow Black', [900, 60, 0, 0, 0, 18]],
   ] as const) {
     await card.getByRole('button', { name }).click();
     expect(await card.getByRole('slider').evaluateAll(nodes =>
@@ -479,6 +485,11 @@ test('the font playground preserves edits, applies OpenType and copies the previ
   };
   const sample = card.getByLabel('Sample text', { exact: true });
   await sample.fill('My own text');
+  await choose('Wide curves');
+  await expect(sample).toHaveValue('Open a new\nwindow ·');
+  await expect(card.getByLabel('Small text sample')).toHaveValue('1234567890');
+  await choose('Followers');
+  await expect(sample).toHaveValue('Followers +68\nacges 23569');
   await choose('Accents');
   await expect(sample).toHaveValue('ffȉ ffǐ ffĭ ffĩ ffī');
   await choose('Ligature pairs');

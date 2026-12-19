@@ -13,7 +13,7 @@ type Settings = typeof defaults;
 type Axis = keyof Settings;
 const axes: [Axis, string, number, number, number][] = [
   ['wght', 'Weight', 100, 900, 1],
-  ['wdth', 'Width', 80, 125, 1],
+  ['wdth', 'Width', 60, 151, 1],
   ['GRAD', 'Grade', -75, 75, 0.5],
   ['ital', 'Italic', 0, 1, 0.01],
   ['ROND', 'Roundness', 0, 100, 1],
@@ -23,8 +23,12 @@ const axes: [Axis, string, number, number, number][] = [
 const presets = [
   // Match the optical spacing specimen in OneUISansFlex.
   { name: 'Thin 9', settings: { wght: 100, wdth: 125, GRAD: -75, ital: 1, ROND: 100, opsz: 144 } },
-  { name: 'Wide rounded italic', settings: { wght: 900, wdth: 125, GRAD: 75, ital: 1, ROND: 100, opsz: 18 } },
-  { name: 'Narrow rounded italic', settings: { wght: 900, wdth: 80, GRAD: 75, ital: 1, ROND: 100, opsz: 8 } },
+  { name: 'Wide rounded italic', settings: { wght: 900, wdth: 151, GRAD: 75, ital: 1, ROND: 100, opsz: 18 } },
+  { name: 'Narrow rounded italic', settings: { wght: 900, wdth: 60, GRAD: 75, ital: 1, ROND: 100, opsz: 8 } },
+  { name: 'Classic wide', settings: { ...defaults, wdth: 125 } },
+  { name: 'Expanded', settings: { ...defaults, wght: 540, wdth: 151 } },
+  { name: 'Narrow text', settings: { ...defaults, wdth: 60 } },
+  { name: 'Narrow Black', settings: { ...defaults, wght: 900, wdth: 60 } },
   { name: 'Round joins', settings: { wght: 850, wdth: 90, GRAD: 15, ital: 0, ROND: 100, opsz: 18 } },
   { name: 'Caption', settings: { ...defaults, wght: 420, opsz: 8 } },
   { name: 'Black italic', settings: { ...defaults, wght: 900, ital: 1 } },
@@ -36,6 +40,8 @@ const presets = [
 
 const specimens = [
   { name: 'Spacing', large: 'Open a new window ·', small: 'office · 29.90 · Ångström · Việt ngữ · “quoted”' },
+  { name: 'Wide curves', large: 'Open a new\nwindow ·', small: '1234567890' },
+  { name: 'Followers', large: 'Followers +68\nacges 23569', small: 'Eight Thousand, Ninety' },
   { name: 'Accents', large: 'ffȉ ffǐ ffĭ ffĩ ffī', small: '“ĭ Tȉ  ffï ffì ffî  ffḯ  ﬀḯ  QX QA Q/ f»' },
   { name: 'OpenType', large: 'Office 1/2 3/4', small: 'xx kx ax xa · fi fl ff ffi ffl · 0123456789' },
   { name: 'Identifiers', large: 'Il1 · O0', small: 'Flight L101 · Gate I0\n01:10 · 19:40' },
