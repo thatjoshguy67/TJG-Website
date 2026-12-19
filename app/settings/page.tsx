@@ -7,6 +7,8 @@ import { localPreferences } from '../../lib/browserStorage';
 import { getSettingsReturnPath, rememberSettingsReturnPath } from '../../lib/settingsNavigation';
 
 import { useTheme } from '../components/ThemeProvider';
+import { HorizontalRadioGroup } from '../components/ui/Preferences';
+import ColorPickerPreference from '../components/ui/ColorPickerPreference';
 import { ACCENT_COLORS, type AccentColor } from '../../lib/themeColors';
 import { useEffect, useSyncExternalStore, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -88,7 +90,7 @@ function subscribeDeveloperOptions(update: () => void) {
 }
 
 function SettingsContent() {
-  const { hydrated: mounted, seslRedesign, blurEnabled, blurQuality, buttonShapes, setButtonShapes, theme, setTheme, accentColor, setAccentColor, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable } = useTheme();
+  const { hydrated: mounted, seslRedesign, blurEnabled, blurQuality, buttonShapes, setButtonShapes, theme, setTheme, accentColor, setAccentColor, customAccent, setCustomAccent, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable } = useTheme();
   const currentHostname = mounted ? window.location.hostname : '';
   const devOptionsEnabled = useSyncExternalStore(subscribeDeveloperOptions,
     () => localPreferences.getItem('developer-options-enabled') === 'true', () => false);
@@ -131,25 +133,18 @@ function SettingsContent() {
 
             <CategoryHeader>Accent color</CategoryHeader>
             <div className="panel accent-color-scroll">
-              <div className="accent-color-selection">
-                {mounted && (Object.keys(ACCENT_COLORS) as AccentColor[]).map(key => (
-                  <label key={key} className={accentColor === key ? 'selected' : ''}>
-                    <input
-                      type="radio"
-                      name="accentColor"
-                      value={key}
-                      checked={accentColor === key}
-                      onChange={() => setAccentColor(key)}
-                    />
-                    <div className="accent-color-swatch" style={{ backgroundColor: ACCENT_COLORS[key] }}>
-                      {accentColor === key && <Selected size={24} color="var(--on-accent-swatch)" aria-hidden="true" />}
-                    </div>
-                    <span>{key[0].toUpperCase() + key.slice(1)}</span>
-                  </label>
-                ))}
-              </div>
+              {mounted && <HorizontalRadioGroup label="Accent color" className="accent-color-selection" inputName="accentColor"
+                options={Object.keys(ACCENT_COLORS) as AccentColor[]} value={customAccent ? null : accentColor}
+                onChange={setAccentColor} render={(key, selected, input) => <>
+                  <input type="radio" {...input} />
+                  <div className="accent-color-swatch" style={{ backgroundColor: ACCENT_COLORS[key] }}>
+                    {selected && <Selected size={24} color="var(--on-accent-swatch)" aria-hidden="true" />}
+                  </div>
+                  <span>{key[0].toUpperCase() + key.slice(1)}</span>
+                </>} />}
             </div>
             <ItemGroup>
+              {seslRedesign && <ColorPickerPreference value={customAccent} initial={ACCENT_COLORS[accentColor]} onChange={setCustomAccent} />}
               <BlurPreference />
               {seslRedesign && <SwitchRow id="button-shapes" label="Show button shapes"
                 description="Highlight text buttons so they’re easier to spot."

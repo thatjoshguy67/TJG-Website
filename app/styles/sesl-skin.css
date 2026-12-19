@@ -475,12 +475,15 @@
   --plate-solid: var(--sesl-toolbar-floating-fill);
 }
 @supports (-webkit-backdrop-filter: blur(1px)) {
-  @media (max-width: 699px) {
-    /* Keep the same base tint on all mobile controls using the MD blur preset. */
-    :root[data-sesl-redesign] :is(.mobile-nav-tabs, .mobile-search-fab, .floating-search-bar, .post-search-bar, .top-app-bar, .ui-menu) {
-      --plate-tint: var(--sesl-webkit-nav-tint);
-      --plate-blur: var(--sesl-webkit-nav-tone) saturate(1.64) blur(var(--sesl-blur-radius-md));
-    }
+  /* MD plates use the same compensated tint on both sides of the rail breakpoint. */
+  :root[data-sesl-redesign] :is(.mobile-nav-tabs, .mobile-search-fab, .floating-search-bar, .post-search-bar, .top-app-bar, .ui-menu) {
+    --plate-tint: var(--sesl-webkit-nav-tint);
+    --plate-blur: var(--sesl-webkit-nav-tone) saturate(1.64) blur(var(--sesl-blur-radius-md));
+  }
+  /* A second top-layer backdrop can expose the sheet text through the menu. */
+  :root[data-sesl-redesign] dialog .ui-menu-frame[popover] .ui-menu {
+    --plate-tint: var(--sesl-sys-surface-bright);
+    --plate-blur: none;
   }
 }
 :root[data-sesl-redesign] :is(.shortcut-popover-fill, .post-search-results) {

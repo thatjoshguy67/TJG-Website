@@ -3,16 +3,18 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { localPreferences } from '../../../lib/browserStorage';
+import { useExitCompletion } from './useExitCompletion';
 import { useAnchoredPosition } from './useAnchoredPosition';
 
-function HintSurface({ target, text, side = false, tip = false }: {
-  target: HTMLElement; text: string; side?: boolean; tip?: boolean;
+function HintSurface({ target, text, side = false, tip = false, closing = false, onExit }: {
+  target: HTMLElement; text: string; side?: boolean; tip?: boolean; closing?: boolean; onExit?: () => void;
 }) {
   const anchor = useRef(target);
   const panel = useRef<HTMLDivElement>(null);
-  const position = useAnchoredPosition(true, anchor, panel, side ? 'right' : 'bottom-start');
+  useExitCompletion(panel, closing, () => onExit?.());
+  const position = useAnchoredPosition(!closing, anchor, panel, side ? 'right' : 'bottom-start');
   return createPortal(<div role={tip ? 'status' : 'tooltip'} className="ui-hint" ref={panel}
-    data-tip={tip || undefined}
+    data-tip={tip || undefined} data-closing={closing || undefined}
     style={{ top: position?.top, left: position?.left, visibility: position ? 'visible' : 'hidden' }}>
     {text}
   </div>, target.closest('dialog') ?? document.body);
@@ -20,6 +22,7 @@ function HintSurface({ target, text, side = false, tip = false }: {
 
 /** Icon controls already have an accessible name. Show that same name on hover or focus. */
 export function HoverHints() {
+  const [closing, setClosing] = useState(false);
   const [hint, setHint] = useState<{ target: HTMLElement; text: string; side: boolean } | null>(null);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -31,7 +34,7 @@ export function HoverHints() {
       if (!active) return;
       clearTimeout(timer);
       active = null;
-      setHint(null);
+      setClosing(true);
     }
     function show(event: PointerEvent | FocusEvent) {
       if (event.type !== 'pointerdown' && 'pointerType' in event && (event.pointerType === 'touch' || event.buttons)) return;
@@ -48,6 +51,7 @@ export function HoverHints() {
       timer = setTimeout(() => {
         if (target.isConnected && target.getClientRects().length) {
           if (touch) held = target;
+          setClosing(false);
           setHint({ target, text, side: !!target.closest('.desktop-nav') });
         }
       }, event.type === 'focusin' ? 150 : 500);
@@ -102,11 +106,12 @@ export function HoverHints() {
       document.removeEventListener('scroll', hide, true);
     };
   }, []);
-  return hint && <HintSurface {...hint} />;
+  return hint && <HintSurface {...hint} closing={closing} onExit={() => setHint(null)} />;
 }
 
 /** Teach resizing once, after an intentional expansion and only if the handle is visible. */
 export function DrawerTip({ handle }: { handle: RefObject<HTMLElement | null> }) {
+  const [closing, setClosing] = useState(false);
   const [target, setTarget] = useState<HTMLElement | null>(null);
   useEffect(() => {
     const key = 'drawerResizeTipSeen';
@@ -122,7 +127,7 @@ export function DrawerTip({ handle }: { handle: RefObject<HTMLElement | null> })
     function dismiss() {
       clearTimeout(timer);
       clearTimeout(timeout);
-      setTarget(null);
+      setClosing(true);
     }
     document.addEventListener('pointerdown', dismiss, true);
     document.addEventListener('keydown', dismiss);
@@ -133,5 +138,5 @@ export function DrawerTip({ handle }: { handle: RefObject<HTMLElement | null> })
       document.removeEventListener('keydown', dismiss);
     };
   }, [handle]);
-  return target && <HintSurface target={target} text="Drag this edge to resize navigation. Double-click to reset." side tip />;
+  return target && <HintSurface closing={closing} onExit={() => setTarget(null)} target={target} text="Drag this edge to resize navigation. Double-click to reset." side tip />;
 }

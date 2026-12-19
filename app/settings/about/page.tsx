@@ -101,17 +101,9 @@ function AboutContent() {
               className="information-wrapper"
               style={{ alignContent: "center", textAlign: "center" }}
             >
-              <div
-                className="information"
-                style={{
-                  textAlign: "center",
-                  cursor: "pointer",
-                  userSelect: "none",
-                }}
-                onClick={handleVersionTap}
-              >
+              <button type="button" className="information about-version ui-recoil" onClick={handleVersionTap}>
                 Version 4.0
-              </div>
+              </button>
             </div>
           </div>
         </div>

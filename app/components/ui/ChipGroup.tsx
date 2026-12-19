@@ -12,9 +12,9 @@ export function ChipGroup<T extends string>({ label, options, value, onChange }:
   const sesl = useSesl();
   const id = useId();
   const row = useRef<HTMLDivElement>(null);
-  const heightMotion = useRef<Animation | null>(null);
   const previous = useRef(new Map<string, { x: number; y: number; chip: HTMLElement }>());
   const scroll = useRef(0);
+  const startHeight = useRef<number | null>(null);
   const signature = JSON.stringify(options);
   const [overflow, setOverflow] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -85,19 +85,22 @@ export function ChipGroup<T extends string>({ label, options, value, onChange }:
     }
   }, [wrap, value, overflow]);
 
+  // Measure the new layout before paint. Rapid reversals resume at the visible height.
+  useLayoutEffect(() => {
+    const list = row.current!;
+    const height = startHeight.current;
+    startHeight.current = null;
+    if (height === null || !canAnimateList()) return;
+    const motion = list.animate([{ height: height + 'px' }, { height: list.scrollHeight + 'px' }],
+      { duration: 450, easing: 'cubic-bezier(.22,.25,0,1)' });
+    return () => motion.cancel();
+  }, [wrap]);
+
   function toggle() {
     const list = row.current!;
     if (!wrap) scroll.current = list.scrollLeft;
-    const before = list.getBoundingClientRect().height;
-    heightMotion.current?.cancel();
+    startHeight.current = list.getBoundingClientRect().height;
     setExpanded(!wrap);
-    if (!canAnimateList()) return;
-    requestAnimationFrame(() => {
-      if (!list.isConnected) return;
-      const after = list.scrollHeight;
-      heightMotion.current = list.animate([{ height: before + 'px' }, { height: after + 'px' }],
-        { duration: 450, easing: 'cubic-bezier(.22,.25,0,1)' });
-    });
   }
 
   return <div className="ui-chip-group" role="group" aria-label={label}>

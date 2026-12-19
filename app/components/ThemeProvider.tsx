@@ -1,5 +1,5 @@
 "use client";
-import { ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_LIGHT_BACKGROUNDS, LEGACY_ACCENTS, type AccentColor } from '../../lib/themeColors';
+import { accentRoles, isAccentHex, ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_LIGHT_BACKGROUNDS, LEGACY_ACCENTS, type AccentColor } from '../../lib/themeColors';
 import { localPreferences } from '../../lib/browserStorage';
 
 import React, { Suspense, createContext, lazy, useContext, useEffect, useState } from 'react';
@@ -20,6 +20,8 @@ type Theme = 'light' | 'dark' | 'auto';
 interface ThemeContextType {
   theme: Theme;
   setTheme: (theme: Theme) => void;
+  customAccent: string | null;
+  setCustomAccent: (color: string) => void;
   accentColor: AccentColor;
   setAccentColor: (color: AccentColor) => void;
   blurEnabled: boolean;
@@ -41,6 +43,7 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType>({
   theme: 'auto',
   setTheme: () => {},
+  customAccent: null, setCustomAccent: () => {},
   accentColor: 'blue',
   setAccentColor: () => {},
   blurEnabled: true,
@@ -104,6 +107,7 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
   // preferences are applied after hydration; the head script handles the
   // pre-hydration visual theme without changing React's element tree.
   const [theme, setTheme] = useState<Theme>('auto');
+  const [customAccent, setCustomAccentState] = useState<string | null>(null);
   const [accentColor, setAccentColorState] = useState<AccentColor>('blue');
   const [blurEnabled, setBlurEnabledState] = useState(true);
   const blurQuality = useBlurQuality(seslRedesign && blurEnabled);
@@ -131,6 +135,8 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
 
     setTheme(initialTheme);
     setAccentColorState(initialAccent);
+    const custom = localPreferences.getItem('customAccent');
+    setCustomAccentState(seslRedesign && isAccentHex(custom) ? custom : null);
     setBlurEnabledState(initialBlur);
     setButtonShapesState(localPreferences.getItem('buttonShapes') === 'true');
     setCornerSmoothingSupported(smoothingSupported);
@@ -142,13 +148,20 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
     document.documentElement.dataset.accent = initialAccent;
     updateThemeColorMeta(resolvedTheme, initialAccent);
     setHydrated(true);
-  }, [cornerSmoothingAvailable]);
+  }, [cornerSmoothingAvailable, seslRedesign]);
 
   useEffect(() => {
     if (!hydrated) return;
     localPreferences.setItem('theme', theme);
     document.documentElement.dataset.accent = accentColor;
 
+    const style = document.documentElement.style;
+    const roles = customAccent && accentRoles(customAccent);
+    style.setProperty('--custom-accent', customAccent);
+    style.setProperty('--custom-primary', roles ? roles.primary : null);
+    style.setProperty('--custom-control', roles ? roles.control : null);
+    style.setProperty('--custom-link-light', roles ? roles.light : null);
+    style.setProperty('--custom-link-dark', roles ? roles.dark : null);
     const media = window.matchMedia('(prefers-color-scheme: dark)');
     const applyTheme = () => {
       const resolved = theme === 'auto' ? (media.matches ? 'dark' : 'light') : theme;
@@ -159,7 +172,7 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
     if (theme !== 'auto') return;
     media.addEventListener('change', applyTheme);
     return () => media.removeEventListener('change', applyTheme);
-  }, [accentColor, hydrated, theme]);
+  }, [accentColor, customAccent, hydrated, theme]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -175,9 +188,20 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
   }, [cornerSmoothing, cornerSmoothingAvailable, hydrated]);
 
   const setAccentColor = (color: AccentColor) => {
+    setCustomAccentState(null);
+    localPreferences.removeItem('customAccent');
     setAccentColorState(color);
     document.documentElement.dataset.accent = color;
     localPreferences.setItem('accentColor', color);
+  };
+
+  const setCustomAccent = (hex: string) => {
+    if (!isAccentHex(hex)) return;
+    // Use the neutral canvas behind custom accents.
+    setAccentColorState('blue');
+    setCustomAccentState(hex);
+    localPreferences.setItem('accentColor', 'blue');
+    localPreferences.setItem('customAccent', hex);
   };
 
   const setBlurEnabled = (enabled: boolean) => {
@@ -200,7 +224,7 @@ export function ThemeProvider({ children, cornerSmoothingAvailable = false, fmpS
   };
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, accentColor, setAccentColor, blurEnabled, setBlurEnabled, blurQuality, buttonShapes, setButtonShapes, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable, fmpSeparatedViewAvailable, seslRedesign, flexFont, flexEffects, hydrated }}>
+    <ThemeContext.Provider value={{ theme, setTheme, accentColor, setAccentColor, customAccent, setCustomAccent, blurEnabled, setBlurEnabled, blurQuality, buttonShapes, setButtonShapes, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable, fmpSeparatedViewAvailable, seslRedesign, flexFont, flexEffects, hydrated }}>
       {children}
       {flexEffects && <FlexTypography />}
       {(seslRedesign || flexEffects) && <PressFeedback sesl={seslRedesign} flexEffects={flexEffects} />}

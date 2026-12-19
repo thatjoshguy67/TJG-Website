@@ -272,7 +272,7 @@ html[data-theme="dark"] {
 /* Keep the native swatches above. Resolve active roles once so a dark OS
  * cannot override the chosen palette. Use high for fills, bright for text. */
 :root {
-  --sesl-sys-primary: var(--accent);
+  --sesl-sys-primary: var(--custom-primary, var(--accent));
   --sesl-sys-primary-high: var(--accent-control);
   --sesl-sys-primary-bright: var(--accent-link);
   --sesl-page-background: var(--background);

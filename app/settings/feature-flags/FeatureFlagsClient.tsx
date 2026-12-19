@@ -9,6 +9,7 @@ import { useSesl } from '../../components/ThemeProvider';
 import { SelectionActions, SelectionToolbar, useSelection, useSelectionPress } from '../../components/ui/Selection';
 import { useOverlayDismiss } from '../../components/ui/useOverlayDismiss';
 import { ClearButton, EditText } from '../../components/ui/Controls';
+import { MultiSelectPreference } from '../../components/ui/Preferences';
 import { ChipGroup } from '../../components/ui/ChipGroup';
 import SearchPlate from '../../components/ui/SearchPlate';
 import { changeList, ListMotion, useListQuery } from '../../components/ui/ListMotion';
@@ -18,6 +19,12 @@ import { ActionRow, Caption, CheckboxRow, ChoiceRow, InformationRow, ItemSection
 import PageTransition from "../../components/ui/PageTransition";
 import GoToTop from "../../components/ui/GoToTop";
 import type { FlagDef, FlagCatalog } from '../../../lib/flagCatalog';
+
+const flagTypes = [
+  { value: 'boolean', label: 'Switches' },
+  { value: 'string', label: 'Text and choices' },
+  { value: 'number', label: 'Numbers' },
+] as const;
 
 const FLAG_COOKIE_PREFIX = 'ff-';
 const FLAG_COOKIE_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
@@ -231,8 +238,11 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
   const [filter, setFilter] = useState<typeof filters[number] | 'Selected'>('All');
   const selection = useSelection(overrides.map(flag => flag.key));
   const { selected } = selection;
+  const types = flagTypes.filter(option => flags.some(flag => flag.type === option.value));
+  const [typeFilter, setTypeFilter] = useState<FlagDef['type'][] | null>(null);
   const term = useListQuery(query);
   const visible = flags.filter(flag => {
+    if (sesl && typeFilter && !typeFilter.includes(flag.type)) return false;
     if (term && !flag.name.toLowerCase().includes(term) && !flag.description.toLowerCase().includes(term)) return false;
     if (filter === 'Selected') return selected.includes(flag.key);
     if (filter === 'All') return true;
@@ -251,6 +261,7 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
     focusToolbar.current = !key;
     if (key) selection.toggle([key], true);
     if (filter === 'Default') setFilter('Overridden');
+    if (!key && typeFilter && !overrides.some(flag => typeFilter.includes(flag.type))) setTypeFilter(null);
     setSelecting(true);
   }
   const press = useSelectionPress(start, selection, selecting);
@@ -322,6 +333,10 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
           <ChipGroup label="Filter flags" value={filter} options={selecting ? [...filters, 'Selected'] : filters}
             onChange={next => changeList(() => setFilter(next))} />
         </div>}
+        {sesl && types.length > 1 && <MultiSelectPreference label="Flag types" allLabel="All types" options={types}
+          value={typeFilter ?? types.map(option => option.value)}
+          status={visible.length + ' of ' + flags.length + ' flags'}
+          onChange={next => changeList(() => setTypeFilter(next.length === types.length ? null : next))} />}
         <ItemSection {...(sesl ? press : {})} className="feature-flags" title="Flags" caption={<span role="status">{catalog.source === 'vercel'
           ? 'Values loaded from Vercel for this environment.'
           : catalog.source === 'unavailable'

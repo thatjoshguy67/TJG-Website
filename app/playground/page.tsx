@@ -11,6 +11,7 @@ import { useTheme, useSesl } from '../components/ThemeProvider';
 import { ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_LIGHT_BACKGROUNDS, ACCENT_DARK_CONTAINER_BACKGROUNDS, ACCENT_LIGHT_CONTAINER_BACKGROUNDS, type AccentColor } from '../../lib/themeColors';
 import TopAppBar from "../components/TopAppBar";
 import { Caption, CategoryHeader, ItemGroup, NavigationRow, InformationRow, SwitchRow } from '../components/ui/Rows';
+import ColorPickerPreference from '../components/ui/ColorPickerPreference';
 import BlurPreference from '../components/BlurPreference';
 import { SeekBar } from '../components/ui/SeekBar';
 import SelectionPanel from '../components/ui/SelectionPanel';
@@ -262,6 +263,7 @@ function DemoColourPalette() {
 /* ------------------------------------------------------------------ */
 function PlaygroundContent() {
   const { seslRedesign: sesl, flexFont, flexEffects } = useTheme();
+  const [previewColor, setPreviewColor] = useState<string | null>(null);
   const [toggleA, setToggleA] = useState(true);
   const [toggleB, setToggleB] = useState(false);
   const [toggleC, setToggleC] = useState(true);
@@ -335,7 +337,10 @@ function PlaygroundContent() {
 
             {sesl && <>
               <Section title="Display controls" description="Open the row to try the slider and checkbox. Changes stay in this preview." bare>
-                <ItemGroup><BlurPreference preview /></ItemGroup>
+                <ItemGroup>
+                  <ColorPickerPreference initial={ACCENT_COLORS.blue} value={previewColor} onChange={setPreviewColor} />
+                  <BlurPreference preview />
+                </ItemGroup>
               </Section>
               <Section title="Sliders" description="Volume turns orange at 80%. The disabled slider mirrors the intensity.">
                 <DemoSliders />

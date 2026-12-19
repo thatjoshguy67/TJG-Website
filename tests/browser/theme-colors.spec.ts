@@ -65,3 +65,31 @@ for (const os of ['light', 'dark'] as const) {
     await expect(root).toHaveAttribute('data-accent', 'mono');
   });
 }
+
+test('custom shades keep text and control contrast at both brightness extremes', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-sesl-redesign-enabled', value: 'true', url: baseURL! }]);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/settings');
+  for (const hex of ['#ffffff', '#000000', '#00ff6e']) {
+    await page.getByRole('button', { name: /^Custom color/ }).click();
+    await page.getByRole('tab', { name: 'Hex code' }).click();
+    await page.getByRole('textbox', { name: 'Hex color' }).fill(hex);
+    await page.getByRole('button', { name: 'Apply' }).click();
+    const root = page.locator('html');
+    await expect(root).toHaveCSS('--accent', hex);
+    for (const mode of ['dark', 'light']) {
+      await page.locator(`[data-theme-option="${mode}"]`).click();
+      await expect(root).toHaveAttribute('data-theme', mode);
+      const [canvas, panel, primary, button, text] = await root.evaluate(el => {
+        const css = getComputedStyle(el);
+        return ['--sesl-page-background', '--sesl-content-surface', '--sesl-sys-primary',
+          '--sesl-sys-primary-high', '--sesl-sys-primary-bright'].map(key => css.getPropertyValue(key).trim());
+      });
+      expect(contrast(button, '#fff')).toBeGreaterThanOrEqual(4.5);
+      for (const background of [panel, canvas]) {
+        expect(contrast(primary, background)).toBeGreaterThanOrEqual(3);
+        expect(contrast(text, background)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  }
+});

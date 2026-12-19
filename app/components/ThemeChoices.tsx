@@ -2,6 +2,7 @@
 
 import { ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_DARK_CONTAINER_BACKGROUNDS, ACCENT_LIGHT_BACKGROUNDS, ACCENT_LIGHT_CONTAINER_BACKGROUNDS, type AccentColor } from '../../lib/themeColors';
 import { useId, type CSSProperties } from 'react';
+import { HorizontalRadioGroup } from './ui/Preferences';
 import { CompoundInput } from './ui/CompoundInput';
 import { useSesl } from './ThemeProvider';
 
@@ -10,7 +11,7 @@ const VISUALLY_HIDDEN: CSSProperties = { position: 'absolute', width: 1, height:
 function ThemePreviewLight({ accent }: { accent: AccentColor }) {
   const bg = ACCENT_LIGHT_BACKGROUNDS[accent];
   const panel = ACCENT_LIGHT_CONTAINER_BACKGROUNDS[accent];
-  const dot = ACCENT_COLORS[accent];
+  const dot = `var(--custom-accent, ${ACCENT_COLORS[accent]})`;
   return (
     <svg viewBox="0 0 160 112" fill="none" xmlns="http://www.w3.org/2000/svg">
       <rect width="160" height="112" rx="16" fill={bg}/>
@@ -26,7 +27,7 @@ function ThemePreviewLight({ accent }: { accent: AccentColor }) {
 function ThemePreviewDark({ accent }: { accent: AccentColor }) {
   const bg = ACCENT_DARK_BACKGROUNDS[accent];
   const panel = ACCENT_DARK_CONTAINER_BACKGROUNDS[accent];
-  const dot = ACCENT_COLORS[accent];
+  const dot = `var(--custom-accent, ${ACCENT_COLORS[accent]})`;
   return (
     <svg viewBox="0 0 160 112" fill="none" xmlns="http://www.w3.org/2000/svg">
       <rect width="160" height="112" rx="16" fill={bg}/>
@@ -45,7 +46,7 @@ function ThemePreviewAuto({ accent }: { accent: AccentColor }) {
   const lightContainer = ACCENT_LIGHT_CONTAINER_BACKGROUNDS[accent];
   const darkBg = ACCENT_DARK_BACKGROUNDS[accent];
   const darkContainer = ACCENT_DARK_CONTAINER_BACKGROUNDS[accent];
-  const dot = ACCENT_COLORS[accent];
+  const dot = `var(--custom-accent, ${ACCENT_COLORS[accent]})`;
   return (
     <svg viewBox="0 0 160 112" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -73,14 +74,12 @@ function ThemePreviewAuto({ accent }: { accent: AccentColor }) {
 }
 
 export default function ThemeChoices({ value, onChange, accent }: { value: 'auto' | 'light' | 'dark'; onChange: (value: 'auto' | 'light' | 'dark') => void; accent: AccentColor }) {
-  const name = useId();
   const sesl = useSesl();
-  return <div className="theme-cards" role="radiogroup" aria-label="Theme">
-    {(['auto', 'light', 'dark'] as const).map(option => <label key={option} className={`theme-card${value === option ? ' selected' : ''}`} data-theme-option={option}>
+  return <HorizontalRadioGroup label="Theme" className="theme-cards" optionProps={option => ({ className: 'theme-card', 'data-theme-option': option })}
+    options={['auto', 'light', 'dark'] as const} value={value} onChange={onChange} render={(option, _, input) => <>
       <div className="theme-card-preview" data-smooth-corners>{option === 'auto' ? <ThemePreviewAuto accent={accent} /> : option === 'light' ? <ThemePreviewLight accent={accent} /> : <ThemePreviewDark accent={accent} />}</div>
       <span className="theme-card-label">{option === 'auto' ? 'Auto' : option === 'light' ? 'Light' : 'Dark'}</span>
-      <CompoundInput type="radio" style={sesl ? undefined : VISUALLY_HIDDEN} name={name} value={option} checked={value === option} onChange={() => onChange(option)} />
+      <CompoundInput type="radio" style={sesl ? undefined : VISUALLY_HIDDEN} {...input} />
       {!sesl && <div className="theme-card-radio" aria-hidden="true" />}
-    </label>)}
-  </div>;
+    </>} />;
 }

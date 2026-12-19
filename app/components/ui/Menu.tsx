@@ -47,6 +47,12 @@ export default function Menu({ label, items, trigger, status, placement = 'botto
   const [open, setOpen] = useState(false);
   const [closing, setClosing] = useState(false);
   const [portalHost, setPortalHost] = useState<HTMLElement | null>(null);
+  // A filtered dialog establishes a new containing block and clips descendants.
+  // Keep the menu inside the modal focus scope but position it in the top layer.
+  const inDialog = sesl && portalHost?.tagName === 'DIALOG';
+  useLayoutEffect(() => {
+    if (open && inDialog) frame.current?.showPopover?.();
+  }, [open, inDialog]);
   const position = useAnchoredPosition(open, anchor, panel, placement);
   const positioned = !!position;
 
@@ -163,7 +169,7 @@ export default function Menu({ label, items, trigger, status, placement = 'botto
     })}
     {/* The smoothed panel clips its own shadow, so the frame carries it. */}
     {open && portalHost && createPortal(sesl
-      ? <div ref={frame} className="ui-menu-frame" data-closing={closing || undefined}
+      ? <div ref={frame} popover={inDialog ? "manual" : undefined} className="ui-menu-frame" data-closing={closing || undefined}
           style={{ ...coordinates, transformOrigin: origin }}>{menu}</div>
       : menu, portalHost)}
   </>;

@@ -7,8 +7,8 @@ import SheetHandle from './SheetHandle';
 import { useSesl } from '../ThemeProvider';
 
 /** SESL alert dialog: title, body and an equal-width flat button bar. */
-export default function ConfirmDialog({ title, text, children, cancelLabel = 'Cancel', confirmLabel = 'Apply', destructive = false, sheet = false, onCancel, onConfirm }: {
-  title: string; text?: string; children?: ReactNode; cancelLabel?: string; confirmLabel?: string; destructive?: boolean; sheet?: boolean; onCancel: () => void; onConfirm: () => void;
+export default function ConfirmDialog({ title, text, children, cancelLabel = 'Cancel', confirmLabel = 'Apply', confirmDisabled = false, destructive = false, sheet = false, onCancel, onConfirm }: {
+  title: string; text?: string; children?: ReactNode; cancelLabel?: string; confirmLabel?: string; confirmDisabled?: boolean; destructive?: boolean; sheet?: boolean; onCancel: () => void; onConfirm: () => void;
 }) {
   const sesl = useSesl();
   const ref = useRef<HTMLDialogElement>(null);
@@ -62,7 +62,7 @@ export default function ConfirmDialog({ title, text, children, cancelLabel = 'Ca
       <div className="dialogue-buttons">
         <button type="button" className="dialogue-btn cancel-btn" onClick={onCancel} autoFocus>{cancelLabel}</button>
         <div className="dialogue-btn-separator" />
-        <button type="button" className="dialogue-btn confirm-btn" onClick={onConfirm}>{confirmLabel}</button>
+        <button type="button" className="dialogue-btn confirm-btn" disabled={confirmDisabled} onClick={onConfirm}>{confirmLabel}</button>
       </div>
     </div>
   </div>, document.body);
@@ -78,7 +78,7 @@ export default function ConfirmDialog({ title, text, children, cancelLabel = 'Ca
     <div className="ui-dialog-body" id={`${id}-text`}>{text ?? children}</div>
     <div className="ui-dialog-actions">
       <button type="button" className="ui-dialog-button ui-recoil" onClick={() => finish('cancel')} autoFocus>{cancelLabel}</button>
-      <button type="button" className="ui-dialog-button ui-recoil" data-destructive={destructive || undefined} onClick={() => finish('confirm')}>{confirmLabel}</button>
+      <button type="button" className="ui-dialog-button ui-recoil" disabled={confirmDisabled} data-destructive={destructive || undefined} onClick={() => finish('confirm')}>{confirmLabel}</button>
     </div>
   </dialog>, document.body);
 }

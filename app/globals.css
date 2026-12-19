@@ -234,7 +234,12 @@ code, pre, kbd, samp, tt {
     --accent-link-lilac: #633fad;
     --accent-link-mono: #595959;
 }
-:root, html[data-accent="blue"] { --accent-control: var(--accent-control-blue); --accent-link: var(--accent-link-blue); }
+:root, html[data-accent="blue"] {
+    --accent-control: var(--custom-control, var(--accent-control-blue));
+    --accent-link: var(--custom-link-light, var(--accent-link-blue));
+}
+html[data-accent="blue"][data-sesl-redesign] { --accent: var(--custom-accent, #387aff); }
+html[data-accent="blue"][data-theme="dark"] { --accent-link: var(--custom-link-dark, var(--accent-link-blue)); }
 html[data-accent="coral"] { --accent-control: var(--accent-control-coral); --accent-link: var(--accent-link-coral); }
 html[data-accent="mint"] { --accent-control: var(--accent-control-mint); --accent-link: var(--accent-link-mint); }
 html[data-accent="lilac"] { --accent-control: var(--accent-control-lilac); --accent-link: var(--accent-link-lilac); }

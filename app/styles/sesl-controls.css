@@ -89,10 +89,16 @@
 }
 .ui-blur-preview {
   height: 80px; overflow: hidden; border-radius: var(--sesl-radius-md);
+  position: relative; background: var(--sesl-content-surface);
+}
+.ui-blur-preview::before, .ui-blur-preview span {
+  content: ""; position: absolute; inset: 0;
   background: radial-gradient(circle at 66% 50%, var(--sesl-sys-primary) 24px, transparent 25px),
     repeating-linear-gradient(60deg, var(--sesl-sys-primary) 0 10px, var(--sesl-content-surface) 10px 24px);
 }
-.ui-blur-preview span { display: block; margin-inline-start: 25%; height: 100%; background: color-mix(in srgb, var(--sesl-content-surface) 30%, transparent); }
+/* Sample the same artwork directly. Nested backdrop filters disappear in WebKit. */
+.ui-blur-preview::before { clip-path: inset(0 75% 0 0); }
+.ui-blur-preview span { clip-path: inset(0 0 0 25%); }
 @media (prefers-reduced-transparency: reduce) { .ui-blur-preview { display: none; } }
 .ui-seek { width: 100%; min-width: 0; box-sizing: border-box; justify-content: space-between; column-gap: 8px; }
 .ui-seek > span:nth-child(2) { color: var(--sesl-sys-primary-bright); font-variant-numeric: tabular-nums; }
@@ -241,7 +247,10 @@ body:has(.ui-selection-actions) .ui-go-to-top { display: none; }
   outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: 2px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ui-expand > div, .ui-expand > button > .ui-row-inner > svg { transition: grid-template-rows 300ms var(--sesl-ease-standard), rotate 300ms var(--sesl-ease-standard); }
+  .ui-expand > div { transition: grid-template-rows 400ms cubic-bezier(.4,.6,0,1); }
+  .ui-expand > div > div { opacity: 1; transition: opacity 200ms ease-out 80ms; }
+  .ui-expand > div[inert] > div { opacity: 0; transition: opacity 150ms ease-in; }
+  .ui-expand > button > .ui-row-inner > svg { transition: rotate 300ms var(--sesl-ease-standard); }
 
   .ui-subtabs button {
     --tab-motion: transform var(--tab-duration, 350ms) var(--sesl-ease-standard), background-color var(--tab-fill-duration, 0ms) linear;
@@ -266,7 +275,7 @@ body:has(.ui-selection-actions) .ui-go-to-top { display: none; }
 .ui-chip-group { display: flex; align-items: flex-start; gap: 8px; width: 100%; min-width: 0; }
 .ui-chip-group > div {
   position: relative;
-  display: flex; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none;
+  display: flex; column-gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none;
   overscroll-behavior-inline: contain;
 }
 .ui-chip-group > div[data-expanded] { flex-wrap: wrap; overflow: hidden; }
@@ -364,7 +373,8 @@ body:has(.ui-selection-actions) .ui-toast { --ui-bottom-gap: 88px; }
   transform: translateY(-50%) rotate(45deg); background: inherit;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ui-hint { animation: ui-fade-in 150ms linear; }
+  .ui-hint { animation: ui-fade-in 150ms cubic-bezier(.5,1,.89,1); }
+  .ui-hint[data-closing] { animation: ui-fade-out 150ms cubic-bezier(.11,0,.5,0) both; }
 }
 
 :root[data-sesl-redesign] [data-hint] { -webkit-touch-callout: none; }
@@ -392,3 +402,43 @@ body:has(.ui-selection-actions) .ui-toast { --ui-bottom-gap: 88px; }
   from { scale: .92; translate: 0 16px; opacity: 0; }
   to { scale: 1; translate: 0 0; opacity: 1; }
 }
+
+.about-version { appearance: none; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; padding: 8px 12px; min-height: 44px; border-radius: 22px; }
+.about-version:focus-visible { outline: 3px solid var(--sesl-focus-stroke-color); }
+
+.ui-suggestion[inert] { overflow: clip; min-height: 0; }
+.ui-switch-bar.ui-row {
+  border-radius: var(--sesl-radius-md);
+  background: var(--sesl-sys-tone-on-tone);
+  margin-bottom: 12px;
+}
+.ui-switch-bar:has(:checked).ui-row {
+  background: color-mix(in srgb, var(--sesl-sys-primary) 16%, transparent);
+  color: var(--sesl-sys-primary-bright);
+}
+.ui-seek-adjust { display: grid; grid-template-columns: 44px minmax(0,1fr) 44px; align-items: end; }
+.ui-seek-adjust > .ui-button { padding: 0; width: 44px; height: 44px; margin-bottom: 12px; }
+.ui-seek-presets { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; }
+.ui-seek-presets .ui-button { min-height: 44px; }
+.ui-seek-adjust .ui-seek > span { overflow-wrap: anywhere; }
+.ui-color-sample, .ui-color-preview {
+  display: flex; border-radius: var(--sesl-radius-md); overflow: hidden;
+  outline: 1px solid var(--sesl-sys-outline-low); outline-offset: -1px;
+}
+.ui-color-sample { width: 28px; height: 28px; border-radius: 50%; }
+.ui-color-preview { height: 64px; margin-block: 4px 16px; }
+.ui-color-preview > span { flex: 1; }
+:root[data-blur-quality=light] :is(.ui-expand > div, .ui-expand > div > div, .ui-go-to-top) {
+  transition: none;
+}
+:root[data-blur-quality=light] .ui-hint { animation: none; }
+@media (forced-colors: active) {
+  .ui-color-sample, .ui-color-preview, .ui-color-preview span { forced-color-adjust: none; }
+  .ui-switch-bar.ui-row { outline: 1px solid CanvasText; outline-offset: -1px; }
+  .ui-chip[aria-pressed=true] { color: HighlightText; --chip-fill: Highlight; }
+  .ui-chip:focus-visible::before { outline-color: Highlight; }
+}
+/* The sheet and tabs stay put when switching between sliders and text. */
+.ui-color-editor { display: grid; }
+.ui-color-editor > div { grid-area: 1 / 1; min-width: 0; }
+.ui-color-editor > div[inert] { visibility: hidden; }

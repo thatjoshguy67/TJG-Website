@@ -177,6 +177,10 @@ export default async function RootLayout({
                   if (Object.prototype.hasOwnProperty.call(legacy, accentColor)) accentColor = legacy[accentColor];
                   if (!Object.prototype.hasOwnProperty.call(backgrounds, accentColor)) accentColor = 'blue';
                   document.documentElement.dataset.accent = accentColor;
+                  var custom = localStorage.getItem('customAccent');
+                  if (document.documentElement.dataset.seslRedesign && /^#[0-9a-f]{6}$/i.test(custom)) {
+                    document.documentElement.style.setProperty('--custom-accent', custom);
+                  }
                   // React hoists a second meta if its server-rendered content
                   // changes before hydration. The bootstrap owns this tag.
                   var themeColorMeta = document.createElement('meta');
@@ -229,7 +233,7 @@ export default async function RootLayout({
             <ProgressiveBlur />
             <ProgressiveBlur position="bottom" />
             <Navigation compactMobileNav={seslRedesignValue && compactMobileNav} />
-            <main className="site-main" id="main-content">
+            <main className="site-main" id="main-content" tabIndex={-1}>
               {children}
             </main>
             {!seslRedesignValue && site.edition !== 'college' && <DiscordPopup />}

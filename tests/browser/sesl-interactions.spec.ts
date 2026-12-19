@@ -1241,12 +1241,13 @@ test('seamless blur preview settles on release and respects keyboard stops', asy
   const y = bounds.y + bounds.height / 2;
   await page.mouse.move(bounds.x + bounds.width - 9, y);
   await page.mouse.down();
-  await page.mouse.move(bounds.x + 10 + (bounds.width - 20) * .43, y, { steps: 8 });
+  const track = (await page.locator('.ui-seek-track').boundingBox())!;
+  await page.mouse.move(track.x + track.width * .43, y, { steps: 8 });
   await expect(page.locator('.ui-seek-track')).toHaveCSS('height', '22px');
   const value = Number(await slider.inputValue());
   expect(value).toBeGreaterThan(56);
   expect(value).toBeLessThan(59);
-  await expect(page.locator('.ui-blur-preview span')).not.toHaveCSS('backdrop-filter', 'blur(15px)');
+  await expect(page.locator('.ui-blur-preview span')).toHaveCSS('filter', /^blur\(8\./);
   await page.mouse.up();
   await expect(slider).toHaveValue('55');
   await expect(page.locator('.ui-seek-track')).toHaveCSS('height', '14px');
@@ -1593,4 +1594,135 @@ test('one finger scrolls a sheet to the top and then moves the sheet', async ({ 
   await expect(page.locator('dialog')).toHaveAttribute('data-dragging', '');
   await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await expect(body).toHaveCount(0);
+});
+
+test('blur presets remain usable above a compact sheet and cancel discards edits', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 630 });
+  await page.goto('/settings');
+  const details = page.getByRole('button', { name: /^Blur effects/ });
+  await details.click();
+  const dialog = page.getByRole('dialog');
+  const slider = dialog.getByRole('slider');
+  const preset = dialog.getByRole('button', { name: 'Strength preset' });
+  await preset.click();
+  const medium = page.getByRole('menuitemradio', { name: 'Medium' });
+  await expect(medium).toBeInViewport();
+  await medium.click();
+  await expect(slider).toHaveValue('50');
+  await dialog.getByRole('button', { name: 'Increase Strength' }).click();
+  await expect(slider).toHaveValue('55');
+  await dialog.getByRole('button', { name: 'Reset', exact: true }).click();
+  await expect(slider).toHaveValue('100');
+  await dialog.getByText('Use blur', { exact: true }).click();
+  await expect(dialog.getByRole('switch')).not.toBeChecked();
+  await expect(slider).toBeDisabled();
+  await expect(preset).toBeDisabled();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('switch', { name: 'Blur effects' })).toBeChecked();
+});
+
+test('custom accent shares RGB and hex drafts, validates and resets on preset selection', async ({ page }) => {
+  await page.goto('/settings');
+  const custom = page.getByRole('button', { name: /^Custom color/ });
+  await custom.click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('slider', { name: 'Red' }).press('End');
+  await dialog.getByRole('tab', { name: 'Hex code' }).click();
+  const hex = dialog.getByRole('textbox', { name: 'Hex color' });
+  await expect(hex).toHaveValue(/^#ff/i);
+  const apply = dialog.getByRole('button', { name: 'Apply' });
+  await hex.fill('#12');
+  await expect(apply).toBeDisabled();
+  await hex.fill('#ffffff');
+  await apply.click();
+  await expect(custom).toContainText('#FFFFFF');
+  await page.reload();
+  await expect(custom).toContainText('#FFFFFF');
+  const root = page.locator('html');
+  await expect(root).toHaveCSS('--accent', '#ffffff');
+  await expect(root).not.toHaveCSS('--accent-control', '#ffffff');
+  await custom.click();
+  await dialog.getByRole('slider', { name: 'Green' }).press('Home');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(custom).toContainText('#FFFFFF');
+  await page.locator('.accent-color-selection label').first().click();
+  await expect(root).toHaveCSS('--accent', '#387aff');
+  expect(await page.evaluate(() => localStorage.getItem('customAccent'))).toBeNull();
+});
+
+test('flag type filters apply together, cancel independently and expose 48px chip targets', async ({ page }) => {
+  await page.goto('/settings/feature-flags');
+  const chips = page.locator('.ui-flag-filters .ui-chip');
+  await expect(chips.first()).toHaveCSS('height', '48px');
+  const pill = await chips.nth(1).evaluate(el => {
+    const style = getComputedStyle(el, '::before');
+    return [style.height, style.borderRadius, getComputedStyle(el).borderTopWidth];
+  });
+  expect(pill).toEqual(['32px', '999px', '0px']);
+  await expect(page.locator('.ui-caption').filter({ hasText: 'Override this site' })).toBeVisible();
+  await chips.nth(1).click({ position: { x: 26, y: 4 } });
+  await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await chips.first().click();
+  const open = page.getByRole('button', { name: /^Flag types/ });
+  const rows = page.locator('.feature-flags .ui-row');
+  await expect(rows.first()).toBeVisible();
+  const total = await rows.count();
+  const dialog = page.getByRole('dialog');
+  await open.click();
+  await dialog.getByRole('checkbox', { name: 'Switches' }).uncheck();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(rows).toHaveCount(total);
+  await open.click();
+  await dialog.getByRole('checkbox', { name: 'Switches' }).uncheck();
+  await dialog.getByRole('button', { name: 'Apply' }).click();
+  await expect.poll(() => rows.count()).toBeLessThan(total);
+  await expect(rows.first()).toBeVisible();
+  await open.click();
+  await dialog.getByRole('button', { name: 'Select all' }).click();
+  await dialog.getByRole('button', { name: 'Apply' }).click();
+  await expect(rows).toHaveCount(total);
+});
+
+test('About version accepts keyboard activation and returns focus after cancellation', async ({ page }) => {
+  await page.goto('/settings/about');
+  const version = page.getByRole('button', { name: /^Version/ });
+  await expect(page.locator('html')).toHaveAttribute('data-progressive-blur', 'true');
+  for (let i = 0; i < 7; i++) await version.press(i % 2 ? 'Enter' : 'Space');
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(version).toBeFocused();
+});
+
+test('Back to top pauses hiding on focus and returns keyboard navigation to main', async ({ page }) => {
+  await page.goto('/playground');
+  const top = page.locator('.ui-go-to-top');
+  await expect(top).toBeAttached();
+  await page.evaluate(() => window.scrollTo(0, 950));
+  await expect(top).toHaveAttribute('data-visible', 'true');
+  await top.focus();
+  await page.waitForTimeout(1650);
+  await expect(top).toHaveAttribute('data-visible', 'true');
+  await top.blur();
+  await expect(top).toHaveAttribute('aria-hidden', 'true');
+  await page.evaluate(() => window.scrollTo(0, 1200));
+  await expect(top).toHaveAttribute('data-visible', 'true');
+  await top.press('Enter');
+  await expect(page.locator('#main-content')).toBeFocused();
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('desktop search keeps the compensated glass tone across themes', async ({ page }) => {
+  await page.setViewportSize({ width: 980, height: 800 });
+  await page.goto('/settings/feature-flags');
+  await page.addStyleTag({ content: 'body::before { content:""; position:fixed; inset:0; background:var(--sample); z-index:1; }' });
+  const search = page.locator('.post-search-bar');
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    await page.evaluate(scheme => document.body.style.setProperty('--sample', scheme === 'dark' ? '#151517' : '#f0f0f3'), colorScheme);
+    const shot = await search.screenshot({ scale: 'css' });
+    const pixel = await sharp(shot).removeAlpha().extract({ left: 315, top: 24, width: 1, height: 1 }).raw().toBuffer();
+    const expected = colorScheme === 'dark' ? [38, 38, 40] : [251, 251, 253];
+    expected.forEach((channel, i) => expect(Math.abs(pixel[i] - channel)).toBeLessThanOrEqual(3));
+  }
 });
