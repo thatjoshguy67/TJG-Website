@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type PointerEvent } from 'react';
+import { useRef, useState, type CSSProperties, type PointerEvent } from 'react';
 
 /** SeslSeekBar MODE_EXPAND. Keep keyboard and assistive technology on the native range. */
 export function SeekBar({ label, min, max, step = 1, value, format = String, onPreview, onChange }: {
@@ -10,6 +10,7 @@ export function SeekBar({ label, min, max, step = 1, value, format = String, onP
   const track = useRef<HTMLSpanElement>(null);
   const drag = useRef<{ id: number; left: number; width: number; rtl: boolean } | null>(null);
   const [preview, setPreview] = useState<number | null>(null);
+  const [pointerFocus, setPointerFocus] = useState(false);
   const shown = preview ?? value;
   function updatePreview(next: number | null) {
     setPreview(next);
@@ -25,6 +26,8 @@ export function SeekBar({ label, min, max, step = 1, value, format = String, onP
     // WebKit quantizes the native track before the first input event.
     event.preventDefault();
     const input = event.currentTarget;
+    // WebKit can keep :focus-visible after focusing the range during a drag.
+    setPointerFocus(true);
     input.focus({ preventScroll: true });
     input.setPointerCapture(event.pointerId);
     const { left, width } = track.current!.getBoundingClientRect();
@@ -44,16 +47,18 @@ export function SeekBar({ label, min, max, step = 1, value, format = String, onP
   }
   return <label className="ui-seek">
     <span>{label}</span><span aria-hidden="true">{format(shown)}</span>
-    <span className="ui-seek-control" data-tracking={preview !== null || undefined}>
+    <span className="ui-seek-control" data-tracking={preview !== null || undefined} data-pointer-focus={pointerFocus || undefined}>
       <input type="range" min={min} max={max} step={preview === null ? step : 'any'}
         value={shown} aria-label={label} aria-valuetext={format(shown)}
         onPointerDown={begin} onPointerMove={event => {
           if (drag.current?.id === event.pointerId) updatePreview(read(event.clientX));
         }}
-        onPointerUp={release} onPointerCancel={cancel} onLostPointerCapture={cancel} onBlur={cancel}
+        onPointerUp={release} onPointerCancel={cancel} onLostPointerCapture={cancel}
+        onKeyDown={() => setPointerFocus(false)} onBlur={() => { setPointerFocus(false); cancel(); }}
         onChange={event => { if (!drag.current) onChange(event.currentTarget.valueAsNumber); }} />
-      <span className="ui-seek-track" aria-hidden="true" ref={track}>
-        <span style={{ width: `${100 * (shown - min) / (max - min)}%` }} />
+      <span className="ui-seek-track" aria-hidden="true" ref={track}
+        style={{ '--seek-progress': (shown - min) / (max - min) } as CSSProperties}>
+        <span />
       </span>
     </span>
   </label>;

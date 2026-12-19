@@ -1194,6 +1194,39 @@ test('filters and select all change only the visible overrides', async ({ page }
   await expect(page.locator('.feature-flags .ui-row')).toHaveCount(3);
 });
 
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`SESL slider has a ring at rest and a straight fill edge while held in ${colorScheme} mode`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme, reducedMotion: 'no-preference' });
+    await page.goto('/settings');
+    await page.getByRole('button', { name: /^Blur effects/ }).click();
+    const control = page.locator('.ui-seek-control');
+    const track = control.locator('.ui-seek-track');
+    const slider = control.getByRole('slider');
+    await expect(slider).toBeVisible();
+    const { x, y, width, height } = (await track.boundingBox())!;
+    await page.mouse.move(x + width * .4, y + height / 2);
+    await page.mouse.down();
+    await expect(track).toHaveCSS('height', '22px');
+    await expect(control).toHaveCSS('outline-style', 'none');
+    await expect.poll(() => track.evaluate(el => getComputedStyle(el, '::after').scale)).toBe('0');
+    // The fill stops directly under the pointer, with no rounded cap at the join.
+    const fill = await track.locator('span').evaluate(el => {
+      const style = getComputedStyle(el, '::before');
+      return { width: parseFloat(style.width), radius: style.borderRadius, color: style.backgroundColor };
+    });
+    expect(Math.abs(fill.width - width * .4)).toBeLessThan(1);
+    expect(fill.radius).toBe('0px');
+    await page.mouse.up();
+    await expect(track).toHaveCSS('height', '14px');
+    await expect.poll(() => track.evaluate(el => {
+      const thumb = getComputedStyle(el, '::after');
+      return [thumb.width, thumb.height, thumb.borderWidth, thumb.borderColor, thumb.backgroundColor, thumb.scale];
+    })).toEqual(['20px', '20px', '2px', fill.color, colorScheme === 'dark' ? 'rgb(1, 1, 2)' : 'rgb(252, 252, 255)', 'none']);
+    await slider.press('ArrowRight');
+    await expect(control).toHaveCSS('outline-style', 'solid');
+  });
+}
+
 test('seamless blur preview settles on release and respects keyboard stops', async ({ page }) => {
   await page.goto('/settings');
   await page.getByRole('button', { name: /^Blur effects/ }).click();

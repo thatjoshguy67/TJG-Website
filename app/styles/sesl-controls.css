@@ -71,28 +71,35 @@
   touch-action: pan-y; cursor: pointer;
 }
 .ui-seek-track {
-  display: block; position: relative; margin-inline: 10px; height: var(--seek-size);
-  pointer-events: none;
+  /* At rest the thumb centres on each 7px end cap. While held the fill
+   * follows the pointer across the full track, including both ends. */
+  --seek-position: calc(7px + (100% - 14px) * var(--seek-progress));
+  display: block; position: relative; margin-inline: 3px; height: var(--seek-size);
+  pointer-events: none; border-radius: 99px; background: var(--sesl-sys-surface-container);
 }
-.ui-seek-track::before, .ui-seek-track > span::before {
-  content: ''; position: absolute; inset: 0 calc(var(--seek-size) / -2);
-  background: var(--sesl-sys-tone-on-tone-high); border-radius: 99px;
+.ui-seek-track > span {
+  display: block; height: 100%; overflow: hidden; border-radius: inherit;
 }
-.ui-seek-track > span { display: block; height: 100%; position: relative; }
-.ui-seek-track > span::before { background: var(--seek-fill); }
-.ui-seek-track > span::after {
-  content: ''; position: absolute; inset-inline-end: -10px; top: 50%; translate: 0 -50%;
-  width: 20px; height: 20px; border-radius: 50%; background: var(--seek-fill);
+.ui-seek-track > span::before {
+  content: ''; display: block; width: var(--seek-position); height: 100%; background: var(--seek-fill);
+}
+.ui-seek-track::after {
+  content: ''; position: absolute; inset-inline-start: var(--seek-position); margin-inline-start: -10px;
+  top: 50%; translate: 0 -50%; box-sizing: border-box; width: 20px; height: 20px;
+  border: 2px solid var(--seek-fill); border-radius: 50%; background: var(--sesl-sys-surface-container-lowest);
 }
 .ui-seek-control[data-tracking] { --seek-size: 22px; }
-.ui-seek-control[data-tracking] .ui-seek-track > span::after { scale: 0; }
-.ui-seek-control:has(:focus-visible) { outline: 3px solid var(--sesl-focus-stroke-color); border-radius: 24px; }
+.ui-seek-control[data-tracking] .ui-seek-track { --seek-position: calc(100% * var(--seek-progress)); }
+.ui-seek-control[data-tracking] .ui-seek-track::after { scale: 0; }
+.ui-seek-control:not([data-pointer-focus]):has(:focus-visible) { outline: 3px solid var(--sesl-focus-stroke-color); border-radius: 24px; }
 @media (prefers-reduced-motion: no-preference) {
-  .ui-seek-track { transition: height 250ms var(--sesl-ease-sine-in-out-80); }
-  .ui-seek-track::before, .ui-seek-track > span::before { transition: inset 250ms var(--sesl-ease-sine-in-out-80); }
-  .ui-seek-control:not([data-tracking]) .ui-seek-track > span { transition: width 300ms cubic-bezier(.33,0,.1,1); }
-  .ui-seek-track > span::after { transition: scale 300ms cubic-bezier(.33,0,.1,1); }
-  .ui-seek-control[data-tracking] .ui-seek-track > span::after { transition: scale 100ms linear; }
+  .ui-seek-track {
+    --seek-settle: 300ms cubic-bezier(.33,0,.1,1);
+    transition: height 250ms var(--sesl-ease-sine-in-out-80);
+  }
+  .ui-seek-control:not([data-tracking]) .ui-seek-track > span::before { transition: width var(--seek-settle); }
+  .ui-seek-track::after { transition: scale var(--seek-settle), inset-inline-start var(--seek-settle); }
+  .ui-seek-control[data-tracking] .ui-seek-track::after { transition: scale 100ms linear; }
 }
 .ui-progress { width: 100%; height: 4px; border: 0; border-radius: 4px; overflow: hidden; accent-color: var(--sesl-sys-primary); }
 /* Keep native indeterminate animation for loading indicators. */
@@ -165,7 +172,8 @@ body:has(.ui-selection-actions) .ui-go-to-top { display: none; }
 }
 @media (forced-colors: active) {
   .ui-compound input { appearance: auto; }
-  .ui-seek-track { --seek-fill: Highlight; forced-color-adjust: none; --sesl-sys-tone-on-tone-high: GrayText; }
+  .ui-seek-track { --seek-fill: Highlight; forced-color-adjust: none; background: GrayText; }
+  .ui-seek-track::after { background: Canvas; }
   .ui-compound svg { display: none; }
 }
 .ui-expand .ui-selection { padding: 0 var(--sesl-list-padding-start) 12px; }
@@ -243,7 +251,8 @@ body:has(.ui-selection-actions) .ui-toast { --ui-bottom-gap: 88px; }
   :is(.ui-button, .ui-chip, .ui-dialog-button, .ui-recoil):is(:active, .is-pressed):not(:disabled),
   .ui-row-interactive.is-pressed > .ui-row-inner { transform: none !important; }
 }
-:root[data-blur-quality=light] :is(.ui-recoil, .ui-row-inner, .ui-compound svg *, .ui-chip, .ui-seek-track, .ui-seek-track > span) { transition-duration: 80ms; }
+:root[data-blur-quality=light] :is(.ui-recoil, .ui-row-inner, .ui-compound svg *, .ui-chip, .ui-seek-track) { transition-duration: 80ms; }
+:root[data-blur-quality=light] .ui-seek-track { --seek-settle: 80ms cubic-bezier(.33,0,.1,1); }
 :root[data-blur-quality=light] :is(.ui-selection-actions, .ui-snackbar) {
   --ui-blur: none; --ui-blur-tint: var(--ui-floating-fill);
 }
