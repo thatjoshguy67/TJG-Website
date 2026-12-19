@@ -1,7 +1,8 @@
 "use client";
 
 import { ActionLabel, FitTitle } from './FlexTypography';
-import { Back, Settings } from "@thatjoshguy/oneui-icons";
+import Menu from './ui/Menu';
+import { Back, More, Settings } from "@thatjoshguy/oneui-icons";
 import Link from "next/link";
 import { CLOSE_TRANSITION, OPEN_TRANSITION } from './ui/transitionTypes';
 import { useSesl } from './ThemeProvider';
@@ -66,6 +67,19 @@ const EXPANDED_HERO_VIEWPORT_HEIGHT = 25;
 const COLLAPSED_HERO_PADDING_TOP = 0;
 const EXPANDED_HERO_PADDING_TOP = 0;
 
+export type ToolbarAction = { id: string; label: string; icon: ReactNode; onSelect: () => void };
+
+/** Actions are in priority order. Reserve the last slot for overflow. */
+function AdaptiveActions({ items, slots }: { items: ToolbarAction[]; slots: number }) {
+  const count = items.length <= slots ? items.length : Math.max(0, slots - 1);
+  return <>
+    {items.slice(0, count).map(item => <button key={item.id} className="top-app-bar-icon"
+      type="button" data-hint aria-label={item.label} onClick={item.onSelect}>{item.icon}</button>)}
+    {count < items.length && <Menu label="More actions" items={items.slice(count)} trigger={props =>
+      <button {...props} className="top-app-bar-icon" data-hint aria-label="More actions"><More size={24} color="currentColor" aria-hidden="true" /></button>} />}
+  </>;
+}
+
 interface TopAppBarProps {
   /** Omit on Home, where the page hero already provides the identity. */
   title?: string;
@@ -73,6 +87,7 @@ interface TopAppBarProps {
   backHref?: string;
   /** Controls placed at the trailing edge, such as contents and refresh. */
   actions?: ReactNode;
+  adaptiveActions?: ToolbarAction[];
   /** Replace the compact controls while retaining the expanded heading and scroll geometry. */
   contextualControls?: ReactNode;
   /** Start collapsed and allow a pull-down gesture to reveal the large title. */
@@ -124,7 +139,8 @@ function ScrollingBarTitle({ title, hidden, opacity, hideOnMobile, decorative = 
 export default function TopAppBar({
   title,
   backHref,
-  actions,
+  actions: customActions,
+  adaptiveActions,
   contextualControls,
   defaultCollapsed = false,
   collapseTarget,
@@ -148,6 +164,7 @@ export default function TopAppBar({
   const [pullProgress, setPullProgress] = useState(0);
   const [pullExpanded, setPullExpanded] = useState(false);
   const [barLayout, setBarLayout] = useState({
+    width: 0,
     left: 20,
     right: 20,
     paddingLeft: 20,
@@ -180,12 +197,14 @@ export default function TopAppBar({
       const right = window.innerWidth - rect.right + (overlaysPageHero ? paddingRight : 0);
 
       const nextLayout = {
+        width: innerWidth,
         left: Math.max(0, left),
         right: Math.max(0, right),
         paddingLeft: overlaysPageHero ? 10 : paddingLeft,
         paddingRight: overlaysPageHero ? 10 : paddingRight,
       };
       setBarLayout((current) => (
+        nextLayout.width === current.width &&
         Math.abs(current.left - nextLayout.left) < 0.5 &&
         Math.abs(current.right - nextLayout.right) < 0.5 &&
         Math.abs(current.paddingLeft - nextLayout.paddingLeft) < 0.5 &&
@@ -337,6 +356,10 @@ export default function TopAppBar({
       }
     : undefined;
 
+  const available = barLayout.width - barLayout.left - barLayout.right - barLayout.paddingLeft - barLayout.paddingRight;
+  const reserve = (title ? 168 : 0) + (backHref ? 48 : 0) + (mobileSettingsHref && barLayout.width < 700 ? 48 : 0);
+  const actions = adaptiveActions?.length ? <AdaptiveActions items={adaptiveActions}
+    slots={Math.max(1, Math.floor((available - reserve) / 48))} /> : customActions;
   const hasBarContent = Boolean(title || backHref || actions || mobileSettingsHref);
   const hasDesktopButtons = Boolean(backHref || actions);
   const hasMobileButtons = Boolean(backHref || actions || mobileSettingsHref);
@@ -412,7 +435,7 @@ export default function TopAppBar({
               {(actions || mobileSettingsHref) && (
                 <div className="top-app-bar-actions">
                   {/* Direct child icons get their own surface. Grouped icons share one. */}
-                  {actions && settingsAction ? (
+                  {actions && (settingsAction || adaptiveActions) ? (
                     <div className="top-app-bar-action-group">
                       {actions}
                       {settingsAction}

@@ -307,6 +307,8 @@ for (const action of ['toolbar', 'browser']) {
     await expect(page.locator('.top-app-bar')).toHaveAttribute('data-appbar-phase', 'floating');
     await link.click();
     await page.waitForURL('**/playground');
+    // The URL can change while the loading shell is still mounted.
+    await expect(page.locator('.playground-section').first()).toBeVisible();
     await page.waitForFunction(() => !document.documentElement.matches(':active-view-transition'));
     await page.evaluate(() => window.scrollTo({ top: 1570, behavior: 'instant' }));
     await expect(page.locator('.top-app-bar')).toHaveAttribute('data-appbar-phase', 'floating');
@@ -1412,4 +1414,183 @@ test('dragging a held override extends and reverses the selection range', async 
   }
   await list.dispatchEvent('pointerup', pointer);
   await expect(list.locator('input:checked')).toHaveCount(1);
+});
+
+test('Sites and tools expands into one flush list with matching section gaps', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('developer-options-enabled', 'true'));
+  await page.goto('/settings');
+  const toggle = page.getByRole('button', { name: 'Sites and tools' });
+  const group = page.locator('.ui-expand').filter({ has: toggle });
+  const links = group.getByRole('link');
+  const body = group.locator(':scope > div');
+  const developer = page.locator('a[href="/playground"]');
+  const about = page.locator('a[href="/settings/about"]');
+  for (const width of [390, 1100]) {
+    await page.setViewportSize({ width, height: 840 });
+    await expect(toggle).toBeVisible();
+    await expect(body).toHaveJSProperty('inert', true);
+    await toggle.click();
+    await expect(body).toHaveJSProperty('inert', false);
+    await expect(links).toHaveCount(6);
+    await expect(group.getByRole('link', { name: /Admin site/ })).toHaveAttribute('href', 'https://admin.tjg.gg');
+    await expect(group.getByRole('link', { name: /Sanity Studio/ })).toHaveAttribute('href', 'https://studio.tjg.gg');
+    await expect.poll(() => body.evaluate(el => el.clientHeight === el.scrollHeight && el.clientHeight > 0)).toBe(true);
+    const rect = (locator: typeof group) => locator.evaluate(el => el.getBoundingClientRect().toJSON());
+    const header = await rect(toggle);
+    const panel = await rect(group);
+    const before = await rect(developer);
+    const after = await rect(about);
+    expect(panel.y - before.bottom).toBeCloseTo(after.y - panel.bottom, 1);
+    let bottom = header.bottom;
+    for (const link of await links.all()) {
+      const row = await rect(link);
+      expect(row.x).toBeCloseTo(panel.x, 1);
+      expect(row.width).toBeCloseTo(panel.width, 1);
+      expect(row.y).toBeCloseTo(bottom, 1);
+      bottom = row.bottom;
+    }
+    expect(bottom).toBeCloseTo(panel.bottom, 1);
+    await toggle.click();
+    await expect(body).toHaveJSProperty('inert', true);
+    await expect.poll(async () => (await rect(group)).height).toBeCloseTo(header.height, 1);
+  }
+});
+
+test('wide Settings opens Feature Flags and About as full pages', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await page.addInitScript(() => localStorage.setItem('developer-options-enabled', 'true'));
+  await page.goto('/settings');
+  const content = page.locator('.settings-page .main-content');
+  const theme = page.getByRole('radiogroup', { name: 'Theme' });
+  await expect(theme).toBeVisible();
+  const settings = (await content.boundingBox())!;
+  for (const path of ['feature-flags', 'about']) {
+    await page.locator(`a[href="/settings/${path}"]`).click();
+    await expect(page).toHaveURL(new RegExp(`/settings/${path}$`));
+    await expect(theme).toHaveCount(0);
+    await expect(page.locator('a[href="/playground"]')).toHaveCount(0);
+    await expect(content).toBeVisible();
+    const detail = (await content.boundingBox())!;
+    expect(detail.x).toBeCloseTo(settings.x, 0);
+    expect(detail.width).toBeCloseTo(settings.width, 0);
+    if (path === 'feature-flags') {
+      const field = (await page.locator('.post-search-bar').boundingBox())!;
+      expect(Math.abs(field.x + field.width / 2 - detail.x - detail.width / 2)).toBeLessThan(2);
+    }
+    await page.getByRole('link', { name: 'Back', exact: true }).click();
+    await expect(page).toHaveURL(/\/settings$/);
+    await expect(theme).toBeVisible();
+  }
+});
+
+test('selection supports shift, keyboard shortcuts and mouse range dragging', async ({ page }) => {
+  await page.setViewportSize({ width: 600, height: 960 });
+  await page.goto('/settings/feature-flags');
+  await page.getByRole('button', { name: 'Overridden', exact: true }).click();
+  await page.getByRole('button', { name: 'Select overrides' }).click();
+  const rows = page.locator('.feature-flags [data-select-key]');
+  await expect(rows).toHaveCount(3);
+  const count = page.locator('.ui-context-bar [role=status]');
+  await rows.first().click();
+  await rows.last().click({ modifiers: ['Shift'] });
+  await expect(count).toHaveText('3 selected');
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  const first = (await rows.first().boundingBox())!;
+  const last = (await rows.last().boundingBox())!;
+  await page.mouse.move(first.x + 5, first.y + 6);
+  await page.mouse.down();
+  await page.mouse.move(first.x + 5, last.y + 6, { steps: 10 });
+  await page.mouse.up();
+  await expect(count).toHaveText('3 selected');
+  await page.getByRole('button', { name: 'Clear', exact: true }).click();
+  await page.locator('.feature-flags input').first().press('Shift+ArrowDown');
+  await expect(count).toHaveText('2 selected');
+  await page.keyboard.press('Control+a');
+  await expect(count).toHaveText('3 selected');
+});
+
+test('contact actions adapt to available space and a held icon only shows a hint', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 730 });
+  await page.goto('/contact');
+  const more = page.getByRole('button', { name: 'More actions' });
+  await expect(more).toBeVisible();
+  const touch = { pointerType: 'touch', isPrimary: true, pointerId: 4, button: 0 };
+  await more.dispatchEvent('pointerdown', touch);
+  await expect(page.getByRole('tooltip')).toHaveText('More actions');
+  await more.dispatchEvent('pointerup', touch);
+  await more.dispatchEvent('click', { detail: 1 });
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await more.click();
+  await expect(page.getByRole('menuitem', { name: 'Copy contact link' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 960, height: 850 });
+  await expect(more).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Copy contact link' })).toBeVisible();
+  await page.getByRole('button', { name: /^Email/ }).click();
+  await expect(page.getByRole('link', { name: 'Compose' })).toHaveAttribute('href', /^mailto:/);
+});
+
+test('swiping a snackbar dismisses it without applying Undo', async ({ page }) => {
+  await page.goto('/playground');
+  await page.getByRole('button', { name: 'Select options' }).click();
+  await page.getByRole('checkbox', { name: 'Notifications', exact: true }).click();
+  await page.getByRole('button', { name: 'Remove selected' }).click();
+  const bar = page.locator('.ui-snackbar');
+  await expect(bar).toBeVisible();
+  const box = (await bar.boundingBox())!;
+  await page.mouse.move(box.x + 12, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width * .7, box.y + box.height / 2, { steps: 6 });
+  await page.mouse.up();
+  await expect(bar).toHaveCount(0);
+  await expect(page.getByRole('progressbar', { name: 'Options remaining' })).toHaveAttribute('aria-valuenow', '2');
+});
+
+test('adaptive blur recommendation remembers dismissal and respects the saved setting', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('blurAdaptive', 'false'));
+  await page.goto('/settings');
+  const card = page.getByRole('complementary', { name: /Reduce blur automatically/ });
+  await expect(card).toBeVisible();
+  await card.getByRole('button', { name: 'Dismiss suggestion' }).click();
+  await expect(card).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('button', { name: /^Blur effects/ })).toBeVisible();
+  await expect(card).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('blurAdaptive'))).toBe('false');
+});
+
+test('spinners overlap the trigger and keep the current option focused', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-one-ui-sans-flex-enabled', value: 'true', url: baseURL! }]);
+  await page.goto('/playground');
+  const spinner = page.getByRole('button', { name: 'Specimen', exact: true });
+  await spinner.scrollIntoViewIfNeeded();
+  await spinner.click();
+  const menu = page.getByRole('menu', { name: 'Specimen' });
+  await expect(menu.getByRole('menuitemradio', { checked: true })).toBeFocused();
+  const button = (await spinner.boundingBox())!;
+  const popup = (await menu.boundingBox())!;
+  expect(popup.y).toBeLessThan(button.y + button.height);
+  expect(popup.y + popup.height).toBeGreaterThan(button.y);
+  await page.keyboard.press('Escape');
+  await expect(spinner).toBeFocused();
+});
+
+test('one finger scrolls a sheet to the top and then moves the sheet', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Uses Chrome touch input dispatch');
+  await page.setViewportSize({ width: 390, height: 740 });
+  await page.goto('/settings');
+  await page.getByRole('button', { name: /^Blur effects/ }).click();
+  const body = page.locator('.ui-dialog-body');
+  await body.evaluate(el => { el.style.maxHeight = '160px'; el.scrollTop = 48; });
+  const box = (await body.boundingBox())!;
+  const client = await page.context().newCDPSession(page);
+  const finger = (offset: number) => [{ x: box.x + 60, y: box.y + 16 + offset }];
+  await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger(0) });
+  for (const distance of [12, 26, 40, 52, 72, 96, 130, 165]) {
+    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: finger(distance) });
+  }
+  await expect(body).toHaveJSProperty('scrollTop', 0);
+  await expect(page.locator('dialog')).toHaveAttribute('data-dragging', '');
+  await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await expect(body).toHaveCount(0);
 });

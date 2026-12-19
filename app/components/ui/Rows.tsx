@@ -86,12 +86,12 @@ export function InformationRow({ as: Tag = 'div', label, description, value, lea
 }
 
 /** PreferenceScreen: opens a destination. One UI shows no chevron on these rows. */
-export function NavigationRow({ label, description, value, leading, trailing, dot, fitLabel, className = '', href, ...props }: Content & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'children'> & { href: string }) {
+export function NavigationRow({ label, description, value, leading, trailing, dot, fitLabel, className = '', href, transitionTypes = OPEN_TRANSITION, ...props }: Content & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'children'> & { href: string; transitionTypes?: string[] }) {
   const sesl = useSesl();
   const content = <RowContent {...{ label, description, value, leading, dot, fitLabel }} trailing={sesl ? trailing : <>{trailing}<LegacyChevron /></>} />;
   const attributes = { ...props, className: `${sesl ? 'ui-row ui-row-interactive' : 'list'} ${className}`, 'data-row-kind': 'navigation', 'data-smooth-corners': true };
   return href.startsWith('/') && !href.startsWith('//')
-    ? <Link {...attributes} href={href} transitionTypes={sesl ? OPEN_TRANSITION : undefined}>{content}</Link>
+    ? <Link {...attributes} href={href} transitionTypes={sesl ? transitionTypes : undefined}>{content}</Link>
     : <a {...attributes} href={href}>{content}</a>;
 }
 

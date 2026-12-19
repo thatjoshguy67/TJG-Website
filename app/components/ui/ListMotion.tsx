@@ -1,6 +1,6 @@
 'use client';
 
-import { addTransitionType, startTransition, ViewTransition, type ReactNode } from 'react';
+import { addTransitionType, startTransition, useEffect, useState, ViewTransition, type ReactNode } from 'react';
 
 export function canAnimateList() {
   const root = document.documentElement;
@@ -19,6 +19,18 @@ export function changeList(update: () => void) {
     addTransitionType('sesl-list');
     update();
   });
+}
+
+/** Keep input echo synchronous and take one list snapshot after a burst of typing. */
+export function useListQuery(query: string) {
+  const [filter, setFilter] = useState(query);
+  useEffect(() => {
+    if (query === filter) return;
+    const delay = query && typeof document.startViewTransition === 'function' && canAnimateList() ? 100 : 0;
+    const timer = setTimeout(() => changeList(() => setFilter(query)), delay);
+    return () => clearTimeout(timer);
+  }, [query, filter]);
+  return filter.trim().toLowerCase();
 }
 
 const motion = { 'sesl-list': 'sesl-list-item', default: 'none' };

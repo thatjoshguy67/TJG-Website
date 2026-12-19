@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useState, type RefObject } from 'react';
 
-export type AnchoredPlacement = 'bottom-end' | 'bottom-start' | 'top' | 'right';
+export type AnchoredPlacement = 'bottom-end' | 'bottom-start' | 'top' | 'right' | 'overlap';
 export type AnchoredPosition = { left: number; top: number; width: number; height: number; arrow: number; above: boolean };
 
 /** sesl_menu_popup_left/right_margin keeps popups 10px from the viewport edge. */
@@ -24,10 +24,11 @@ export function useAnchoredPosition(open: boolean, anchor: RefObject<HTMLElement
       const vy = viewport?.offsetTop ?? 0;
       const vw = viewport?.width ?? innerWidth;
       const vh = viewport?.height ?? innerHeight;
-      const dropdown = placement === 'bottom-end' || placement === 'bottom-start';
+      const overlap = placement === 'overlap';
+      const dropdown = overlap || placement === 'bottom-end' || placement === 'bottom-start';
       const menu = dropdown && surface.getAttribute('role') === 'menu';
       const row = menu ? target.closest<HTMLElement>('[data-row-kind="choice"]') : null;
-      const gap = row ? ROW_MENU_GAP : menu ? MENU_GAP : 4;
+      const gap = overlap ? -rect.height : row ? ROW_MENU_GAP : menu ? MENU_GAP : 4;
       // The pressed toolbar icon shrinks inside its stationary group.
       const group = menu ? row ?? target.closest('.top-app-bar-action-group') : null;
       const bounds = group && group !== target ? group.getBoundingClientRect() : rect;
@@ -51,6 +52,7 @@ export function useAnchoredPosition(open: boolean, anchor: RefObject<HTMLElement
       const height = surface.offsetHeight;
       let left = placement === 'right' ? rect.right + 12
         : placement === 'top' ? rect.left + (rect.width - width) / 2
+        : overlap ? (getComputedStyle(target).direction === 'rtl' ? rect.right - width : rect.left)
         : placement === 'bottom-start' ? rect.left + inset
         : rect.right - width;
       const above = placement === 'top' || (dropdown && height > spaceBelow && height <= spaceAbove);

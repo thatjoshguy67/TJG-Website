@@ -48,25 +48,63 @@ export function SelectionActions({ action, clear, apply }: {
 export function useSelectionPress(start: (key: string) => void, selection: ReturnType<typeof useSelection>, selecting: boolean) {
   const gesture = useRef<{ move: (x: number, y: number) => void; id: number; stop: (finish?: boolean) => void } | null>(null);
   const consumed = useRef(false);
+  const anchor = useRef<string | null>(null);
+  function rowKey(target: HTMLElement) {
+    return target.closest('.ui-row')?.querySelector<HTMLElement>('[data-select-key]')?.dataset.selectKey;
+  }
+  function keys(list: HTMLElement) {
+    return Array.from(list.querySelectorAll<HTMLElement>('[data-select-key]'), row => row.dataset.selectKey!);
+  }
+  function range(list: HTMLElement, key: string) {
+    const visible = keys(list);
+    const first = visible.indexOf(anchor.current ?? '');
+    const last = visible.indexOf(key);
+    if (first < 0 || last < 0) return false;
+    selection.toggle(visible.slice(Math.min(first, last), Math.max(first, last) + 1), true);
+    return true;
+  }
   function cancel() {
     gesture.current?.stop();
     gesture.current = null;
   }
   useEffect(() => cancel, []);
-  useEffect(() => { if (!selecting) cancel(); }, [selecting]);
+  useEffect(() => { if (!selecting) { cancel(); anchor.current = null; } }, [selecting]);
   function end(event: PointerEvent) {
     if (gesture.current?.id !== event.pointerId) return;
     gesture.current.stop(event.type === 'pointerup');
     gesture.current = null;
   }
   return {
+    onKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+      if (!selecting || event.defaultPrevented || event.nativeEvent.isComposing) return;
+      const list = event.currentTarget;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') {
+        event.preventDefault();
+        selection.toggle(keys(list), true);
+        return;
+      }
+      const key = rowKey(event.target as HTMLElement);
+      if (!key) return;
+      if (event.key === ' ' && event.shiftKey && range(list, key)) event.preventDefault();
+      if (!['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      event.preventDefault();
+      const visible = keys(list);
+      const next = visible.indexOf(key) + (event.key === 'ArrowDown' ? 1 : -1);
+      if (!visible[next]) return;
+      if (event.shiftKey) {
+        if (!visible.includes(anchor.current ?? '')) anchor.current = key;
+        range(list, visible[next]);
+      } else anchor.current = visible[next];
+      list.querySelectorAll('[data-select-key]')[next]?.closest('.ui-row')?.querySelector('input')?.focus();
+    },
     onPointerDown(event: PointerEvent<HTMLElement>) {
       if (!event.isPrimary || event.button !== 0) return;
       cancel();
       consumed.current = false;
-      if (event.pointerType === 'mouse') return;
+      const mouse = event.pointerType === 'mouse';
+      if (mouse && (!selecting || event.shiftKey)) return;
       const target = event.target as HTMLElement;
-      const key = target.closest('.ui-row-content')?.querySelector<HTMLElement>('[data-select-key]')?.dataset.selectKey;
+      const key = mouse ? rowKey(target) : target.closest('.ui-row-content')?.querySelector<HTMLElement>('[data-select-key]')?.dataset.selectKey;
       if (!key) return;
       const { currentTarget: list, pointerId, clientX, clientY } = event;
       let y = clientY;
@@ -103,17 +141,21 @@ export function useSelectionPress(start: (key: string) => void, selection: Retur
         else if (consumed.current && touch.cancelable) touch.preventDefault();
       };
       target.addEventListener('touchmove', pan, { passive: false });
-      const timer = setTimeout(() => {
+      function begin() {
+        anchor.current = key!;
         consumed.current = true;
         if (event.isTrusted) list.setPointerCapture(pointerId);
-        start(key);
-      }, 500);
+        if (selecting) selection.toggle([key!], true);
+        else start(key!);
+      }
+      const timer = mouse ? undefined : setTimeout(begin, 500);
       gesture.current = {
         id: pointerId,
         move(x, nextY) {
           if (!consumed.current) {
-            if (Math.hypot(x - clientX, nextY - clientY) > 10) cancel();
-            return;
+            if (Math.hypot(x - clientX, nextY - clientY) <= (mouse ? 5 : 10)) return;
+            if (!mouse) return cancel();
+            begin();
           }
           y = nextY;
           if (!frame) frame = requestAnimationFrame(() => extend());
@@ -134,11 +176,19 @@ export function useSelectionPress(start: (key: string) => void, selection: Retur
     onLostPointerCapture(event: PointerEvent<HTMLElement>) {
       if (event.target === event.currentTarget) end(event);
     },
-    onClickCapture(event: React.MouseEvent) {
-      if (!consumed.current || event.detail === 0) return;
-      consumed.current = false;
-      event.preventDefault();
-      event.stopPropagation();
+    onClickCapture(event: React.MouseEvent<HTMLElement>) {
+      if (consumed.current && event.detail !== 0) {
+        consumed.current = false;
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      const key = rowKey(event.target as HTMLElement);
+      if (!selecting || !key) return;
+      if (event.shiftKey && range(event.currentTarget, key)) {
+        event.preventDefault();
+        event.stopPropagation();
+      } else anchor.current = key;
     },
   };
 }

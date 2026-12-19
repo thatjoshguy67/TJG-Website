@@ -2,6 +2,7 @@
 import { localPreferences, sessionPreferences } from '../../lib/browserStorage';
 import { rememberSettingsReturnPath } from '../../lib/settingsNavigation';
 import Link from "next/link";
+import { CLOSE_TRANSITION, OPEN_TRANSITION } from './ui/transitionTypes';
 import { DrawerTip } from './ui/Hints';
 import ShortcutPopover from "./ShortcutPopover";
 import { isKeyboardInput } from "../../lib/keyboard";
@@ -105,6 +106,7 @@ function MobileNavTab({
 
 function DesktopNavButton({
   href,
+  transitionTypes,
   isSelected,
   indicatorManaged = false,
   suppressHover = false,
@@ -115,6 +117,7 @@ function DesktopNavButton({
 }: {
   href: string;
   isSelected: boolean;
+  transitionTypes?: string[];
   indicatorManaged?: boolean;
   suppressHover?: boolean;
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
@@ -126,6 +129,7 @@ function DesktopNavButton({
     <Link
       ref={tabRef}
       href={href}
+      transitionTypes={transitionTypes}
       prefetch={false}
       className={`${isSelected ? 'nav-icon-container-selected' : 'nav-icon-container'}${indicatorManaged ? ' desktop-nav-core-tab' : ''}`}
       aria-current={isSelected ? 'page' : undefined}
@@ -1149,6 +1153,7 @@ export default function NavigationClient({
                   href={item.href}
                   isSelected={isSelected}
                   indicatorManaged
+                  transitionTypes={sesl && pathname?.startsWith('/settings') ? CLOSE_TRANSITION : undefined}
                   suppressHover={hoverSuppressedDesktopNavIndex === index}
                   tabRef={(element) => {
                     desktopNavItemRefs.current[index] = element;
@@ -1165,6 +1170,7 @@ export default function NavigationClient({
           <div className="nav-footer">
             <DesktopNavButton
               href="/settings"
+              transitionTypes={sesl ? (pathname?.startsWith('/settings/') ? CLOSE_TRANSITION : OPEN_TRANSITION) : undefined}
               isSelected={pathname === '/settings' || pathname?.startsWith('/settings/')}
               onNavigateIntent={() => router.prefetch('/settings')}
             >

@@ -3,7 +3,12 @@ import { CategoryHeader, NavigationRow, ItemGroup } from '../components/ui/Rows'
 
 import Footer from '../components/Footer';
 import TopAppBar from "../components/TopAppBar";
-import { Discord, Telegram } from '@thatjoshguy/oneui-icons';
+import { useState } from 'react';
+import { useSesl } from '../components/ThemeProvider';
+import { ExpandableGroup } from '../components/ui/Controls';
+import { Button, LinkButton } from '../components/ui/Button';
+import Toast from '../components/Toast';
+import { Copy, Discord, Email, Link, Share, Telegram } from '@thatjoshguy/oneui-icons';
 import PageTransition from '../components/ui/PageTransition';
 import GoToTop from '../components/ui/GoToTop';
 
@@ -13,7 +18,32 @@ function ContactLink({ href, label, detail, icon: Icon }: { href: string; label:
   );
 }
 
+const email = 'email@thatjoshguy.me';
+const mailto = 'mailto:' + email;
+const mailIcon = <div className="list-item-icon"><Email size={24} color="var(--accent)" /></div>;
+
 export default function Contact() {
+  const sesl = useSesl();
+  const [message, setMessage] = useState('');
+  async function copy(value: string, confirmation: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setMessage(confirmation);
+    } catch { setMessage('Couldn’t copy to the clipboard'); }
+  }
+  const copyEmail = () => copy(email, 'Email address copied');
+  const copyLink = () => copy(location.origin + '/contact', 'Contact link copied');
+  const actions = [
+    { id: 'email', label: 'Copy email address', icon: <Copy size={24} color="currentColor" aria-hidden="true" />, onSelect: copyEmail },
+    { id: 'link', label: 'Copy contact link', icon: <Link size={24} color="currentColor" aria-hidden="true" />, onSelect: copyLink },
+  ];
+  if (typeof navigator !== 'undefined' && navigator.share) actions.unshift({
+    id: 'share', label: 'Share contact', icon: <Share size={24} color="currentColor" aria-hidden="true" />,
+    onSelect: async () => {
+      try { await navigator.share({ title: 'That Josh Guy', url: location.origin + '/contact' }); }
+      catch (error) { if (!(error instanceof Error && error.name === 'AbortError')) setMessage('Couldn’t share contact'); }
+    },
+  });
   return (
     <PageTransition>
     <div className="page contact-page">
@@ -21,9 +51,11 @@ export default function Contact() {
         <div className="main-content">
           <TopAppBar
             title="Contact"
+            adaptiveActions={sesl ? actions : undefined}
             hideBarTitleOnMobile
             mobileSettingsHref="/settings?from=%2Fcontact"
           />
+          {message && <Toast key={message} message={message} onClose={() => setMessage('')} />}
           <div className="card-columns-layout">
             <div className="card-column">
               <div className="section">
@@ -44,12 +76,12 @@ export default function Contact() {
                         <path d="M21.3823 4.81864C21.3968 5.02864 21.3968 5.23864 21.3968 5.45058C21.3968 11.9083 16.4806 19.3561 7.49129 19.3561V19.3522C4.83581 19.3561 2.23548 18.5954 0 17.1612C0.386129 17.2077 0.774194 17.2309 1.16323 17.2319C3.36387 17.2338 5.50161 16.4954 7.2329 15.1357C5.14161 15.0961 3.30774 13.7325 2.6671 11.7419C3.39968 11.8832 4.15452 11.8541 4.87355 11.6577C2.59355 11.197 0.953226 9.1938 0.953226 6.86735V6.80542C1.63258 7.1838 2.39323 7.3938 3.17129 7.41703C1.02387 5.98187 0.361935 3.12509 1.65871 0.891544C4.14 3.94477 7.80097 5.8009 11.731 5.99735C11.3371 4.29993 11.8752 2.52122 13.1448 1.328C15.1132 -0.522327 18.209 -0.427488 20.0594 1.53993C21.1539 1.32412 22.2029 0.922512 23.1629 0.35348C22.7981 1.48477 22.0345 2.44574 21.0145 3.05638C21.9832 2.94219 22.9297 2.68283 23.821 2.28703C23.1648 3.27025 22.3384 4.12671 21.3823 4.81864Z" fill="var(--accent)"/>
                       </svg>
                     </div>} />
-                  <NavigationRow href="mailto:email@thatjoshguy.me" label={<>Email</>} description={<>email@thatjoshguy.me</>} leading={<div className="list-item-icon">
-                      {/* Email SVG */}
-                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M18.307 8.67L12.411 13.001C12.279 13.099 12.122 13.147 11.967 13.147C11.809 13.147 11.652 13.098 11.519 12.999L5.69 8.668C5.358 8.421 5.289 7.951 5.536 7.618C5.783 7.286 6.253 7.217 6.585 7.464L11.969 11.464L17.419 7.461C17.752 7.216 18.222 7.287 18.468 7.622C18.713 7.955 18.641 8.425 18.307 8.67ZM18.25 4.625H5.75C4.375 4.625 3.25 5.75 3.25 7.125V16.875C3.25 18.25 4.375 19.375 5.75 19.375H18.25C19.625 19.375 20.75 18.25 20.75 16.875V7.125C20.75 5.75 19.625 4.625 18.25 4.625Z" fill="var(--accent)"/>
-                      </svg>
-                    </div>} />
+                  {sesl ? <ExpandableGroup label="Email" description={email} leading={mailIcon}>
+                    <div className="ui-action-strip" role="group" aria-label="Email actions">
+                      <LinkButton href={mailto} emphasis="low"><Email size={20} color="currentColor" aria-hidden="true" />Compose</LinkButton>
+                      <Button emphasis="low" onClick={copyEmail}><Copy size={20} color="currentColor" aria-hidden="true" />Copy address</Button>
+                    </div>
+                  </ExpandableGroup> : <NavigationRow href={mailto} label="Email" description={email} leading={mailIcon} />}
                   <ContactLink href="https://discord.gg/dRhJ78YH6M" label="Discord" detail="Join the TJG Discord server" icon={Discord} />
                 </ItemGroup>
               </div>

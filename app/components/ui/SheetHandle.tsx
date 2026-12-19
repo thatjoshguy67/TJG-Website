@@ -9,7 +9,7 @@ export default function SheetHandle({ dismiss }: { dismiss: () => void }) {
     const grip = handle.current!;
     const dialog = grip.closest('dialog')!;
     const body = dialog.querySelector<HTMLElement>('.ui-dialog-body')!;
-    let drag: { id: number; x: number; origin: number; samples: Sample[]; active: boolean } | null = null;
+    let drag: { id: number; x: number; origin: number; samples: Sample[]; active: boolean; scroll: number; panning: boolean } | null = null;
     function activate() {
       if (!drag) return;
       drag.active = true;
@@ -29,8 +29,11 @@ export default function SheetHandle({ dismiss }: { dismiss: () => void }) {
       // A mouse drag starting on decorative artwork can otherwise select the
       // controls below it and auto-scroll the body under the pointer.
       if (event.pointerType === 'mouse' && target.closest('[aria-hidden="true"]')) event.preventDefault();
-      if (target !== grip && body.scrollTop > 0) return;
-      drag = { id: event.pointerId, x: event.clientX, origin: event.clientY, active: false,
+      // On touch, consume the remaining body scroll before translating the sheet.
+      // A mouse drag does not normally pan a scroller.
+      const scroll = target !== grip ? Math.max(0, body.scrollTop) : 0;
+      if (scroll && (event.pointerType !== 'touch' || !body.contains(target))) return;
+      drag = { id: event.pointerId, x: event.clientX, origin: event.clientY, active: false, scroll, panning: false,
         samples: [{ y: event.clientY, time: event.timeStamp }] };
       if (target === grip) activate();
     }
@@ -40,7 +43,14 @@ export default function SheetHandle({ dismiss }: { dismiss: () => void }) {
         const dy = event.clientY - drag.origin;
         const dx = Math.abs(event.clientX - drag.x);
         if (Math.max(dx, Math.abs(dy)) < 5) return;
-        if (dy <= dx || body.scrollTop > 0) { drag = null; return; }
+        if (!drag.panning && dy <= dx) { drag = null; return; }
+        drag.panning = true;
+        if (drag.scroll) {
+          body.scrollTop = Math.max(0, drag.scroll - dy);
+          if (dy <= drag.scroll) return;
+          drag.origin += drag.scroll;
+          drag.samples = [{ y: drag.origin, time: event.timeStamp }];
+        }
         activate();
       }
       const samples = drag.samples;
@@ -51,7 +61,11 @@ export default function SheetHandle({ dismiss }: { dismiss: () => void }) {
       return offset;
     }
     function pan(event: TouchEvent) {
-      if (drag?.active && event.touches.length === 1 && event.cancelable) event.preventDefault();
+      if (!drag || event.touches.length !== 1 || !event.cancelable) return;
+      const point = event.touches[0];
+      if (drag.active || drag.panning || point.clientY - drag.origin > Math.abs(point.clientX - drag.x)) {
+        event.preventDefault();
+      }
     }
     function end(event: PointerEvent) {
       if (!drag || event.pointerId !== drag.id) return;

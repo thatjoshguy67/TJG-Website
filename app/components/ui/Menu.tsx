@@ -35,7 +35,7 @@ export default function Menu({ label, items, trigger, status, placement = 'botto
   legacyItemClassName?: string;
   items: MenuItem[];
   status?: ReactNode;
-  placement?: Extract<AnchoredPlacement, 'bottom-end' | 'bottom-start'>;
+  placement?: Extract<AnchoredPlacement, 'bottom-end' | 'bottom-start' | 'overlap'>;
   trigger: (props: MenuTriggerProps) => ReactNode;
 }) {
   const sesl = useSesl();
@@ -81,7 +81,7 @@ export default function Menu({ label, items, trigger, status, placement = 'botto
     return () => document.removeEventListener('pointerdown', outside);
   }, [open, closing]);
 
-  const origin = `${position?.above ? 'bottom' : 'top'} ${placement === 'bottom-start' ? 'left' : 'right'}`;
+  const origin = `${position?.above ? 'bottom' : 'top'} ${placement === 'bottom-end' ? 'right' : 'left'}`;
   const coordinates = { left: position?.left ?? 0, top: position?.top ?? 0 };
   const menu = open && (
     <div ref={panel} id={id} role="menu" aria-label={label} className={sesl ? 'ui-menu ui-surface-floating' : legacyClassName} data-smooth-corners={sesl || undefined}

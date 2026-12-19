@@ -166,11 +166,21 @@
   0%, 100% { scale: .4 1; }
   33%, 66% { scale: 1.5 1; animation-timing-function: cubic-bezier(.33,0,.1,1); }
 }
+.ui-tab-width { container-type: inline-size; width: 100%; }
+@container (width > 480px) {
+  .ui-subtabs { max-width: 75%; margin-inline: auto; }
+}
+.ui-subtabs[data-secondary] button { min-height: 50px; border-radius: 25px; }
+.ui-subtabs small { display: block; font: var(--sesl-type-caption); }
+.ui-badge[data-badge-host=tab] { position: relative; top: -5px; font-size: 11px; }
+.ui-badge[data-badge-host=menu] { padding-inline: 2px; font-size: 11px; }
+[data-badge-host=navigation] { position: absolute; top: 6px; inset-inline-start: calc(50% + 3px); font-size: 9px; }
 .ui-subtabs {
+  overflow-x: auto; scrollbar-width: none; overscroll-behavior-inline: contain;
   display: flex; align-items: stretch; gap: 2px; padding-block: 4px; margin-block: 10px;
 }
 .ui-subtabs button {
-  flex: 1; min-width: 0; overflow-wrap: anywhere; min-height: 40px; padding: 4px 12px; background: transparent; border: 0; border-radius: 20px;
+  flex: 1 0 max-content; white-space: nowrap; min-height: 40px; padding: 4px 12px; background: transparent; border: 0; border-radius: 20px;
   font: var(--sesl-type-tab); font-weight: 400; color: var(--sesl-sys-on-surface-container-lowest); cursor: pointer;
 }
 .ui-subtabs button[aria-selected="true"] { color: var(--sesl-sys-on-surface-container-highest); font-weight: 600; background: var(--sesl-subtab-fill); }
@@ -178,8 +188,16 @@
 .ui-expand { border-radius: var(--ui-radius-group); background: var(--sesl-content-surface); }
 .ui-expand > div { display: grid; grid-template-rows: 0fr; }
 .ui-expand > div > div { min-height: 0; overflow: clip; }
+/* A dropdown list shares the outer surface and clips only at its perimeter. */
+.ui-expand:has(> div > div > .ui-group) { overflow: hidden; }
+.ui-expand:has(> div > div > .ui-group) > button,
+.ui-expand > div > div > .ui-group { border-radius: 0; background: transparent; }
+.ui-expand > div > div > .ui-group > .ui-row:first-child::before {
+  content: ''; position: absolute; top: 0; inset-inline: var(--sesl-list-divider-inset);
+  height: 1px; background: var(--sesl-sys-outline-low); pointer-events: none;
+}
 .ui-expand > button[aria-expanded=true] + div { grid-template-rows: 1fr; }
-.ui-expand > button[aria-expanded=true] svg { rotate: 180deg; }
+.ui-expand > button[aria-expanded=true] > .ui-row-inner > svg { rotate: 180deg; }
 .ui-dialog[data-sheet] .ui-dialog-body { overscroll-behavior-y: contain; }
 .ui-sheet-handle { display: none; }
 @media (max-width: 599px) {
@@ -196,6 +214,7 @@
   display: flex; align-items: center; gap: 16px; width: max-content; border-radius: 24px;
   pointer-events: auto; padding: 4px 16px; background: #303034; color: #fcfcff;
 }
+.ui-snackbar { touch-action: pan-y; user-select: none; }
 .ui-snackbar button { flex: none; min-height: 40px; background: none; border: 0; cursor: pointer; color: #aac6ff; font: var(--sesl-type-button); }
 .ui-selection-toolbar {
   display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -222,7 +241,7 @@ body:has(.ui-selection-actions) .ui-go-to-top { display: none; }
   outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: 2px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .ui-expand > div, .ui-expand > button svg { transition: grid-template-rows 300ms var(--sesl-ease-standard), rotate 300ms var(--sesl-ease-standard); }
+  .ui-expand > div, .ui-expand > button > .ui-row-inner > svg { transition: grid-template-rows 300ms var(--sesl-ease-standard), rotate 300ms var(--sesl-ease-standard); }
 
   .ui-subtabs button {
     --tab-motion: transform var(--tab-duration, 350ms) var(--sesl-ease-standard), background-color var(--tab-fill-duration, 0ms) linear;
@@ -246,6 +265,7 @@ body:has(.ui-selection-actions) .ui-go-to-top { display: none; }
 
 .ui-chip-group { display: flex; align-items: flex-start; gap: 8px; width: 100%; min-width: 0; }
 .ui-chip-group > div {
+  position: relative;
   display: flex; gap: 8px; min-width: 0; overflow-x: auto; scrollbar-width: none;
   overscroll-behavior-inline: contain;
 }
@@ -254,7 +274,7 @@ body:has(.ui-selection-actions) .ui-go-to-top { display: none; }
 .ui-chip-group > button { padding-inline: 8px; margin-inline-start: auto; }
 .ui-chip-group > button[aria-expanded=true] svg { rotate: 180deg; }
 @media (prefers-reduced-motion: no-preference) {
-  .ui-chip-group > button svg { transition: rotate 300ms var(--sesl-ease-standard); }
+  .ui-chip-group > button svg { transition: rotate 450ms var(--sesl-ease-standard); }
   .ui-chip[aria-pressed] svg { animation: ui-fade-in 150ms linear; }
 }
 
@@ -305,10 +325,10 @@ body:has(.ui-selection-actions) .ui-toast { --ui-bottom-gap: 88px; }
 }
 .ui-suggestion > span { display: flex; color: var(--sesl-sys-primary-bright); }
 .ui-suggestion > strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.ui-suggestion > button { padding: 0; min-width: 36px; border-radius: 50%; }
+.ui-suggestion > button:last-child { padding: 0; min-width: 36px; border-radius: 50%; }
 .home-page .ui-suggestion { margin-block: 20px; }
 @container (max-width: 22rem) {
-  .ui-suggestion > a { order: 1; flex-basis: 100%; }
+  .ui-suggestion > :is(a, button:not(:last-child)) { order: 1; flex-basis: 100%; }
 }
 
 /* Keep the touch target and the keyboard focus outline unchanged. */
@@ -345,4 +365,30 @@ body:has(.ui-selection-actions) .ui-toast { --ui-bottom-gap: 88px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .ui-hint { animation: ui-fade-in 150ms linear; }
+}
+
+:root[data-sesl-redesign] [data-hint] { -webkit-touch-callout: none; }
+.ui-selection [data-row-kind=checkbox] { user-select: none; -webkit-user-select: none; }
+.settings-column .ui-suggestion { margin-block-start: 12px; }
+.ui-action-strip {
+  display: flex; align-items: center; justify-content: space-evenly; flex-wrap: wrap;
+  gap: 4px; padding: 0 8px 10px;
+}
+.ui-action-strip :is(a, button) { min-height: 44px; }
+.ui-group > .ui-expand { border-radius: 0; }
+.ui-group > .ui-expand > button { border-radius: 0; }
+.ui-group > .ui-expand { position: relative; }
+.ui-group > .ui-expand::before, .ui-group > .ui-expand + .ui-row::before {
+  content: ''; position: absolute; top: 0; height: 1px; background: var(--sesl-sys-outline-low);
+  inset-inline: calc(var(--sesl-list-padding-start) + var(--sesl-list-icon-frame)) var(--sesl-list-divider-inset);
+  z-index: 1; pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-blur-quality=light]) .ui-suggestion {
+    animation: sesl-suggestion-in 500ms linear(0, .234 10%, .635 20%, .901 30%, 1.016 40%, 1.038 52%, 1.019 66%, 1 85%, 1) backwards;
+  }
+}
+@keyframes sesl-suggestion-in {
+  from { scale: .92; translate: 0 16px; opacity: 0; }
+  to { scale: 1; translate: 0 0; opacity: 1; }
 }

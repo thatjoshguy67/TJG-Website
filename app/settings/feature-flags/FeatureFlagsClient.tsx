@@ -11,7 +11,7 @@ import { useOverlayDismiss } from '../../components/ui/useOverlayDismiss';
 import { ClearButton, EditText } from '../../components/ui/Controls';
 import { ChipGroup } from '../../components/ui/ChipGroup';
 import SearchPlate from '../../components/ui/SearchPlate';
-import { changeList, ListMotion } from '../../components/ui/ListMotion';
+import { changeList, ListMotion, useListQuery } from '../../components/ui/ListMotion';
 import Toast from '../../components/Toast';
 import Switch from "../../components/Switch";
 import { ActionRow, Caption, CheckboxRow, ChoiceRow, InformationRow, ItemSection } from "../../components/ui/Rows";
@@ -231,7 +231,7 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
   const [filter, setFilter] = useState<typeof filters[number] | 'Selected'>('All');
   const selection = useSelection(overrides.map(flag => flag.key));
   const { selected } = selection;
-  const term = query.trim().toLowerCase();
+  const term = useListQuery(query);
   const visible = flags.filter(flag => {
     if (term && !flag.name.toLowerCase().includes(term) && !flag.description.toLowerCase().includes(term)) return false;
     if (filter === 'Selected') return selected.includes(flag.key);
@@ -254,6 +254,19 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
     setSelecting(true);
   }
   const press = useSelectionPress(start, selection, selecting);
+  const selectable = visible.filter(flag => overrides.includes(flag)).map(flag => flag.key);
+  useEffect(() => {
+    if (!selecting) return;
+    function selectVisible(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'a') return;
+      if (document.querySelector('dialog[open]') || (event.target instanceof Element &&
+        event.target.closest('textarea, input:not([type=checkbox]), [contenteditable]'))) return;
+      event.preventDefault();
+      selection.toggle(selectable, true);
+    }
+    window.addEventListener('keydown', selectVisible);
+    return () => window.removeEventListener('keydown', selectVisible);
+  }, [selectable, selecting, selection]);
   function finish() {
     modeScroll.current = window.scrollY;
     setSelecting(false);
@@ -300,7 +313,7 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
           actions={sesl && <TopAppBarTextAction ref={toolbarAction} id="select-overrides"
             aria-label="Select overrides" onClick={() => start()}>Select</TopAppBarTextAction>}
           contextualControls={selecting ? <>
-            <SelectionToolbar appBar selection={selection} visible={visible.filter(flag => overrides.includes(flag)).map(flag => flag.key)} />
+            <SelectionToolbar appBar selection={selection} visible={selectable} />
             <TopAppBarTextAction ref={toolbarAction} onClick={finish}>Cancel</TopAppBarTextAction>
           </> : null}
         />
@@ -390,7 +403,7 @@ export default function FeatureFlagsClient({ catalog }: { catalog: FlagCatalog }
   return (
     <PageTransition>
       <div className="page settings-page">
-        <div className="page-body">
+        <div className="page-body settings-flags-detail">
           <Suspense fallback={
             <div className="page-loading-spinner">
               <LoadingDots />

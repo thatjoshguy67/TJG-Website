@@ -24,14 +24,17 @@ export function HoverHints() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let active: HTMLElement | null = null;
+    let touch: { id: number; x: number; y: number } | undefined;
+    let held: HTMLElement | null = null;
     function hide() {
+      touch = undefined;
       if (!active) return;
       clearTimeout(timer);
       active = null;
       setHint(null);
     }
     function show(event: PointerEvent | FocusEvent) {
-      if ('pointerType' in event && (event.pointerType === 'touch' || event.buttons)) return;
+      if (event.type !== 'pointerdown' && 'pointerType' in event && (event.pointerType === 'touch' || event.buttons)) return;
       if (!(event.target instanceof Element)) return;
       const target = event.target.closest<HTMLElement>('[data-hint], .desktop-nav.collapsed a');
       if (!target || target === active || (event.type === 'focusin' && !target.matches(':focus-visible'))) return;
@@ -39,8 +42,12 @@ export function HoverHints() {
       if (!text) return;
       hide();
       active = target;
+      if ('pointerType' in event && event.type === 'pointerdown') {
+        touch = { id: event.pointerId, x: event.clientX, y: event.clientY };
+      }
       timer = setTimeout(() => {
         if (target.isConnected && target.getClientRects().length) {
+          if (touch) held = target;
           setHint({ target, text, side: !!target.closest('.desktop-nav') });
         }
       }, event.type === 'focusin' ? 150 : 500);
@@ -48,12 +55,35 @@ export function HoverHints() {
     function leave(event: FocusEvent | PointerEvent) {
       if (active && !(event.relatedTarget instanceof Node && active.contains(event.relatedTarget))) hide();
     }
+    function press(event: PointerEvent) {
+      held = null;
+      hide();
+      if (event.isPrimary && event.pointerType === 'touch') show(event);
+    }
+    function move(event: PointerEvent) {
+      if (touch?.id === event.pointerId && Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > 10) hide();
+    }
+    function release(event: PointerEvent) {
+      if (event.pointerId === touch?.id) hide();
+    }
+    function suppress(event: MouseEvent) {
+      if (!held || !(event.target instanceof Node) || !held.contains(event.target)) return;
+      if (event.type === 'click' && !event.detail) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.type === 'click') held = null;
+    }
     function key(event: KeyboardEvent) { if (event.key === 'Escape') hide(); }
     document.addEventListener('pointerover', show);
     document.addEventListener('pointerout', leave);
     document.addEventListener('focusin', show);
     document.addEventListener('focusout', leave);
-    document.addEventListener('pointerdown', hide, true);
+    document.addEventListener('pointerdown', press, true);
+    document.addEventListener('pointermove', move, true);
+    document.addEventListener('pointerup', release, true);
+    document.addEventListener('pointercancel', release, true);
+    document.addEventListener('click', suppress, true);
+    document.addEventListener('contextmenu', suppress, true);
     document.addEventListener('keydown', key);
     document.addEventListener('scroll', hide, true);
     return () => {
@@ -62,7 +92,12 @@ export function HoverHints() {
       document.removeEventListener('pointerout', leave);
       document.removeEventListener('focusin', show);
       document.removeEventListener('focusout', leave);
-      document.removeEventListener('pointerdown', hide, true);
+      document.removeEventListener('pointerdown', press, true);
+      document.removeEventListener('pointermove', move, true);
+      document.removeEventListener('pointerup', release, true);
+      document.removeEventListener('pointercancel', release, true);
+      document.removeEventListener('click', suppress, true);
+      document.removeEventListener('contextmenu', suppress, true);
       document.removeEventListener('keydown', key);
       document.removeEventListener('scroll', hide, true);
     };

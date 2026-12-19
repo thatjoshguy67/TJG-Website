@@ -8,11 +8,15 @@ import { getSettingsReturnPath, rememberSettingsReturnPath } from '../../lib/set
 
 import { useTheme } from '../components/ThemeProvider';
 import { ACCENT_COLORS, type AccentColor } from '../../lib/themeColors';
-import { useEffect, useState, Suspense } from 'react';
+import { useEffect, useSyncExternalStore, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Home, Education, Labs, SecurityOutline, Selected } from '@thatjoshguy/oneui-icons';
+import { Home, Education, Labs, Open, SecurityOutline, Selected } from '@thatjoshguy/oneui-icons';
 import { LoadingDots } from '../components/LoadingAnim';
 import TopAppBar from '../components/TopAppBar';
+import { OPEN_TRANSITION } from '../components/ui/transitionTypes';
+import { ExpandableGroup } from '../components/ui/Controls';
+import { Button } from '../components/ui/Button';
+import SuggestionCard from '../components/ui/SuggestionCard';
 import BlurPreference from '../components/BlurPreference';
 import ThemeChoices from '../components/ThemeChoices';
 import { ReadingPreferenceRows } from '../blog/ReadingPreferenceControls';
@@ -34,67 +38,70 @@ const DEVELOPER_SITE_GROUPS: Record<'sites' | 'admin', DeveloperSiteLink[]> = {
     { label: 'Beta site', href: 'https://beta.tjg.gg', icon: Labs },
     { label: 'College beta site', href: 'https://college.beta.tjg.gg', icon: Education, badge: Labs },
   ],
-  admin: [{ label: 'Admin site', href: 'https://admin.tjg.gg', icon: SecurityOutline }],
+  admin: [
+    { label: 'Admin site', href: 'https://admin.tjg.gg', icon: SecurityOutline },
+    { label: 'Sanity Studio', href: 'https://studio.tjg.gg', icon: Open },
+  ],
 };
 
-function SiteLinkGroup({ links, currentHostname }: { links: DeveloperSiteLink[]; currentHostname: string }) {
-  return (
-    <>
-      <CategoryHeader />
-      <ItemGroup>
-        {links.map(({ label, href, icon: Icon, badge: Badge }) => {
-          const hostname = new URL(href).hostname;
-          const isCurrentSite = currentHostname === hostname;
-          return (
-            <NavigationRow key={href} href={href} aria-current={isCurrentSite ? 'true' : undefined} label={<>{label}</>} description={<>{hostname}</>} leading={<div className="list-item-icon" style={{ flexShrink: 0 }} aria-hidden="true">
-                <Icon size={24} color="currentColor" />
-                {Badge && (
-                  <Badge size={14} color="currentColor" style={{
-                    position: 'absolute', right: -5, bottom: -5,
-                    background: 'var(--container-background)', borderRadius: 4,
-                    padding: 2, boxSizing: 'content-box',
-                  }} />
-                )}
-              </div>} trailing={isCurrentSite ? <Selected size={24} color="var(--sesl-sys-primary-bright)" aria-label="Current site" /> : undefined} />
-          );
-        })}
-      </ItemGroup>
-    </>
-  );
+function SiteLinks({ currentHostname, expandable }: { currentHostname: string; expandable: boolean }) {
+  const rows = (links: DeveloperSiteLink[]) => links.map(({ label, href, icon: Icon, badge: Badge }) => {
+    const hostname = new URL(href).hostname;
+    const isCurrentSite = currentHostname === hostname;
+    return (
+      <NavigationRow key={href} href={href} aria-current={isCurrentSite ? 'true' : undefined}
+        label={label} description={hostname}
+        leading={
+          <div className="list-item-icon" style={{ flexShrink: 0 }} aria-hidden="true">
+            <Icon size={24} color="currentColor" />
+            {Badge && (
+              <Badge size={14} color="currentColor" style={{
+                position: 'absolute', right: -5, bottom: -5,
+                background: 'var(--container-background)', borderRadius: 4,
+                padding: 2, boxSizing: 'content-box',
+              }} />
+            )}
+          </div>
+        }
+        trailing={isCurrentSite ? <Selected size={24} color="var(--sesl-sys-primary-bright)" aria-label="Current site" /> : undefined}
+      />
+    );
+  });
+
+  const { sites, admin } = DEVELOPER_SITE_GROUPS;
+  if (!expandable) return <>
+    <ItemSection>{rows(sites)}</ItemSection>
+    <ItemSection>{rows(admin)}</ItemSection>
+  </>;
+
+  return <>
+    <CategoryHeader />
+    <ExpandableGroup label="Sites and tools">
+      <ItemGroup>{rows(sites)}{rows(admin)}</ItemGroup>
+    </ExpandableGroup>
+  </>;
 }
 
+function subscribeDeveloperOptions(update: () => void) {
+  window.addEventListener('developer-options-changed', update);
+  return () => window.removeEventListener('developer-options-changed', update);
+}
 
 function SettingsContent() {
-  const { seslRedesign, buttonShapes, setButtonShapes, theme, setTheme, accentColor, setAccentColor, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable } = useTheme();
-  const [mounted, setMounted] = useState(false);
-  const [currentHostname, setCurrentHostname] = useState('');
-  const [devOptionsEnabled, setDevOptionsEnabled] = useState(false);
+  const { hydrated: mounted, seslRedesign, blurEnabled, blurQuality, buttonShapes, setButtonShapes, theme, setTheme, accentColor, setAccentColor, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable } = useTheme();
+  const currentHostname = mounted ? window.location.hostname : '';
+  const devOptionsEnabled = useSyncExternalStore(subscribeDeveloperOptions,
+    () => localPreferences.getItem('developer-options-enabled') === 'true', () => false);
   const { preferences, setPreferences } = useReadingPreferences();
   const searchParams = useSearchParams();
   const from = searchParams.get('from');
-  const [backHref, setBackHref] = useState('/');
+  const backHref = mounted ? getSettingsReturnPath(from) : '/';
   useEffect(() => {
-    const returnPath = getSettingsReturnPath(from);
-    rememberSettingsReturnPath(returnPath);
-    setBackHref(returnPath);
-  }, [from]);
-  useEffect(() => {
-    setMounted(true);
-    setCurrentHostname(window.location.hostname);
-  }, []);
-
-  useEffect(() => {
-    const checkDevOptions = () => {
-      setDevOptionsEnabled(localPreferences.getItem('developer-options-enabled') === 'true');
-    };
-    checkDevOptions();
-    window.addEventListener('developer-options-changed', checkDevOptions);
-    return () => window.removeEventListener('developer-options-changed', checkDevOptions);
-  }, []);
+    if (mounted) rememberSettingsReturnPath(backHref);
+  }, [backHref, mounted]);
 
   const handleDevOptionsChange = (enabled: boolean) => {
     localPreferences.setItem('developer-options-enabled', String(enabled));
-    setDevOptionsEnabled(enabled);
     window.dispatchEvent(new Event('developer-options-changed'));
   };
 
@@ -156,6 +163,11 @@ function SettingsContent() {
 
             </ItemGroup>
 
+            {mounted && seslRedesign && blurEnabled && !blurQuality.quality.adaptive &&
+              <SuggestionCard label="Reduce blur automatically when scrolling slows down"
+                icon={<Labs size={24} />} dismissKey="adaptiveBlurSuggestionDismissed"
+                action={<Button emphasis="low" onClick={() => blurQuality.save({ ...blurQuality.quality, adaptive: true })}>Enable</Button>} />}
+
             {devOptionsEnabled && blogSettings}
 
           </div>
@@ -165,13 +177,13 @@ function SettingsContent() {
               <>
                 <ItemSection title="Developer options">
                   <SwitchRow id="developer-options-toggle" checked={devOptionsEnabled} onChange={handleDevOptionsChange} label={<>Use developer options</>} />
-                  <NavigationRow href="/settings/feature-flags" label={<>Feature Flags</>} description={<>Override server side feature flags</>} />
+                  <NavigationRow className="settings-flags-link" transitionTypes={[...OPEN_TRANSITION, 'sesl-flags']}
+                    href="/settings/feature-flags" label={<>Feature Flags</>} description={<>Override server side feature flags</>} />
                   <NavigationRow href="/playground" label={<>Component Playground</>} description={<>Browse and test UI components</>} />
                 </ItemSection>
+                <SiteLinks currentHostname={currentHostname} expandable={seslRedesign} />
               </>
             )}
-            {devOptionsEnabled && <SiteLinkGroup links={DEVELOPER_SITE_GROUPS.sites} currentHostname={currentHostname} />}
-            {devOptionsEnabled && <SiteLinkGroup links={DEVELOPER_SITE_GROUPS.admin} currentHostname={currentHostname} />}
             <ItemSection>
               <NavigationRow href="/settings/about" label={<>About this site</>} />
             </ItemSection>

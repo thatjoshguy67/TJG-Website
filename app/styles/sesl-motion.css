@@ -77,3 +77,13 @@ html:active-view-transition-type(sesl-history) .site-main > .page {
   ::view-transition-old(.sesl-list-item):only-child { animation: ui-fade-out 100ms ease-in-out both; }
   ::view-transition-new(.sesl-list-item):only-child { animation: ui-fade-in 200ms ease-in-out 100ms both; }
 }
+
+/* On phones the source row and destination heading share the forward transition. */
+@media (prefers-reduced-motion: no-preference) and (max-width: 799px) {
+  html[data-sesl-redesign]:active-view-transition-type(sesl-flags) :is(.settings-flags-link .ui-row-title, .settings-flags-detail .top-app-bar-hero-title) {
+    view-transition-name: settings-flags-heading;
+  }
+  ::view-transition-group(settings-flags-heading) {
+    z-index: 3; animation-duration: var(--sesl-duration-fragment-open); animation-timing-function: var(--sesl-ease-open);
+  }
+}

@@ -13,7 +13,7 @@ export default function Spinner({ label, value, options, onChange, disabled, nar
     onChange={event => onChange(event.target.value)}>
     {options.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
   </select>;
-  return <Menu label={label} placement="bottom-start" items={options.map(item => ({
+  return <Menu label={label} placement="overlap" items={options.map(item => ({
     id: item.value, label: item.label, kind: 'radio', checked: item.value === value,
     onSelect: () => onChange(item.value),
   }))} trigger={props => (

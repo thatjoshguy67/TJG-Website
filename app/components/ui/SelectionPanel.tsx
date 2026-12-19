@@ -3,8 +3,8 @@
 import { useRef, useState } from 'react';
 import { Badge, EditText, ExpandableGroup, Subtabs } from './Controls';
 import { useOverlayDismiss } from './useOverlayDismiss';
-import { SelectionActions, SelectionToolbar, useSelection } from './Selection';
-import { changeList, ListMotion } from './ListMotion';
+import { SelectionActions, SelectionToolbar, useSelection, useSelectionPress } from './Selection';
+import { changeList, ListMotion, useListQuery } from './ListMotion';
 import { CheckboxRow, ItemGroup } from './Rows';
 
 type Option = { key: string; name: string };
@@ -15,10 +15,12 @@ export default function SelectionPanel({ options, label, action, onApply }: {
   const panel = useRef<HTMLDivElement>(null);
   const selection = useSelection(options.map(option => option.key));
   const { selected, toggle } = selection;
+  const press = useSelectionPress(key => toggle([key], true), selection, true);
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<'all' | 'selected'>('all');
+  const term = useListQuery(query);
   const visible = options.filter(option => tab !== 'selected' || selected.includes(option.key))
-    .filter(option => option.name.toLowerCase().includes(query.trim().toLowerCase()));
+    .filter(option => option.name.toLowerCase().includes(term));
   function clear() {
     selection.clear();
     setTab('all');
@@ -32,10 +34,10 @@ export default function SelectionPanel({ options, label, action, onApply }: {
     <div className="ui-selection" ref={panel}>
       <EditText type="search" label="Search" value={query} onClear={() => setQuery('')} onChange={event => setQuery(event.target.value)} />
       <Subtabs label={label} value={tab} onChange={next => changeList(() => setTab(next))}
-        options={[{ id: 'all', label: 'All' }, { id: 'selected', label: <>Selected <Badge count={selected.length} /></> }]}>
+        options={[{ id: 'all', label: 'All' }, { id: 'selected', label: <>Selected <Badge host="tab" count={selected.length} /></> }]}>
         <SelectionToolbar selection={selection} visible={visible.map(option => option.key)} />
-        <ItemGroup>
-          {visible.map(option => <ListMotion key={option.key} id={option.key}><CheckboxRow label={option.name}
+        <ItemGroup {...press}>
+          {visible.map(option => <ListMotion key={option.key} id={option.key}><CheckboxRow label={<span data-select-key={option.key}>{option.name}</span>}
             checked={selected.includes(option.key)} onChange={checked => toggle([option.key], checked)} /></ListMotion>)}
           {!visible.length && <p className="ui-caption" role="status">{tab === 'selected' && !selected.length ? 'Nothing selected' : 'No matches'}</p>}
         </ItemGroup>

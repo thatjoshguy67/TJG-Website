@@ -1,12 +1,15 @@
 'use client';
 
-import { useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { SearchClearIcon } from './SearchIcons';
 import { useSesl } from '../ThemeProvider';
 
-export function Badge({ count, label = 'New', dot = false }: { count?: number; label?: string; dot?: boolean }) {
-  return <span role="img" aria-label={count === undefined ? label : String(count)}
-    className={dot ? 'ui-row-dot' : 'ui-badge'}>{dot ? null : count === undefined ? 'N' : count > 99 ? '99+' : count}</span>;
+export function Badge({ count, label = 'New', dot = false, host = 'row' }: {
+  count?: number; label?: string; dot?: boolean; host?: 'row' | 'menu' | 'tab' | 'navigation';
+}) {
+  const digits = count === undefined ? 'N' : count > 99 && host !== 'menu' ? '99+' : String(Math.min(99, count));
+  return <span data-badge-host={host} style={host === 'menu' && !dot ? { minWidth: 13 + digits.length * 4 } : undefined} role="img" aria-label={count === undefined ? label : String(count)}
+    className={dot ? 'ui-row-dot' : 'ui-badge'}>{dot ? null : digits}</span>;
 }
 
 export function ClearButton({ label, onClear, hidden = false }: {
@@ -49,12 +52,28 @@ export function LinearProgress({ label, value, max = 100 }: { label: string; val
 }
 
 export function Subtabs<T extends string>({ label, options, value, onChange, children }: {
-  label: string; options: readonly { id: T; label: ReactNode }[]; value: T;
+  label: string; options: readonly { id: T; label: ReactNode; description?: ReactNode }[]; value: T;
   onChange: (id: T) => void; children: ReactNode;
 }) {
   const id = useId();
+  const tabs = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const list = tabs.current!;
+    function reveal() {
+      const active = list.querySelector('[aria-selected=true]');
+      if (!active || list.scrollWidth <= list.clientWidth) return;
+      const chip = active.getBoundingClientRect();
+      const box = list.getBoundingClientRect();
+      if (chip.left < box.left || chip.right > box.right) list.scrollLeft += chip.left - box.left + (chip.width - box.width) / 2;
+    }
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [value]);
   return <>
-    <div role="tablist" aria-label={label} className="ui-subtabs">
+    <div className="ui-tab-width">
+    <div ref={tabs} role="tablist" aria-label={label} className="ui-subtabs" data-secondary={options.some(option => option.description) || undefined}>
       {options.map((option, index) => <button key={option.id} id={id + option.id} type="button"
         role="tab" aria-selected={value === option.id} aria-controls={id} tabIndex={value === option.id ? 0 : -1}
         onClick={() => onChange(option.id)} onKeyDown={event => {
@@ -66,19 +85,26 @@ export function Subtabs<T extends string>({ label, options, value, onChange, chi
           event.preventDefault();
           onChange(options[target].id);
           document.getElementById(id + options[target].id)?.focus();
-        }}>{option.label}</button>)}
+        }}>{option.label}{option.description && <small>{option.description}</small>}</button>)}
+    </div>
     </div>
     <div id={id} role="tabpanel" aria-labelledby={id + value}>{children}</div>
   </>;
 }
 
-export function ExpandableGroup({ label, children, onCollapse }: { label: ReactNode; children: ReactNode; onCollapse?: () => void }) {
+export function ExpandableGroup({ label, children, onCollapse, leading, description }: {
+  label: ReactNode; children: ReactNode; onCollapse?: () => void; leading?: ReactNode; description?: ReactNode;
+}) {
   const [expanded, setExpanded] = useState(false);
   const id = useId();
   return <div className="ui-expand" data-smooth-corners>
     <button type="button" className="ui-row ui-row-interactive" aria-expanded={expanded} aria-controls={id}
       onClick={() => { if (expanded) onCollapse?.(); setExpanded(!expanded); }}>
-      <span className="ui-row-inner"><span className="ui-row-content ui-row-title">{label}</span>
+      <span className="ui-row-inner">
+        {leading && <span className="ui-row-leading" aria-hidden="true">{leading}</span>}
+        <span className="ui-row-content"><span className="ui-row-title">{label}</span>
+          {description && <span className="ui-row-summary">{description}</span>}
+        </span>
         <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
           <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
