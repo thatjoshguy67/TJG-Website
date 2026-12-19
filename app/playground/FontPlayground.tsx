@@ -26,6 +26,7 @@ const presets = [
   { name: 'Round joins', settings: { wght: 850, wdth: 90, GRAD: 15, ital: 0, ROND: 100, opsz: 18 } },
   { name: 'Caption', settings: { ...defaults, wght: 420, opsz: 8 } },
   { name: 'Black italic', settings: { ...defaults, wght: 900, ital: 1 } },
+  { name: 'Heavy condensed italic', settings: { wght: 900, wdth: 80, GRAD: 75, ital: 1, ROND: 0, opsz: 144 } },
   { name: 'Page title', settings: { ...defaults, wght: 600, wdth: 105, opsz: 34 } },
   { name: 'List press', settings: { ...defaults, GRAD: -20, opsz: 17 } },
   { name: 'Mobile tab', settings: { ...defaults, wght: 600, opsz: 10 } },
@@ -35,13 +36,18 @@ const specimens = [
   { name: 'Spacing', large: 'Open a new window ·', small: 'office · 29.90 · Ångström · Việt ngữ · “quoted”' },
   { name: 'Accents', large: 'ffȉ ffǐ ffĭ ffĩ ffī', small: '“ĭ Tȉ  ffï ffì ffî  ffḯ  ﬀḯ  QX QA Q/ f»' },
   { name: 'OpenType', large: 'Office 1/2 3/4', small: 'xx kx ax xa · fi fl ff ffi ffl · 0123456789' },
+  { name: 'Identifiers', large: 'Il1 · O0', small: 'Flight L101 · Gate I0\n01:10 · 19:40' },
+  { name: 'Ligature pairs', large: 'office · oﬃce', small: 'file · ﬁle   flow · ﬂow\nwaffle · waﬄe   off · oﬀ' },
+  { name: 'Punctuation', large: '«loď» · «cieľ»', small: '[Î] · “idő” · puffy · taffy · fluffy' },
+  { name: 'Stacked marks', large: 'Ắ Ẵ Ể Ễ Ổ Ỗ', small: 'H́ · ĵ̣ · q̣ · X̄́ · Việt ngữ' },
   { name: 'Figures', large: '09:41 · 80%', small: '1234567890\n0987654321' },
   { name: 'Languages', large: 'Αναζήτηση', small: 'Система · Перевірка · ΕΛ · ΐϋ ΰλ · ЕЛ ДЛ ґї' },
 ];
 const toggles = [
+  ['zero', 'Slashed zero'], ['ss01', 'Distinct I, l, 1'],
   ['smcp', 'Small caps'], ['frac', 'Fractions'], ['liga', 'Ligatures'], ['case', 'Caps punctuation'],
 ] as const;
-const initialFeatures = { smcp: false, frac: false, liga: true, case: false };
+const initialFeatures = { zero: false, ss01: false, smcp: false, frac: false, liga: true, case: false };
 
 export default function FontPlayground() {
   const [values, setValues] = useState(defaults);

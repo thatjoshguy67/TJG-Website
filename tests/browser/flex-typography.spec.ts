@@ -478,6 +478,14 @@ test('the font playground preserves edits, applies OpenType and copies the previ
   await sample.fill('My own text');
   await choose('Accents');
   await expect(sample).toHaveValue('ffȉ ffǐ ffĭ ffĩ ffī');
+  await choose('Ligature pairs');
+  await expect(sample).toHaveValue('office · oﬃce');
+  await choose('Punctuation');
+  await expect(sample).toHaveValue('«loď» · «cieľ»');
+  await choose('Stacked marks');
+  await expect(sample).toHaveValue('Ắ Ẵ Ể Ễ Ổ Ỗ');
+  await choose('Identifiers');
+  await expect(sample).toHaveValue('Il1 · O0');
   await choose('OpenType');
   await card.getByText('OpenType features').click();
   await card.getByRole('combobox', { name: 'Figures', exact: true }).selectOption('onum');
@@ -486,6 +494,13 @@ test('the font playground preserves edits, applies OpenType and copies the previ
     await card.getByRole('button', { name, exact: true }).click();
   }
   await expect(sample).toHaveCSS('font-feature-settings', /"liga" (0|off)/);
+  for (const [label, tag] of [['Slashed zero', 'zero'], ['Distinct I, l, 1', 'ss01']]) {
+    const toggle = card.getByRole('button', { name: label, exact: true });
+    await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await expect(sample).toHaveCSS('font-feature-settings', new RegExp('"' + tag + '"'));
+  }
   await choose('Interface');
   await expect(card.getByText('09:41')).toBeVisible();
   await expect(card.getByText('09:41')).toHaveCSS('font-feature-settings', /"tnum"/);
@@ -494,7 +509,7 @@ test('the font playground preserves edits, applies OpenType and copies the previ
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
   await card.getByRole('button', { name: 'Copy CSS' }).click();
   const css = card.locator('code');
-  for (const setting of ['"onum" 1', '"tnum" 1', '"smcp" 1', '"frac" 1', '"case" 1', '"liga" 0']) {
+  for (const setting of ['"zero" 1', '"ss01" 1', '"onum" 1', '"tnum" 1', '"smcp" 1', '"frac" 1', '"case" 1', '"liga" 0']) {
     await expect(css).toContainText(setting);
   }
   await expect(css).not.toContainText('"opsz"');

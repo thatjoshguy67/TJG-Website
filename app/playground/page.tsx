@@ -280,7 +280,7 @@ function PlaygroundContent() {
 
         <div className="card-columns-layout playground-columns">
           <div className="card-column">
-            {flexFont && <Section title="One UI Sans Flex" description="Version 1.113 by Josh Skinner. Edit the samples or preview the six axes and OpenType features in an interface.">
+            {flexFont && <Section title="One UI Sans Flex" description="Version 1.114 by Josh Skinner. Choose Identifiers to try a slashed zero and distinct I, l and 1 under OpenType features.">
               <FontPlayground />
             </Section>}
 
