@@ -90,7 +90,7 @@ function subscribeDeveloperOptions(update: () => void) {
 }
 
 function SettingsContent() {
-  const { hydrated: mounted, seslRedesign, blurEnabled, blurQuality, buttonShapes, setButtonShapes, theme, setTheme, accentColor, setAccentColor, customAccent, setCustomAccent, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable } = useTheme();
+  const { hydrated: mounted, seslRedesign, blurEnabled, blurQuality, buttonShapes, setButtonShapes, theme, setTheme, accentColor, setAccentColor, customAccentAvailable, customAccent, setCustomAccent, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable } = useTheme();
   const currentHostname = mounted ? window.location.hostname : '';
   const devOptionsEnabled = useSyncExternalStore(subscribeDeveloperOptions,
     () => localPreferences.getItem('developer-options-enabled') === 'true', () => false);
@@ -144,7 +144,7 @@ function SettingsContent() {
                 </>} />}
             </div>
             <ItemGroup>
-              {seslRedesign && <ColorPickerPreference value={customAccent} initial={ACCENT_COLORS[accentColor]} onChange={setCustomAccent} />}
+              {customAccentAvailable && <ColorPickerPreference value={customAccent} initial={ACCENT_COLORS[accentColor]} onChange={setCustomAccent} />}
               <BlurPreference />
               {seslRedesign && <SwitchRow id="button-shapes" label="Show button shapes"
                 description="Highlight text buttons so they’re easier to spot."

@@ -7,6 +7,8 @@ import { BlogFlagProvider } from './components/BlogFlagProvider';
 import { getBlogEnabled } from '../lib/getBlogFlag';
 import { getCornerSmoothingEnabled } from '../lib/getCornerSmoothingFlag';
 import { getFmpSeparatedViewEnabled } from '../lib/getFmpSeparatedViewFlag';
+import { customAccentColorEnabled } from '../flags';
+import { resolveBooleanFlag } from '../lib/resolveBooleanFlag';
 import { getSeslRedesignEnabled } from '../lib/getSeslRedesignFlag';
 import { getCompactMobileNavEnabled } from '../lib/getCompactMobileNavFlag';
 import { getOneUiSansFlexEnabled, getOneUiSansFlexEffectsEnabled } from '../lib/getOneUiSansFlexFlag';
@@ -93,10 +95,12 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   const [blogEnabledValue, cornerSmoothingEnabledValue, fmpSeparatedViewEnabledValue, site,
-    seslRedesignValue, compactMobileNav, oneUiSansFlex, effectsEnabled] = await Promise.all([
+    seslRedesignValue, compactMobileNav, oneUiSansFlex, effectsEnabled, customAccentEnabled] = await Promise.all([
     getBlogEnabled(), getCornerSmoothingEnabled(), getFmpSeparatedViewEnabled(), getSiteContext(),
     getSeslRedesignEnabled(), getCompactMobileNavEnabled(), getOneUiSansFlexEnabled(), getOneUiSansFlexEffectsEnabled(),
+    resolveBooleanFlag(customAccentColorEnabled),
   ]);
+  const customAccentAvailable = seslRedesignValue && customAccentEnabled;
   const flexEffects = oneUiSansFlex && effectsEnabled;
   
   return (
@@ -177,8 +181,8 @@ export default async function RootLayout({
                   if (Object.prototype.hasOwnProperty.call(legacy, accentColor)) accentColor = legacy[accentColor];
                   if (!Object.prototype.hasOwnProperty.call(backgrounds, accentColor)) accentColor = 'blue';
                   document.documentElement.dataset.accent = accentColor;
-                  var custom = localStorage.getItem('customAccent');
-                  if (document.documentElement.dataset.seslRedesign && /^#[0-9a-f]{6}$/i.test(custom)) {
+                  var custom = ${customAccentAvailable ? "localStorage.getItem('customAccent')" : 'null'};
+                  if (custom && /^#[0-9a-f]{6}$/i.test(custom)) {
                     document.documentElement.style.setProperty('--custom-accent', custom);
                   }
                   // React hoists a second meta if its server-rendered content
@@ -227,7 +231,7 @@ export default async function RootLayout({
             `,
           }}
         />
-        <ThemeProvider cornerSmoothingAvailable={cornerSmoothingEnabledValue} fmpSeparatedViewAvailable={fmpSeparatedViewEnabledValue} seslRedesign={seslRedesignValue} flexFont={oneUiSansFlex} flexEffects={flexEffects}>
+        <ThemeProvider customAccentAvailable={customAccentAvailable} cornerSmoothingAvailable={cornerSmoothingEnabledValue} fmpSeparatedViewAvailable={fmpSeparatedViewEnabledValue} seslRedesign={seslRedesignValue} flexFont={oneUiSansFlex} flexEffects={flexEffects}>
           <BlogFlagProvider blogEnabled={blogEnabledValue}>
             <a className="skip-link" href="#main-content" data-no-smooth-corners="">Skip to main content</a>
             <ProgressiveBlur />

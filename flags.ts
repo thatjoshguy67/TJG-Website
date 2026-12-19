@@ -185,3 +185,14 @@ export const compactMobileNavEnabled = flag({
     { value: false, label: 'Disabled' },
   ],
 });
+
+export const customAccentColorEnabled = flag<boolean>({
+  key: 'custom-accent-color-enabled',
+  adapter: vercelAdapter(),
+  defaultValue: false,
+  description: 'Show the custom accent color picker in Settings and Playground and use saved custom colors. Requires the SESL redesign.',
+  options: [
+    { value: true, label: 'Enabled' },
+    { value: false, label: 'Disabled' },
+  ],
+});

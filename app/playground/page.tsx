@@ -262,7 +262,7 @@ function DemoColourPalette() {
 /*  Main playground content                                            */
 /* ------------------------------------------------------------------ */
 function PlaygroundContent() {
-  const { seslRedesign: sesl, flexFont, flexEffects } = useTheme();
+  const { seslRedesign: sesl, customAccentAvailable, flexFont, flexEffects } = useTheme();
   const [previewColor, setPreviewColor] = useState<string | null>(null);
   const [toggleA, setToggleA] = useState(true);
   const [toggleB, setToggleB] = useState(false);
@@ -338,7 +338,7 @@ function PlaygroundContent() {
             {sesl && <>
               <Section title="Display controls" description="Open the row to try the slider and checkbox. Changes stay in this preview." bare>
                 <ItemGroup>
-                  <ColorPickerPreference initial={ACCENT_COLORS.blue} value={previewColor} onChange={setPreviewColor} />
+                  {customAccentAvailable && <ColorPickerPreference initial={ACCENT_COLORS.blue} value={previewColor} onChange={setPreviewColor} />}
                   <BlurPreference preview />
                 </ItemGroup>
               </Section>

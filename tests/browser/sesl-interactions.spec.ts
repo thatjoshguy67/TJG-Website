@@ -1621,7 +1621,8 @@ test('blur presets remain usable above a compact sheet and cancel discards edits
   await expect(page.getByRole('switch', { name: 'Blur effects' })).toBeChecked();
 });
 
-test('custom accent shares RGB and hex drafts, validates and resets on preset selection', async ({ page }) => {
+test('custom accent shares RGB and hex drafts, validates and resets on preset selection', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-custom-accent-color-enabled', value: 'true', url: baseURL! }]);
   await page.goto('/settings');
   const custom = page.getByRole('button', { name: /^Custom color/ });
   await custom.click();
