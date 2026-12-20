@@ -7,6 +7,7 @@ import { supportsLisseSmoothCorners } from '../utils/cornerSmoothingSupport';
 
 import { defaultQuality, useBlurQuality } from './useBlurQuality';
 import { HoverHints } from './ui/Hints';
+import IconMotion from './ui/IconMotion';
 import PressFeedback from './ui/PressFeedback';
 import FlexTypography from './FlexTypography';
 const LazyCornerSmoothingManager = lazy(
@@ -230,6 +231,7 @@ export function ThemeProvider({ children, customAccentAvailable = false, cornerS
     <ThemeContext.Provider value={{ theme, setTheme, accentColor, setAccentColor, customAccentAvailable, customAccent, setCustomAccent, blurEnabled, setBlurEnabled, blurQuality, buttonShapes, setButtonShapes, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable, fmpSeparatedViewAvailable, seslRedesign, flexFont, flexEffects, hydrated }}>
       {children}
       {flexEffects && <FlexTypography />}
+      <IconMotion />
       {(seslRedesign || flexEffects) && <PressFeedback sesl={seslRedesign} flexEffects={flexEffects} />}
       {seslRedesign && <HoverHints />}
       {hydrated && cornerSmoothingAvailable && cornerSmoothing

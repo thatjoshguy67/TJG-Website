@@ -56,19 +56,19 @@ export default function PostActions({ slug, postId, readingEnabled = false, prev
   ];
   if (!preview && slug === FMP_SLUG && fmpSeparatedViewAvailable) items.push({ id: 'combined', label: 'Combined view', kind: 'checkbox', checked: showingCombined, switchIndicator: true, keepOpen: true,
     onSelect: () => { setCombined(!showingCombined); if (pathname !== `/blog/${slug}`) router.push(`/blog/${slug}`); } });
-  items.push({ id: 'copy', label: 'Copy link', icon: <Copy size={20} color="currentColor" />, section: true, keepOpen: true,
+  items.push({ id: 'copy', label: 'Copy link', icon: <Copy data-icon-motion="copy" size={20} color="currentColor" />, section: true, keepOpen: true,
     onSelect: async () => setNotice(await copyArticleLink()) });
   if (available && reading.position) items.unshift({id:'resume',label:'Resume at '+Math.round(reading.position*100)+'%',onSelect:reading.resume});
   if (!preview && devOptionsEnabled && postId) {
     const documentId = encodeURIComponent(postId.replace(/^drafts\./, ''));
     items.push(
-      { id: 'open-studio', label: 'Open in Sanity Studio', icon: <Open size={20} color="currentColor" />, href: `https://studio.tjg.gg/intent/edit/id=${documentId};type=post`, onSelect: () => {} },
-      { id: 'open-admin', label: 'Open in TJG Admin', icon: <Open size={20} color="currentColor" />, href: `https://admin.tjg.gg/content/posts/${documentId}`, onSelect: () => {} },
+      { id: 'open-studio', label: 'Open in Sanity Studio', icon: <Open data-icon-motion="open" size={20} color="currentColor" />, href: `https://studio.tjg.gg/intent/edit/id=${documentId};type=post`, onSelect: () => {} },
+      { id: 'open-admin', label: 'Open in TJG Admin', icon: <Open data-icon-motion="open" size={20} color="currentColor" />, href: `https://admin.tjg.gg/content/posts/${documentId}`, onSelect: () => {} },
     );
   }
 
   return <div className="top-app-bar-action-group" role="group" aria-label="Post actions">
     {!preview && <ForceRefreshButton slug={slug} />}
-    <Menu label="Post options" items={items} status={notice} trigger={props => <button {...props} className="top-app-bar-icon" aria-label="More post options" title="More post options"><More color="var(--primary)" /></button>} />
+    <Menu label="Post options" items={items} status={notice} trigger={props => <button {...props} className="top-app-bar-icon" aria-label="More post options" title="More post options"><More data-icon-motion="more" color="var(--primary)" /></button>} />
   </div>;
 }

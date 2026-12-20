@@ -111,7 +111,7 @@ export function ChipGroup<T extends string>({ label, options, value, onChange }:
         return <Chip key={option} data-option={option} kind="filter" aria-pressed={selected}
           onClick={() => onChange(removable ? options[0] : option)}>
           {option}
-          {removable && <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12">
+          {removable && <svg data-icon-motion="close" aria-hidden="true" width="12" height="12" viewBox="0 0 12 12">
             <path d="m2 2 8 8m0-8-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
           </svg>}
         </Chip>;
@@ -119,7 +119,7 @@ export function ChipGroup<T extends string>({ label, options, value, onChange }:
     </div>
     {overflow && <Chip kind="action" data-hint aria-label={wrap ? 'Collapse filters' : 'Expand filters'}
       aria-controls={id} aria-expanded={wrap} onClick={toggle}>
-      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <svg data-icon-motion="down" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
         <path d="m3 6 5 5 5-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" fill="none" />
       </svg>
     </Chip>}

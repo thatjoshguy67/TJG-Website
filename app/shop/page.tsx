@@ -37,7 +37,7 @@ export default async function Shop() {
                     className="shop-gumroad-button"
                     aria-label="View all on Gumroad"
                   >
-                    <Shopping size={20} color="currentColor" />
+                    <Shopping data-icon-motion="cart" size={20} color="currentColor" />
                     <span>View all on Gumroad</span>
                   </LinkButton>
                 </div>

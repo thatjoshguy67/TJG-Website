@@ -10,7 +10,7 @@ export default function BlogThumbnail({ src, sizes, preload = false }: {
   preload?: boolean;
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  if (!src || failedSrc === src) return <Document size={28} color="currentColor" />;
+  if (!src || failedSrc === src) return <Document data-icon-motion="document" size={28} color="currentColor" />;
 
   return (
     <Image src={src} alt="" fill sizes={sizes} preload={preload}

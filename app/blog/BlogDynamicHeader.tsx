@@ -10,16 +10,16 @@ function BlogLayoutMenu() {
   const { layout, setLayout } = useBlogSearch();
   const LayoutIcon = layout === 'grid' ? ListGrid : List;
   const items: MenuItem[] = [
-    { id: 'grid', label: 'Grid', icon: <ListGrid size={20} color="currentColor" />,
+    { id: 'grid', label: 'Grid', icon: <ListGrid data-icon-motion="grid" size={20} color="currentColor" />,
       kind: 'radio', checked: layout === 'grid', onSelect: () => setLayout('grid') },
-    { id: 'list', label: 'List', icon: <List size={20} color="currentColor" />,
+    { id: 'list', label: 'List', icon: <List data-icon-motion="list" size={20} color="currentColor" />,
       kind: 'radio', checked: layout === 'list', onSelect: () => setLayout('list') },
   ];
 
   return (
     <Menu label="Blog layout" items={items} trigger={props => (
       <button {...props} className="top-app-bar-icon" aria-label="Change blog layout" title="Change blog layout">
-        <LayoutIcon color="var(--primary)" />
+        <LayoutIcon data-icon-motion={layout} color="var(--primary)" />
       </button>
     )} />
   );

@@ -43,7 +43,7 @@ function RowContent({ label, description, value, leading, trailing, dot, fitLabe
 function LegacyChevron() {
   return <>
     <div className="list-item-separator" />
-    <svg width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
+    <svg data-icon-motion="chevron" width="8" height="14" viewBox="0 0 8 14" fill="none" aria-hidden="true">
       <path d="M1 1L7 7L1 13" stroke="var(--secondary)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   </>;
@@ -123,7 +123,7 @@ export function ChoiceRow<T extends string | number | boolean>({ label, descript
   if (!sesl) return <div className={`list ${className}`} style={{ cursor: 'default' }} data-row-kind="choice">
     <RowContent {...{ label, description, leading }} />
     <Menu label={name} items={items} trigger={props => <button {...props} className="reading-layout-trigger" aria-label={`${name}: ${current}`}>
-      {current}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
+      {current}<svg data-icon-motion="down" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
     </button>} legacyClassName="reading-layout-menu" />
   </div>;
   return <Menu label={name} placement="bottom-start" items={items}

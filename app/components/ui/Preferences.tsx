@@ -50,7 +50,7 @@ export function MultiSelectPreference<T extends string>({ label, options, value,
     : options.filter(option => value.includes(option.value)).map(option => option.label).join(', ');
   return <>
     <UpdatingPreference label={label} status={status ? summary + ' · ' + status : summary}
-      trailing={<ListFilter size={24} aria-hidden="true" color="currentColor" />}
+      trailing={<ListFilter data-icon-motion="filter" size={24} aria-hidden="true" color="currentColor" />}
       aria-haspopup="dialog" onClick={() => setDraft([...value])} />
     {draft && <ConfirmDialog sheet title={label} onCancel={() => setDraft(null)}
       neutral={{ label: 'Select all', onClick: () => setDraft(all) }}
@@ -73,16 +73,16 @@ export function SeekBarPreference({ presets, defaultValue, ...props }: Component
   return <div className="ui-seek-preference">
     <div className="ui-seek-adjust">
       <Button emphasis="low" aria-label={'Decrease ' + label} disabled={disabled || value <= min}
-        onClick={() => onChange(Math.max(min, value - step))}><Minus size={20} aria-hidden="true" /></Button>
+        onClick={() => onChange(Math.max(min, value - step))}><Minus data-icon-motion="minus" size={20} aria-hidden="true" /></Button>
       <SeekBar {...props} />
       <Button emphasis="low" aria-label={'Increase ' + label} disabled={disabled || value >= max}
-        onClick={() => onChange(Math.min(max, value + step))}><Add size={20} aria-hidden="true" /></Button>
+        onClick={() => onChange(Math.min(max, value + step))}><Add data-icon-motion="add" size={20} aria-hidden="true" /></Button>
     </div>
     <div className="ui-seek-presets">
       <Spinner narrow label={label + ' preset'} disabled={disabled} options={choices} value={String(value)}
         onChange={next => onChange(Number(next))} />
       <Button emphasis="low" disabled={disabled || value === defaultValue} onClick={() => onChange(defaultValue)}>
-        <Refresh size={18} aria-hidden="true" />Reset
+        <Refresh data-icon-motion="refresh" size={18} aria-hidden="true" />Reset
       </Button>
     </div>
   </div>;

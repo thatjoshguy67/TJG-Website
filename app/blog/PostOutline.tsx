@@ -144,14 +144,14 @@ export default function PostOutline() {
       <div className="post-outline-row" data-current={node.id === active || undefined}><a href={`#${encodeURIComponent(node.id)}`} title={node.title} aria-current={node.id === active ? 'location' : undefined}
         onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); goTo(node); } }}><span className="post-outline-title">{node.title}</span></a>
         {node.children.length ? <button type="button" className="post-outline-expand" aria-label={`${expanded ? 'Collapse' : 'Expand'} ${node.title}`} aria-expanded={expanded} aria-controls={childrenId}
-          onClick={() => setExpansion(current => ({ active, overrides: { ...(current.active === active ? current.overrides : {}), [node.id]: !expanded } }))}><ArrowRight size={16} color="currentColor" aria-hidden="true" /></button> : null}
+          onClick={() => setExpansion(current => ({ active, overrides: { ...(current.active === active ? current.overrides : {}), [node.id]: !expanded } }))}><ArrowRight data-icon-motion="next" size={16} color="currentColor" aria-hidden="true" /></button> : null}
       </div>
       {node.children.length ? <ol id={childrenId} hidden={!expanded}>{node.children.map(child => renderNode(child, level + 1))}</ol> : null}
     </li>;
   }
 
   return <><span hidden ref={anchor} data-has-outline={desktop && headings.length >= 2 || undefined} />{headings.map(heading => createPortal(<button type="button" data-heading-link className="post-heading-link" aria-label={`Copy link to ${heading.title}`} title={copied === heading.id ? 'Link copied' : 'Copy link to heading'} onClick={() => void copy(heading)}>
-    {copied === heading.id ? <Selected size={18} color="currentColor" aria-hidden="true" /> : <Link size={18} color="currentColor" aria-hidden="true" />}
+    {copied === heading.id ? <Selected size={18} color="currentColor" aria-hidden="true" /> : <Link data-icon-motion="link" size={18} color="currentColor" aria-hidden="true" />}
   </button>, heading.element, heading.id))}{headings.length ? createPortal(<span role="status" className="post-heading-link-status">{notice}</span>, document.body) : null}{desktop && headings.length >= 2 ? createPortal(
     <div ref={shell} className="post-outline" data-open={open || undefined}
       onPointerEnter={event => { if (event.pointerType === 'mouse') { clearTimeout(closeTimer.current); setOpen(true); } }}

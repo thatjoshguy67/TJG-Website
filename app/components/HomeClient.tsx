@@ -391,6 +391,7 @@ function ProjectCard({ project, twidgetStoreButtonsEnabled = false }: {
   const actionIcon = (
     <Image
       src={PROJECT_ACTION_ICONS[project.actionIcon]}
+      data-icon-motion={project.actionIcon}
       loading="eager"
       fetchPriority="low"
       alt=""
@@ -466,12 +467,12 @@ function ProjectCard({ project, twidgetStoreButtonsEnabled = false }: {
             <div className="project-app-card-actions">
               <IconAction className="project-app-card-action" label="Get Twidget on Google Play"
                 href="https://play.google.com/store/apps/details?id=com.tjg.twidget">
-                <Image src="/images/home/projects/action-google-play.svg" loading="eager" fetchPriority="low"
+                <Image data-icon-motion="play" src="/images/home/projects/action-google-play.svg" loading="eager" fetchPriority="low"
                   alt="" width={24} height={24} className="project-app-card-store-icon" />
               </IconAction>
               <IconAction className="project-app-card-action" label="View Twidget on GitHub"
                 href={project.bodyUrl ?? project.actionUrl}>
-                <Image src="/images/home/projects/action-github.svg" loading="eager" fetchPriority="low"
+                <Image data-icon-motion="tilt" src="/images/home/projects/action-github.svg" loading="eager" fetchPriority="low"
                   alt="" width={24} height={24} className="project-app-card-store-icon" />
               </IconAction>
             </div>
@@ -788,7 +789,7 @@ export default function HomeClient({
             <NavigationRow href="https://legacy.tjg.gg" label="My old site"
               description="legacy.tjg.gg, made in conjunction with Dhiren Vasnani"
               leading={<div className="list-item-icon">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <svg data-icon-motion="wrap" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <mask id="mask0_misc_home" style={{ maskType: 'alpha' }} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
                     <rect width="24" height="24" fill="#D9D9D9" />
                   </mask>

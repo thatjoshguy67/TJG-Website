@@ -116,7 +116,7 @@ export function ExpandableGroup({ label, children, onCollapse, leading, descript
         <span className="ui-row-content"><span className="ui-row-title">{label}</span>
           {description && <span className="ui-row-summary">{description}</span>}
         </span>
-        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+        <svg data-icon-motion="down" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
           <path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>

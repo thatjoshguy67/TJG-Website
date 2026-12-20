@@ -44,7 +44,7 @@ export default function ForceRefreshButton({ slug }: { slug: string }) {
           justifyContent: "center",
         }}
       >
-        <Refresh
+        <Refresh data-icon-motion="refresh"
           color="var(--primary)"
         />
       </div>

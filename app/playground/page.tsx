@@ -399,7 +399,7 @@ function PlaygroundContent() {
             {/* ---- Toast Notification ---- */}
             <Section title="Toast Notification" description="Tap the button to show a toast">
               <Button onClick={() => fireToast("This is a demo toast notification")} className="playground-action-button">
-                <NotificationOutline size={20} color="currentColor" aria-hidden="true" />
+                <NotificationOutline data-icon-motion="bell" size={20} color="currentColor" aria-hidden="true" />
                 Show Toast
               </Button>
             </Section>
@@ -407,7 +407,7 @@ function PlaygroundContent() {
             {/* ---- Dialog ---- */}
             <Section title="Dialog" description="Confirmation prompt with cancel and apply actions">
               <Button onClick={() => setShowDialog(true)} className="playground-action-button">
-                <MessageOutline size={20} color="currentColor" aria-hidden="true" />
+                <MessageOutline data-icon-motion="message" size={20} color="currentColor" aria-hidden="true" />
                 Show Dialog
               </Button>
             </Section>

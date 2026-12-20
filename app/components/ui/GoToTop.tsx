@@ -63,6 +63,6 @@ export default function GoToTop() {
   if (!enabled) return null;
   return createPortal(<button ref={button} type="button" className="ui-go-to-top ui-surface-floating" data-visible={visible || undefined}
     data-hint aria-label="Back to top" tabIndex={visible ? 0 : -1} aria-hidden={!visible}>
-    <GoToTopIcon size={24} color="currentColor" aria-hidden="true" />
+    <GoToTopIcon data-icon-motion="top" size={24} color="currentColor" aria-hidden="true" />
   </button>, document.body);
 }

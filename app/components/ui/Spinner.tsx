@@ -20,7 +20,7 @@ export default function Spinner({ label, value, options, onChange, disabled, nar
     <button {...props} className="ui-spinner" data-narrow={narrow || undefined}
       disabled={disabled} aria-label={label} aria-describedby={id}>
       <span id={id}>{options.find(item => item.value === value)?.label}</span>
-      <svg width="22" height="24" viewBox="0 0 22 24" aria-hidden="true">
+      <svg data-icon-motion="down" width="22" height="24" viewBox="0 0 22 24" aria-hidden="true">
         <path fill="currentColor" d="M6 10a.75.75 0 0 1 .56-1.25h8.88A.75.75 0 0 1 16 10l-4.44 4.95a.75.75 0 0 1-1.12 0Z" />
       </svg>
     </button>

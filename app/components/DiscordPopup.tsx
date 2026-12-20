@@ -74,7 +74,7 @@ export default function DiscordPopup() {
         onClick={dismiss}
         aria-label="Dismiss"
       >
-        <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <svg data-icon-motion="close" width="18" height="18" viewBox="0 0 18 18" fill="none">
           <path
             d="M13 5L5 13M5 5l8 8"
             stroke="currentColor"

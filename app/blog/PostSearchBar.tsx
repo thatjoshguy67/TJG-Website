@@ -241,7 +241,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
             <button key={direction} type="button" className="post-search-find-step"
               aria-label={direction < 0 ? 'Previous match' : 'Next match'}
               onMouseDown={event => event.preventDefault()} onClick={() => stepMatch(direction)}>
-              <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style={{ rotate: direction < 0 ? '0deg' : '180deg' }}>
+              <svg data-icon-motion="up" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" style={{ rotate: direction < 0 ? '0deg' : '180deg' }}>
                 <path d="M6.5 14.5 12 9l5.5 5.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </button>

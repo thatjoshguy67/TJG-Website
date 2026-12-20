@@ -1141,7 +1141,7 @@ export default function NavigationClient({
                 }
               }}
             >
-              <Drawer size={24} color="var(--primary)" />
+              <Drawer data-icon-motion="drawer" size={24} color="var(--primary)" />
             </div>}
             </ShortcutPopover>
 
@@ -1174,7 +1174,7 @@ export default function NavigationClient({
               isSelected={pathname === '/settings' || pathname?.startsWith('/settings/')}
               onNavigateIntent={() => router.prefetch('/settings')}
             >
-              <Settings size={24} color="var(--primary)" />
+              <Settings data-icon-motion="settings" size={24} color="var(--primary)" />
               <div className={pathname === '/settings' || pathname?.startsWith('/settings/') ? 'nav-label-selected' : 'nav-label'} style={{ color: 'var(--primary)' }}>Settings</div>
             </DesktopNavButton>
           </div>

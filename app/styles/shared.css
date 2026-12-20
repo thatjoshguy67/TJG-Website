@@ -899,21 +899,6 @@ button.media-card:hover {
   color: var(--secondary);
 }
 
-.nav-icon-container:hover svg {
-  animation: bounce 0.8s ease infinite;
-}
-
-/* Disable bounce animation for desktop nav buttons */
-.desktop-nav .nav-icon-container:hover svg,
-.desktop-nav .nav-icon-container-selected:hover svg {
-  animation: none !important;
-}
-
-/* Disable bounce animation for top app bar icons */
-.top-app-bar-icon:hover svg {
-  animation: none !important;
-}
-
 .nav-icon-container:hover svg path {
   fill: var(--secondary);
 }
@@ -2297,15 +2282,6 @@ transform: translateY(-1px) scale(1.025) !important;
 html[data-theme="dark"] .sidebar-toggle:hover {
 background: none;
 }
-
-@keyframes bounce {
-0%, 100% { transform: translateY(0); }
-20% { transform: translateY(-4px); }
-40% { transform: translateY(0); }
-60% { transform: translateY(-2px); }
-80% { transform: translateY(0); }
-}
-
 
 .progressive-blur-overlay {
 position: fixed;

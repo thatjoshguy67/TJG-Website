@@ -67,7 +67,7 @@ export function ShopContentCard({ product }: { product: GumroadProduct }) {
               aria-label={`${product.salesCount.toLocaleString()} downloads`}
             >
               <span aria-hidden="true">
-                <Download size={14} color="currentColor" />
+                <Download data-icon-motion="download" size={14} color="currentColor" />
               </span>
               <span aria-hidden="true">
                 {product.salesCount.toLocaleString()}

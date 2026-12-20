@@ -48,7 +48,7 @@ export default function BlogButton({ label, href, iconName }: BlogButtonProps) {
   return (
     <div className="blog-button-wrapper">
       <LinkButton href={resolvedHref} target={opensExternally(resolvedHref) ? '_blank' : undefined} rel="noopener noreferrer">
-        {IconComponent && <IconComponent size={20} color="currentColor" />}
+        {IconComponent && <IconComponent data-icon-motion={iconName?.toLowerCase()} size={20} color="currentColor" />}
         <span>{label}</span>
       </LinkButton>
     </div>

@@ -120,15 +120,15 @@ export default function LightboxClient() {
         event.preventDefault();
       }}>
       <button type="button" className="lightbox-close lightbox-pill lightbox-glass ui-rim" aria-label="Close image viewer" title="Close (Esc)" onClick={close} autoFocus>
-        <Close {...icon} />
+        <Close data-icon-motion="close" {...icon} />
       </button>
       {multi && <div className="lightbox-navigation lightbox-pill lightbox-glass ui-rim" role="group" aria-label="Image navigation">
-        <button type="button" aria-label="Previous image" title="Previous image" onClick={() => move(-1)}><ArrowLeft {...icon} /></button>
+        <button type="button" aria-label="Previous image" title="Previous image" onClick={() => move(-1)}><ArrowLeft data-icon-motion="back" {...icon} /></button>
         <span aria-live="polite" aria-atomic="true">{index + 1} <span>/</span> {items.length}</span>
-        <button type="button" aria-label="Next image" title="Next image" onClick={() => move(1)}><ArrowRight {...icon} /></button>
+        <button type="button" aria-label="Next image" title="Next image" onClick={() => move(1)}><ArrowRight data-icon-motion="next" {...icon} /></button>
       </div>}
       {original && <a className="lightbox-open lightbox-pill lightbox-glass ui-rim" aria-label="Open full image in new tab" title="Open full image in new tab" href={original} target="_blank" rel="noopener noreferrer">
-        <Open {...icon} />
+        <Open data-icon-motion="open" {...icon} />
       </a>}
       <div className="lightbox-stage" ref={stage} data-zoomed={zoomed} {...handlers}>
         {item && <>
@@ -149,9 +149,9 @@ export default function LightboxClient() {
       </div>
       {item?.caption && <div key={index} className={zoomed ? "lightbox-caption lightbox-glass" : "lightbox-caption"} tabIndex={0} aria-live="polite">{item.caption}</div>}
       <div className="lightbox-zoom lightbox-pill lightbox-glass ui-rim" role="group" aria-label="Image zoom">
-        <button type="button" aria-label="Zoom out" title="Zoom out (−)" aria-disabled={!zoomed} onClick={() => zoom(-1)}><Minus {...icon} /></button>
+        <button type="button" aria-label="Zoom out" title="Zoom out (−)" aria-disabled={!zoomed} onClick={() => zoom(-1)}><Minus data-icon-motion="minus" {...icon} /></button>
         <button type="button" aria-label="Reset zoom" title="Fit to screen (0)" onClick={reset}>{Math.round(view.scale * 100)}%</button>
-        <button type="button" aria-label="Zoom in" title="Zoom in (+)" aria-disabled={!canZoomIn} onClick={() => zoom(1)}><Add {...icon} /></button>
+        <button type="button" aria-label="Zoom in" title="Zoom in (+)" aria-disabled={!canZoomIn} onClick={() => zoom(1)}><Add data-icon-motion="add" {...icon} /></button>
       </div>
     </dialog>
   );

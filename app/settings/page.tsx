@@ -30,24 +30,25 @@ type DeveloperSiteLink = {
   label: string;
   href: string;
   icon: typeof Home;
+  motion: string;
   badge?: typeof Labs;
 };
 
 const DEVELOPER_SITE_GROUPS: Record<'sites' | 'admin', DeveloperSiteLink[]> = {
   sites: [
-    { label: 'Main site', href: 'https://tjg.gg', icon: Home },
-    { label: 'College site', href: 'https://college.tjg.gg', icon: Education },
-    { label: 'Beta site', href: 'https://beta.tjg.gg', icon: Labs },
-    { label: 'College beta site', href: 'https://college.beta.tjg.gg', icon: Education, badge: Labs },
+    { label: 'Main site', href: 'https://tjg.gg', icon: Home, motion: 'home' },
+    { label: 'College site', href: 'https://college.tjg.gg', icon: Education, motion: 'tilt' },
+    { label: 'Beta site', href: 'https://beta.tjg.gg', icon: Labs, motion: 'flask' },
+    { label: 'College beta site', href: 'https://college.beta.tjg.gg', icon: Education, motion: 'tilt', badge: Labs },
   ],
   admin: [
-    { label: 'Admin site', href: 'https://admin.tjg.gg', icon: SecurityOutline },
-    { label: 'Sanity Studio', href: 'https://studio.tjg.gg', icon: Open },
+    { label: 'Admin site', href: 'https://admin.tjg.gg', icon: SecurityOutline, motion: 'shield' },
+    { label: 'Sanity Studio', href: 'https://studio.tjg.gg', icon: Open, motion: 'open' },
   ],
 };
 
 function SiteLinks({ currentHostname, expandable }: { currentHostname: string; expandable: boolean }) {
-  const rows = (links: DeveloperSiteLink[]) => links.map(({ label, href, icon: Icon, badge: Badge }) => {
+  const rows = (links: DeveloperSiteLink[]) => links.map(({ label, href, icon: Icon, motion, badge: Badge }) => {
     const hostname = new URL(href).hostname;
     const isCurrentSite = currentHostname === hostname;
     return (
@@ -55,7 +56,7 @@ function SiteLinks({ currentHostname, expandable }: { currentHostname: string; e
         label={label} description={hostname}
         leading={
           <div className="list-item-icon" style={{ flexShrink: 0 }} aria-hidden="true">
-            <Icon size={24} color="currentColor" />
+            <Icon data-icon-motion={motion} size={24} color="currentColor" />
             {Badge && (
               <Badge size={14} color="currentColor" style={{
                 position: 'absolute', right: -5, bottom: -5,

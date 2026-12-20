@@ -18,13 +18,13 @@ export default async function ReadingLinks({ post }: { post: BlogPost }) {
         <>
         {parts.length>1 && <div className="series-neighbours">
           {[index-1,index+1].map(i=>parts[i] && <a rel={i<index?"prev":"next"} key={parts[i].slug} href={'/blog/'+parts[i].slug}>
-            <span>{i<index?'Previous part':'Next part'} <ArrowRight aria-hidden="true" color="currentColor" size={16}/></span>
+            <span>{i<index?'Previous part':'Next part'} <ArrowRight data-icon-motion="next" aria-hidden="true" color="currentColor" size={16}/></span>
             <strong>{parts[i].title}</strong>
           </a>)}
         </div>}
         <details>
           <summary>
-            <ArrowRight size={18} color="currentColor" aria-hidden="true" />
+            <ArrowRight data-icon-motion="next" size={18} color="currentColor" aria-hidden="true" />
             <span>{post.series} · {index + 1} of {parts.length}</span>
           </summary>
           <ItemSection>

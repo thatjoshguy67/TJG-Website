@@ -76,7 +76,7 @@ function AdaptiveActions({ items, slots }: { items: ToolbarAction[]; slots: numb
     {items.slice(0, count).map(item => <button key={item.id} className="top-app-bar-icon"
       type="button" data-hint aria-label={item.label} onClick={item.onSelect}>{item.icon}</button>)}
     {count < items.length && <Menu label="More actions" items={items.slice(count)} trigger={props =>
-      <button {...props} className="top-app-bar-icon" data-hint aria-label="More actions"><More size={24} color="currentColor" aria-hidden="true" /></button>} />}
+      <button {...props} className="top-app-bar-icon" data-hint aria-label="More actions"><More data-icon-motion="more" size={24} color="currentColor" aria-hidden="true" /></button>} />}
   </>;
 }
 
@@ -378,7 +378,7 @@ export default function TopAppBar({
       aria-label="Settings"
       data-hint={sesl || undefined} title={sesl ? undefined : "Open settings"}
     >
-      <Settings size={24} color="var(--primary)" />
+      <Settings data-icon-motion="settings" size={24} color="var(--primary)" />
     </Link>
   );
 
@@ -430,7 +430,7 @@ export default function TopAppBar({
                   transitionTypes={sesl ? CLOSE_TRANSITION : undefined}
                   className="top-app-bar-icon" aria-label="Back" data-hint={sesl || undefined} title={sesl ? undefined : "Back"}
                 >
-                  <Back color="var(--primary)" />
+                  <Back data-icon-motion="back" color="var(--primary)" />
                 </Link>
               )}
 

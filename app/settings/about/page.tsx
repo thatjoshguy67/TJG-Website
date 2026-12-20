@@ -141,7 +141,7 @@ function AboutContent() {
           <ItemSection title="Source" caption="This site was created using my One UI Design Kit, and built using Next.js.">
             <NavigationRow href="https://github.com/SadLinusGuy0/TJG-Website/tree/main" label={<>GitHub Repo</>} description={<>This site is open source, and fully available on GitHub
                   </>} leading={<div className="list-item-icon">
-                <svg
+                <svg data-icon-motion="tilt"
                   width="24"
                   height="24"
                   viewBox="0 0 24 24"

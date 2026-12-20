@@ -35,7 +35,7 @@ export function EntryChip({ children, label, onRemove, hidden = false }: {
     {children}
     {onRemove && <button type="button" className="floating-search-filter-chip-close" tabIndex={hidden ? -1 : undefined}
       onClick={onRemove} aria-label={label}>
-      <svg width="8" height="8" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+      <svg data-icon-motion="close" width="8" height="8" viewBox="0 0 10 10" fill="none" aria-hidden="true">
         <path d="M1 1L9 9M9 1L1 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
       </svg>
     </button>}

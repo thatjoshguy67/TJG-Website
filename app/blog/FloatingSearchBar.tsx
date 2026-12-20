@@ -107,7 +107,7 @@ export function BlogSearchControl({ searchQuery, setSearchQuery, inline = false,
         setEditing(true);
       }}
     >
-      {activeCategoryName || <ListFilter size={24} color="currentColor" />}
+      {activeCategoryName || <ListFilter data-icon-motion="filter" size={24} color="currentColor" />}
     </button>
   );
 
@@ -163,7 +163,7 @@ export function BlogSearchControl({ searchQuery, setSearchQuery, inline = false,
                 onClick={handleClear}
                 aria-label="Clear search"
               >
-                {sesl ? <SearchClearIcon /> : <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
+                {sesl ? <SearchClearIcon /> : <svg data-icon-motion="close" width="10" height="10" viewBox="0 0 10 10" fill="none">
                   <path d="M1 1L9 9M9 1L1 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                 </svg>}
               </button>
