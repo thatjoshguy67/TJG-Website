@@ -1218,6 +1218,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     const track = control.locator('.ui-seek-track');
     const slider = control.getByRole('slider');
     await expect(slider).toBeVisible();
+    // The sheet slides up after its controls become visible.
+    await page.getByRole('dialog').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
     const { x, y, width, height } = (await track.boundingBox())!;
     await page.mouse.move(x + width * .4, y + height / 2);
     await page.mouse.down();

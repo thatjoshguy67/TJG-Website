@@ -4,15 +4,16 @@ test('flag overrides persist, affect the home page, and reset to the baseline', 
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/settings/feature-flags');
-  const toggle = page.locator('#flag-toggle-misc-section-enabled');
+  const toggle = page.getByRole('switch', { name: 'Misc Section Enabled', exact: true });
   await expect(toggle).toBeVisible();
   const baseline = await toggle.isChecked();
-  await page.locator('label[for="flag-toggle-misc-section-enabled"]').click();
+  await page.locator('label[for="flag-toggle-misc-section-enabled"]:visible').click();
   await expect(toggle).toBeChecked({ checked: !baseline });
   expect((await context.cookies()).find(cookie => cookie.name === 'ff-misc-section-enabled')?.value).toBe(String(!baseline));
   await page.reload();
   await expect(toggle).toBeChecked({ checked: !baseline });
   await page.goto('/');
+  await expect(page.locator('.home-facts-list:visible')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Misc', exact: true })).toHaveCount(baseline ? 0 : 1);
   await page.goto('/settings/feature-flags');
   await page.getByRole('button', { name: 'Reset all overrides' }).click();

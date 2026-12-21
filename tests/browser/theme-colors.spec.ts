@@ -102,26 +102,26 @@ test('custom accent flag gates the picker and saved color independently of the p
     { name: 'ff-custom-accent-color-enabled', value: 'false', url: baseURL! },
   ]);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/settings');
+  await page.goto('/settings', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.setItem('customAccent', '#246ace'));
-  await page.reload();
+  await page.reload({ waitUntil: 'domcontentloaded' });
   const picker = page.getByRole('button', { name: /^Custom color/ });
   await expect(page.locator('.accent-color-selection label')).toHaveCount(5);
   await expect(picker).toHaveCount(0);
   await expect(page.locator('html')).toHaveCSS('--accent', ACCENT_COLORS.blue);
-  await page.goto('/playground');
+  await page.goto('/playground', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('button', { name: /^Blur effects/ })).toBeVisible();
   await expect(picker).toHaveCount(0);
 
-  await page.goto('/settings/feature-flags');
+  await page.goto('/settings/feature-flags', { waitUntil: 'domcontentloaded' });
   const toggle = page.getByRole('switch', { name: 'Custom Accent Color Enabled' });
   await expect(toggle).not.toBeChecked();
   await page.locator('label[for="flag-toggle-custom-accent-color-enabled"]:visible').click();
   await expect(toggle).toBeChecked();
-  await page.goto('/settings');
+  await page.goto('/settings', { waitUntil: 'domcontentloaded' });
   await expect(picker).toContainText('#246ACE');
   await expect(page.locator('html')).toHaveCSS('--accent', '#246ace');
-  await page.goto('/playground');
+  await page.goto('/playground', { waitUntil: 'domcontentloaded' });
   await expect(picker).toBeVisible();
 });
 
