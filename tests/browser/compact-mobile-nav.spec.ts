@@ -98,6 +98,9 @@ test('the selection keeps one outline and search tracks the rail as labels hide 
     const frames = await active.evaluate(async (tab, y) => {
       const rail = tab.parentElement!;
       const search = document.querySelector('.mobile-search-fab')!;
+      // A rounded endpoint can precede transitionend. Finish the previous
+      // resize so WebKit doesn't shorten the reverse transition.
+      await Promise.all(rail.getAnimations().map(animation => animation.finished));
       window.scrollTo({ top: y, behavior: 'instant' });
       const samples = [];
       const start = performance.now();

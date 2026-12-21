@@ -101,7 +101,7 @@ test('article images stay optimized after hydration and lightbox uses the origin
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/blog/oneui-design-kit');
-  const image = page.locator('.body-text img[data-full="/images/projects/oneui-bento.png"]');
+  const image = page.locator('.body-text img[data-full="/images/projects/oneui-bento.png"]:visible');
   await expect(image).toHaveAttribute('srcset', /\/_next\/image/);
   await expect(image).toHaveAttribute('loading', 'eager');
   await expect(image).toHaveAttribute('fetchpriority', 'high');

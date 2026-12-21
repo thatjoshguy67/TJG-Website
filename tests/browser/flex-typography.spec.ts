@@ -383,16 +383,15 @@ test('inline link feedback keeps the paragraph stable and respects reduced motio
 test('essay quotes, captions and chart labels use the reader typography', async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: 'ff-blog-content-edition', value: 'college', url: baseURL! }]);
   await page.goto('/blog/unit-12-essay');
-  const quote = page.locator('.post-reader blockquote').first();
-  const caption = page.locator('.portable-image figcaption').first();
+  const quote = page.locator('.post-reader blockquote:visible').first();
+  const caption = page.locator('.portable-image figcaption:visible').first();
   await expect(quote).toHaveCSS('font-style', 'normal');
-  await expect(quote).toHaveCSS('font-variation-settings', /"ital" 0\.6/);
-  expect(await axes(quote)).toContain('"wdth" 110');
-  expect(await axes(quote)).toContain('"opsz" 21');
+  // Check every axis on the same rendered quote during streaming.
+  await expect(quote).toHaveCSS('font-variation-settings', /(?=.*"ital" 0\.6)(?=.*"wdth" 110)(?=.*"opsz" 21)/);
   await expect(caption).toHaveCSS('font-weight', '430');
   await expect(caption).toHaveCSS('text-wrap-style', 'balance');
 
-  const chart = page.locator('.rich-blog--chart').first();
+  const chart = page.locator('.rich-blog--chart:visible').first();
   await chart.scrollIntoViewIfNeeded();
   const tick = chart.locator('.recharts-cartesian-axis-tick-value').first();
   await expect(tick).toHaveCSS('font-variation-settings', /"opsz" 12/);
