@@ -474,6 +474,15 @@
   --plate-tint: var(--sesl-blur-component-tint);
   --plate-solid: var(--sesl-toolbar-floating-fill);
 }
+/* Draw the dark plate's constant grey in the fill. This keeps it uniform
+ * across compositor tiles at the viewport edge. The remaining backdrop
+ * contribution is .586604 × .59194, with the original blur and saturation. */
+@media (max-width: 699px) {
+  :root[data-sesl-redesign]:where([data-theme="dark"]) :is(.mobile-nav-tabs, .mobile-search-fab, .floating-search-bar, .post-search-bar) {
+    --plate-tint: rgb(47.8 47.8 47.8 / 65.276%);
+    --plate-blur: saturate(1.64) blur(var(--sesl-blur-radius-md));
+  }
+}
 @supports (-webkit-backdrop-filter: blur(1px)) {
   /* MD plates use the same compensated tint on both sides of the rail breakpoint. */
   :root[data-sesl-redesign] :is(.mobile-nav-tabs, .mobile-search-fab, .floating-search-bar, .post-search-bar, .top-app-bar, .ui-menu) {

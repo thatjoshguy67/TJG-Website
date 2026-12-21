@@ -1,4 +1,5 @@
 import 'server-only';
+import { cache } from 'react';
 import type { BlogSort } from './blogSort';
 import { getBlogContentSource, getWordpressSourceUrl } from './blogSourceConfig';
 import * as wp from './wordpress';
@@ -72,7 +73,7 @@ export function dedupeBlogPostsBySlug(posts: BlogPost[]): BlogPost[] {
   });
 }
 
-async function wpSlugMaps(apiBaseUrl: string) {
+const wpSlugMaps = cache(async (apiBaseUrl: string) => {
   const [cats, tags] = await Promise.all([
     wp.fetchCategories(apiBaseUrl),
     wp.fetchTags(apiBaseUrl),
@@ -82,7 +83,7 @@ async function wpSlugMaps(apiBaseUrl: string) {
   cats.forEach(c => catMap.set(c.id, c.slug));
   tags.forEach(t => tagMap.set(t.id, t.slug));
   return { catMap, tagMap, cats, tags };
-}
+});
 
 export async function fetchAllBlogPosts(opts?: { tagSlug?: string }): Promise<BlogPost[]> {
   const [source, edition] = await Promise.all([

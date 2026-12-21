@@ -1582,7 +1582,7 @@ test('adaptive blur recommendation remembers dismissal and respects the saved se
 
 test('spinners overlap the trigger and keep the current option focused', async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: 'ff-one-ui-sans-flex-enabled', value: 'true', url: baseURL! }]);
-  await page.route('**/fonts/one-ui-sans-flex.woff2*', route => route.fulfill({
+  await page.route(/\/fonts\/(?:flex-(?:western|extended)-[a-f0-9]+|OneUISansFlex-(?:Latin|VF))\.woff2/, route => route.fulfill({
     path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2',
   }));
   await page.goto('/playground');

@@ -32,3 +32,32 @@ for (const colorScheme of ['light', 'dark'] as const) {
     });
   }
 }
+
+test('dark mobile tabs have a continuous backdrop after resize and scroll', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-sesl-redesign-enabled', value: 'true', url: baseURL! }]);
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 536, height: 1038 });
+  await page.goto('/');
+  await expect(page.locator('.hero-mesh')).toHaveCSS('opacity', '1');
+  await page.evaluate(() => window.scrollTo({ top: 200, behavior: 'instant' }));
+  await page.setViewportSize({ width: 539, height: 1038 });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  const tabs = page.locator('.mobile-nav-tabs');
+  await expect(tabs).toHaveCSS('backdrop-filter', /blur\(/);
+  await expect(tabs).toHaveCSS('height', '56px');
+  const box = (await tabs.boundingBox())!;
+  const screenshot = await page.screenshot({ scale: 'css' });
+  const { data, info } = await sharp(screenshot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  // Sample the gap between inactive tabs, away from the rim, labels and icons.
+  const items = tabs.locator('.mobile-nav-tab');
+  const last = (await items.last().boundingBox())!;
+  const x = Math.round(last.x);
+  let jump = 0;
+  for (let y = Math.round(box.y) + 6; y < box.y + box.height - 6; y++) {
+    const offset = (y * info.width + x) * info.channels;
+    for (let c = 0; c < 3; c++) {
+      jump = Math.max(jump, Math.abs(data[offset + c] - data[offset + c - info.width * info.channels]));
+    }
+  }
+  expect(jump).toBeLessThan(6);
+});

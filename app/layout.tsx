@@ -20,6 +20,8 @@ import DiscordPopup from './components/DiscordPopup';
 import Navigation from './components/Navigation';
 import type { Metadata } from 'next';
 import { getSiteContext } from '../lib/siteEdition';
+import { after } from 'next/server';
+import { flexFaces, revision } from '../lib/flexFonts';
 import { Google_Sans_Code } from 'next/font/google';
 
 // Generate both schemes from the same palette as Settings and Playground.
@@ -89,17 +91,28 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+// Bound the cost of a cold revision lookup. Allow Next to finish filling
+// its shared fetch cache even when we already sent the bundled faces.
+async function getFlexAssets() {
+  if (!await getOneUiSansFlexEnabled()) return null;
+  const pending = revision();
+  const ref = await Promise.race([pending, new Promise<null>(resolve => setTimeout(resolve, 50))]);
+  if (!ref) after(async () => { await pending; });
+  return flexFaces(ref);
+}
+
 export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
   const [blogEnabledValue, cornerSmoothingEnabledValue, fmpSeparatedViewEnabledValue, site,
-    seslRedesignValue, compactMobileNav, oneUiSansFlex, effectsEnabled, customAccentEnabled] = await Promise.all([
+    seslRedesignValue, compactMobileNav, flexAssets, effectsEnabled, customAccentEnabled] = await Promise.all([
     getBlogEnabled(), getCornerSmoothingEnabled(), getFmpSeparatedViewEnabled(), getSiteContext(),
-    getSeslRedesignEnabled(), getCompactMobileNavEnabled(), getOneUiSansFlexEnabled(), getOneUiSansFlexEffectsEnabled(),
+    getSeslRedesignEnabled(), getCompactMobileNavEnabled(), getFlexAssets(), getOneUiSansFlexEffectsEnabled(),
     resolveBooleanFlag(customAccentColorEnabled),
   ]);
+  const oneUiSansFlex = Boolean(flexAssets);
   const customAccentAvailable = seslRedesignValue && customAccentEnabled;
   const flexEffects = oneUiSansFlex && effectsEnabled;
   
@@ -160,8 +173,9 @@ export default async function RootLayout({
           crossOrigin="anonymous"
           fetchPriority="high"
         />
-        {oneUiSansFlex && (
-          <link rel="preload" href="/fonts/one-ui-sans-flex.woff2?subset=latin" as="font" type="font/woff2" crossOrigin="anonymous" />
+        {flexAssets && <style>{flexAssets.css}</style>}
+        {flexAssets && (
+          <link rel="preload" href={flexAssets.preload} as="font" type="font/woff2" crossOrigin="anonymous" />
         )}
         <script
           dangerouslySetInnerHTML={{

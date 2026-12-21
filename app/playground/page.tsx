@@ -1,5 +1,6 @@
 "use client";
 
+import '../styles/settings.css';
 import { useState, useCallback, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import AnimatedText from "../components/AnimatedText";

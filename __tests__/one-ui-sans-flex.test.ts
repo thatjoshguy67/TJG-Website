@@ -54,3 +54,17 @@ test('invalid revisions and upstream failures use the public branch', async () =
     expect(result.headers.get('Location')).toBe('https://raw.githubusercontent.com/thatjoshguy67/OneUISansFlex/main/fonts/OneUISansFlex-VF.woff2');
   }
 });
+
+test('preloads exactly the first face used by CSS and never mixes font revisions', async () => {
+  const { flexFaces } = await import('../lib/flexFonts');
+  const { revision, western, extended } = await import('../lib/flex-subsets.json');
+  const current = flexFaces(revision);
+  expect(current.preload).toBe(western.url);
+  expect(current.css).toContain(western.url);
+  expect(current.css).toContain(extended.url);
+  const future = flexFaces('b'.repeat(40));
+  expect(future.preload).toContain('@' + 'b'.repeat(40));
+  expect(future.css).toContain(future.preload);
+  expect(future.css).not.toContain(western.url);
+  expect(future.css).not.toContain(extended.url);
+});

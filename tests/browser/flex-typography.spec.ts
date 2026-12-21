@@ -14,11 +14,18 @@ const axes = (node: Locator) => node.evaluate(el => getComputedStyle(el).fontVar
 test('Command K keeps the full Flex face unloaded until other scripts need it', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.addInitScript(() => Object.defineProperty(navigator, 'platform', { value: 'MacIntel' }));
-  const requests: string[] = [];
-  await page.route('**/fonts/one-ui-sans-flex.woff2*', route => {
-    requests.push(new URL(route.request().url()).search);
-    return route.fulfill({ path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2' });
+  const requests = new Set<string>();
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (/\/fonts\/(flex-(western|extended)-|OneUISansFlex-)/.test(url.pathname)) {
+      requests.add(url.pathname.split('/').pop()!);
+    }
   });
+  // Use the real bundled fonts. Keep the full fallback test independent of the CDN.
+  await page.route('**/fonts/OneUISansFlex-VF.woff2', route => route.fulfill({
+    path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2',
+    headers: { 'Access-Control-Allow-Origin': '*' },
+  }));
   await page.goto('/blog');
   await expect(page.locator('.top-app-bar[data-layout-ready]')).toBeAttached();
   await page.keyboard.press('Meta+k');
@@ -28,15 +35,32 @@ test('Command K keeps the full Flex face unloaded until other scripts need it', 
   await expect(chip).toHaveText('⌘ K');
   await expect(chip).toBeVisible();
   await page.evaluate(async () => { await document.fonts.ready; });
-  expect(requests).toEqual(['?subset=latin']);
+  const preloaded = await page.locator('link[as="font"][href*="flex-western-"], link[as="font"][href*="OneUISansFlex-Latin"]').getAttribute('href');
+  expect([...requests]).toEqual([preloaded!.split('/').pop()]);
+  if (preloaded!.includes('flex-western-')) {
+    await page.evaluate(async () => {
+      // Chromium's FontFaceSet.load requests *all* matching ranges, including
+      // the universal fallback. Render real text to exercise CSS font selection.
+      const sample = document.createElement('span');
+      sample.style.font = '400 16px "One UI Sans Flex"';
+      sample.textContent = 'Łódź';
+      document.body.prepend(sample);
+      // Force layout before WebKit resolves the previous ready promise.
+      sample.getBoundingClientRect();
+      await new Promise(requestAnimationFrame);
+      await document.fonts.ready;
+      sample.remove();
+    });
+    await expect.poll(() => [...requests].at(-1)).toMatch(/^flex-extended-/);
+  }
   await page.evaluate(async () => { await document.fonts.load('400 16px "One UI Sans Flex"', 'Ω'); });
-  expect(requests).toEqual(['?subset=latin', '']);
+  expect([...requests].at(-1)).toBe('OneUISansFlex-VF.woff2');
 });
 
 test('the local face loads while the Flex download is pending', async ({ page }) => {
   let release!: () => void;
   const blocked = new Promise<void>(resolve => { release = resolve; });
-  await page.route('**/fonts/one-ui-sans-flex.woff2*', async route => {
+  await page.route(/\/fonts\/(?:flex-(?:western|extended)-[a-f0-9]+|OneUISansFlex-(?:Latin|VF))\.woff2/, async route => {
     await blocked;
     await route.fulfill({ path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2' });
   });
@@ -70,7 +94,7 @@ test('Flex and effects can be disabled independently', async ({ context, page, b
 
 test('the font playground previews all axes without changing the page', async ({ page, context, baseURL }) => {
   // Exercise the controls even when the font CDN is unavailable.
-  await page.route('**/fonts/one-ui-sans-flex.woff2*', route => route.fulfill({
+  await page.route(/\/fonts\/(?:flex-(?:western|extended)-[a-f0-9]+|OneUISansFlex-(?:Latin|VF))\.woff2/, route => route.fulfill({
     path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2',
   }));
   await page.setViewportSize({ width: 320, height: 800 });
@@ -514,7 +538,7 @@ test('long toolbar titles with subtitles use ellipsis at their natural font widt
 });
 
 test('the font playground preserves edits, applies OpenType and copies the preview CSS', async ({ page }) => {
-  await page.route('**/fonts/one-ui-sans-flex.woff2*', route => route.fulfill({
+  await page.route(/\/fonts\/(?:flex-(?:western|extended)-[a-f0-9]+|OneUISansFlex-(?:Latin|VF))\.woff2/, route => route.fulfill({
     path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2',
   }));
   await page.goto('/playground');

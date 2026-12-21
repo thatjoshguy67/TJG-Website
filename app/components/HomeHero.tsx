@@ -31,8 +31,8 @@ export default function HomeHero({ environmentLabel, isCollege = false }: {
           <div className="hero-description">
             <span>aka</span>
             <span className="hero-brand-mark" aria-hidden="true">
-              <Image src="/images/home/hero/brand-light.svg" alt="" width={37} height={25} className="hero-theme-asset hero-theme-asset-light" />
-              <Image src="/images/home/hero/brand-dark.svg" alt="" width={37} height={25} className="hero-theme-asset hero-theme-asset-dark" />
+              <Image src="/images/home/hero/brand-light.svg" alt="" width={37} height={25} loading="eager" className="hero-theme-asset hero-theme-asset-light" />
+              <Image src="/images/home/hero/brand-dark.svg" alt="" width={37} height={25} loading="eager" className="hero-theme-asset hero-theme-asset-dark" />
             </span>
             <span className="hero-alias">That Josh Guy</span>
           </div>

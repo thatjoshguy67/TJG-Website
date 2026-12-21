@@ -1,0 +1,207 @@
+.theme-cards {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  width: 100%;
+}
+
+.theme-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  outline: none;
+}
+
+.theme-card-preview {
+  width: 100%;
+  max-width: 140px;
+  border-radius: var(--br-lg);
+  overflow: hidden;
+  transition: transform 0.2s ease;
+}
+
+.theme-card-preview svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.theme-card:hover .theme-card-preview {
+  transform: scale(1.03);
+}
+
+.theme-card:active .theme-card-preview {
+  transform: scale(0.98);
+}
+
+.theme-card-label {
+  font-family: var(--one-ui-sans);
+  font-weight: 500;
+  font-size: var(--subheading-size);
+  color: var(--secondary);
+  transition: color 0.2s ease;
+}
+
+.theme-card.selected .theme-card-label {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.theme-card-radio {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--secondary);
+  position: relative;
+  transition: border-color 0.2s ease;
+  box-sizing: border-box;
+}
+
+.theme-card.selected .theme-card-radio {
+  border-color: var(--accent-link);
+}
+
+.theme-card.selected .theme-card-radio::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--accent-control);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+
+/* Keep all swatches reachable even on narrow phones and at high zoom. */
+.accent-color-scroll { padding: 12px; margin-bottom: 10px; box-sizing: border-box; }
+.accent-color-selection {
+  flex-wrap: wrap;
+  align-self: stretch;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-family: var(--one-ui-sans);
+  font-weight: 400;
+  font-size: var(--body-size);
+}
+
+.accent-color-selection label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  flex: 1 0 48px;
+  padding: 10px 0;
+  cursor: pointer;
+  border-radius: var(--br-md);
+  transition: background-color 0.2s ease;
+  position: relative;
+}
+
+.accent-color-selection label:hover {
+  background-color: var(--container-background-hover);
+}
+
+.accent-color-selection label.selected {
+  background-color: var(--container-background-active);
+}
+
+.accent-color-selection input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.accent-color-swatch {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  transition: transform 0.2s ease, border-color 0.2s ease;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.accent-color-swatch svg {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+}
+
+.accent-color-selection label:hover .accent-color-swatch {
+  transform: scale(1.1);
+}
+
+.accent-color-selection label.selected .accent-color-swatch {
+  border-color: var(--primary);
+  transform: scale(1.05);
+}
+
+.accent-color-selection label span {
+  font-size: var(--body-size);
+  font-weight: 500;
+  color: var(--primary);
+  text-align: center;
+}
+
+/* Remove excessive height and padding for settings page */
+.settings-page.page {
+  min-height: auto !important;
+  padding-bottom: 0 !important;
+}
+
+.settings-page .top-app-bar-icon:focus-visible,
+.settings-page .theme-card:focus-visible,
+.settings-page .accent-color-selection label:has(input:focus-visible) {
+  outline: 3px solid var(--accent) !important;
+  outline-offset: 3px;
+}
+
+.settings-page .list:focus-visible,
+.settings-page .list:has(:focus-visible) {
+  z-index: 2;
+  outline: none !important;
+  background-color: color-mix(in srgb, var(--accent) 10%, var(--container-background)) !important;
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+
+.settings-page .list-group > .list:first-child {
+  border-top-left-radius: var(--br-9xl);
+  border-top-right-radius: var(--br-9xl);
+}
+
+.settings-page .list-group > .list:last-child {
+  border-bottom-right-radius: var(--br-9xl);
+  border-bottom-left-radius: var(--br-9xl);
+}
+
+.settings-page .list:focus-visible::before,
+.settings-page .list:has(:focus-visible)::before {
+  opacity: 0;
+}
+
+.settings-page .switch input:focus-visible + .slider {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@media screen and (max-width: 699px) {
+  .settings-page .main-content {
+    width: 100% !important;
+    padding: 28px 20px 0 !important;
+    margin: 0 auto !important;
+    box-sizing: border-box !important;
+    overflow-x: visible !important;
+  }
+}

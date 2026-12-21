@@ -46,9 +46,10 @@ export async function POST(request: NextRequest) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return NextResponse.json({ error: 'Invalid payload' }, { status: 400 });
   const data = payload as Record<string, unknown>;
   const event = data.event ?? 'update';
+  const taxonomy = data._type === 'category' || data._type === 'tag';
   const slug = slugValue(data.slug);
   const oldSlug = slugValue(data.oldSlug);
-  if (!['create', 'update', 'delete'].includes(String(event)) || (!slug && !oldSlug) ||
+  if (!['create', 'update', 'delete'].includes(String(event)) || (!taxonomy && !slug && !oldSlug) ||
       (data.slug != null && !slug) || (data.oldSlug != null && !oldSlug)) {
     return NextResponse.json({ error: 'Invalid event or slug' }, { status: 400 });
   }
@@ -57,8 +58,10 @@ export async function POST(request: NextRequest) {
   revalidatePath('/');
   revalidatePath('/blog');
   revalidatePath('/sitemap.xml');
+  revalidatePath('/blog/feed.xml');
+  if (taxonomy) revalidatePath('/blog/[slug]', 'page');
   revalidatePath('/blog/[slug]/[section]', 'page');
-  const slugs = [...new Set([slug, oldSlug].filter((s): s is string => Boolean(s)))];
+  const slugs = taxonomy ? [] : [...new Set([slug, oldSlug].filter((s): s is string => Boolean(s)))];
   slugs.forEach(value => revalidatePath(`/blog/${value}`));
   return NextResponse.json({ revalidated: true, event, slugs });
 }

@@ -107,10 +107,10 @@ export function isPostVisibleOnEdition(tags: string[], edition: SiteEdition): bo
 }
 
 /** Browser-local content preview; identity, origins and indexing remain host-based. */
-export async function getBlogEdition(): Promise<SiteEdition> {
+export const getBlogEdition = cache(async (): Promise<SiteEdition> => {
   try {
     const override = (await cookies()).get('ff-blog-content-edition')?.value;
     if (override === 'normal' || override === 'college') return override;
   } catch { /* Build-time callers use the site's configured edition. */ }
   return getSiteEdition();
-}
+});

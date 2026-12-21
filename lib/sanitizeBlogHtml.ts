@@ -76,7 +76,7 @@ export function sanitizeBlogHtml(html: string, { prioritizeLeadingImage = true }
           && precedingTextLength <= LEADING_IMAGE_TEXT_LIMIT;
         if (!grouped) {
           const full = a['data-full'];
-          Object.assign(a, optimizedBlogImageAttributes(a.src));
+          Object.assign(a, optimizedBlogImageAttributes(a.src, !leading));
           if (full) a['data-full'] = full;
         }
         if (a.src) precedingMedia = true;

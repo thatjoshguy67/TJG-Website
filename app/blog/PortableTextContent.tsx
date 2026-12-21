@@ -83,7 +83,7 @@ function PortableImage({ block, leading }: { block: PortableTextBlock; leading: 
           alt={block.alt || block.caption || ''}
           width={width}
           height={height}
-          sizes={BLOG_IMAGE_SIZES}
+          sizes={leading ? BLOG_IMAGE_SIZES : `auto, ${BLOG_IMAGE_SIZES}`}
           style={{ width: '100%', height: 'auto' }}
         />
       </div>

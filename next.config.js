@@ -17,6 +17,8 @@ const turbopackFlagsDefinitionsAlias = flagsDefinitionsAlias
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Leave the mobile bottom tabs accessible while retaining development tools.
+  devIndicators: { position: 'top-right' },
   allowedDevOrigins: ['server', '*.local.tjg.gg', '192.168.1.226'],
   outputFileTracingRoot: path.join(__dirname),
   experimental: {
@@ -30,6 +32,8 @@ const nextConfig = {
     reactDebugChannel: false,
   },
   images: {
+    // Fill the large gaps between Next's default desktop candidates.
+    deviceSizes: [640, 750, 828, 1080, 1200, 1600, 1920, 2048, 2400, 2880, 3840],
     formats: ['image/avif', 'image/webp'],
     qualities: [75, 90],
     remotePatterns: require('./lib/imageRemotePatterns.json'),
@@ -52,6 +56,10 @@ const nextConfig = {
     },
   ],
   headers: async () => [
+    {
+      source: '/fonts/flex-:subset(western|extended)-:hash([a-f0-9]{16}).woff2',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+    },
     {
       source: '/(.*)',
       headers: [

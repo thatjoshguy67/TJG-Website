@@ -15,3 +15,21 @@ Measured on a local production build against beta a816d12. These are lab observa
 - Keep the existing content revalidation window until CMS invalidation covers all related changes, including taxonomy edits. The bounded article cache stores only pure transformations keyed by exact source. Site edition, visibility and flag decisions remain request-specific.
 - A separate Cache Components build exposed duplicate font preloads and retained hidden Settings content during navigation. Leave it disabled until route lifecycle, Back navigation and preload tests pass with it enabled.
 - For the optional authoring tests set RICH_BLOG_ADMIN_ROOT to a matching TJG-Admin checkout with installed dependencies. The verification checkout used d2f03d4. Older editors with a flat toolbar lack the Insert menu used by these tests.
+
+## Follow-up on beta
+
+The Western and extended Latin files are generated from the public Latin WOFF2. Both retain the six axes, all applicable OpenType layout features and combining marks. The Western file is 1,404,776 bytes. The extended file adds 1,763,012 bytes when needed. A page using both therefore transfers 762,464 more font bytes than with the single Latin file. Other scripts can still load the full face.
+
+The layout checks the feature flag before looking up a revision. It waits at most 50 ms for that lookup. On timeout it uses the bundled revision and lets the lookup finish in the background. A newly resolved revision uses the upstream Latin face until its corresponding subsets are committed. Hashed subset files are immutable. The old font endpoint is still available for older clients.
+
+To refresh, use Python with FontTools and Brotli installed. Pass the full commit SHA from OneUISansFlex to the generator.
+
+```sh
+python3 scripts/subset-flex.py "$FLEX_COMMIT"
+```
+
+Review the manifest and generated files together. Check ordinary Latin, decomposed accents, extended Latin, Greek, keyboard shortcuts, all six axes and the playground. In Chromium, FontFaceSet.load can explicitly request every overlapping range. Inspect rendered text and the network log to measure actual demand.
+
+The article image candidates include 1600, 2400 and 2880 px. Lazy images can use their rendered width via sizes=auto. Eager images retain responsive estimates and the viewer still uses the original. The colour editor loads when opened. Settings and Playground own their shared preference styles.
+
+The post webhook also accepts category and tag changes. See [the revalidation contract](revalidation-contract.md). Keep the one-minute fallback and request-specific edition and flag logic. Global Cache Components remains disabled for the navigation and preload reasons above.

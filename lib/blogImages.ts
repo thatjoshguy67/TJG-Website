@@ -22,8 +22,8 @@ function canOptimize(src: string): boolean {
 }
 
 /** Only generate optimizer URLs for sources accepted by the site's image config. */
-export function optimizedBlogImageAttributes(src: string): Record<string, string> {
+export function optimizedBlogImageAttributes(src: string, lazy = false): Record<string, string> {
   if (!canOptimize(src)) return {};
   const { props } = getImageProps({ src, alt: '', fill: true, sizes: BLOG_IMAGE_SIZES });
-  return { src: props.src, srcset: props.srcSet || '', sizes: BLOG_IMAGE_SIZES, 'data-full': src };
+  return { src: props.src, srcset: props.srcSet || '', sizes: lazy ? `auto, ${BLOG_IMAGE_SIZES}` : BLOG_IMAGE_SIZES, 'data-full': src };
 }

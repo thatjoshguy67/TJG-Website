@@ -584,7 +584,7 @@ export default function HomeClient({
   }, []);
 
   return (
-    <>
+    <div style={{ display: 'contents' }} data-no-smooth-corners ref={enableSmoothing}>
       {/* About Section */}
       <section className="about-section" id="about">
         <div className="about-copy">
@@ -791,14 +791,20 @@ export default function HomeClient({
       )}
 
       <Footer />
-    </>
+    </div>
   );
+}
+
+// These two Suspense boundaries can stream in after the global observer
+// starts. Only let it decorate their DOM once React has attached the refs.
+function enableSmoothing(node: HTMLDivElement | null) {
+  node?.removeAttribute('data-no-smooth-corners');
 }
 
 export function RecentPostsSection({ posts }: { posts: RecentBlogPost[] }) {
   if (!posts.length) return null;
   return (
-    <div className="design-projects-section">
+    <div className="design-projects-section" data-no-smooth-corners ref={enableSmoothing}>
       <h2 className="design-projects-headline">Recent Blog Posts</h2>
       <div className="design-projects-scroll-wrapper">
         <EdgeMaskedCarousel className="design-projects-scroll">

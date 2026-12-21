@@ -15,6 +15,8 @@ it('optimizes a leading article image and preserves the full-resolution source',
   expect(first).toContain('fetchpriority="high"');
   expect(second).toContain('loading="lazy"');
   expect(second).toContain('srcset=');
+  expect(second).toContain('sizes="auto, ');
+  expect(first).not.toContain('sizes="auto, ');
 });
 
 it.each([
