@@ -55,8 +55,9 @@ test('article search stays centred between the navigation and the outline', asyn
   await page.setViewportSize({ width: 860, height: 900 });
   await page.goto('/blog/oneui-design-kit');
   await expect(page.locator('[data-has-outline]')).toHaveCount(1);
-  const article = page.locator('.post-reading-content');
-  const bar = page.locator('.post-search-bar');
+  const main = page.getByRole('main');
+  const article = main.locator('.post-reading-content');
+  const bar = main.locator('.post-search-bar');
   const difference = async () => {
     const content = await article.boundingBox();
     const search = await bar.boundingBox();
@@ -82,18 +83,18 @@ test('drawer overlays the blog and dismisses on Escape or outside click at both 
   await page.goto('/blog');
   const rail = page.locator('.desktop-nav');
   const expand = rail.getByRole('button', { name: 'Expand navigation' });
-  const bounds = () => page.locator('.main-content, .top-app-bar, .floating-search-bar').evaluateAll(elements =>
+  const bounds = () => page.locator('#main-content .main-content, .top-app-bar, #main-content .floating-search-bar').evaluateAll(elements =>
     elements.map(el => {
       const { left, width } = el.getBoundingClientRect();
       return [Math.round(left), Math.round(width)];
     }));
   for (const width of [1200, 800]) {
     await page.setViewportSize({ width, height: 840 });
-    await expect(page.locator('.floating-search-bar').first()).toBeVisible();
+    await expect(page.locator('#main-content .floating-search-bar')).toBeVisible();
     await expect(rail).toHaveCSS('width', '72px');
     // Let the toolbar's viewport-resize transition settle before measuring.
     await expect.poll(async () => {
-      const main = await page.locator('.main-content').boundingBox();
+      const main = await page.locator('#main-content .main-content').boundingBox();
       const bar = await page.locator('.top-app-bar').boundingBox();
       return Math.abs(main!.x - bar!.x) + Math.abs(main!.width - bar!.width);
     }).toBeLessThan(.1);
