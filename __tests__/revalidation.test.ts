@@ -35,3 +35,11 @@ it('accepts nullable before/after slugs from Sanity delta projections', async ()
   expect((await send('{"slug":"created-post","oldSlug":null,"event":"create"}')).status).toBe(200);
   expect((await send('{"slug":null,"oldSlug":"deleted-post","event":"delete"}')).status).toBe(200);
 });
+
+it.each(['category', 'tag'])('expires affected pages for a %s change without an article slug', async _type => {
+  expect((await send(JSON.stringify({ _type, event: 'delete', oldSlug: 'design' }))).status).toBe(200);
+  expect(revalidateTag).toHaveBeenCalledWith('blog', { expire: 0 });
+  expect(revalidatePath).toHaveBeenCalledWith('/blog/[slug]', 'page');
+  expect(revalidatePath).toHaveBeenCalledWith('/blog/feed.xml');
+  expect(revalidatePath).not.toHaveBeenCalledWith('/blog/design');
+});
