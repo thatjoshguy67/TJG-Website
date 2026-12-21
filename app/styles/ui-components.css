@@ -49,6 +49,10 @@
     transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
     z-index: 1;
     pointer-events: none;
+}
+
+.item:is(.is-switch-active, .is-dragging) .slider::before,
+.item:is(.is-switch-active, .is-dragging) .slider::after {
     will-change: transform;
 }
 
@@ -107,7 +111,6 @@ html[data-theme="dark"] .slider {
     transform: translateX(var(--knob-x, var(--knob-base, 0px))) scale(var(--knob-scale, 1));
     transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
     z-index: 2;
-    will-change: transform;
 }
 
 input:checked + .slider:before,
@@ -183,11 +186,11 @@ input:checked + .slider {
     overflow-wrap: anywhere;
     text-align: center;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
-    will-change: backdrop-filter;
-    transform: translateX(-50%) translateZ(0);
+    transform: translateX(-50%);
 }
 
 .toast.show {
+    will-change: backdrop-filter;
     opacity: 1;
 }
 

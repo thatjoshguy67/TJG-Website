@@ -143,9 +143,14 @@ function useAdaptiveMarqueeMotion(targets: MarqueeMotionTarget[]) {
     let lastFrameAt = lastScrollAt;
     let frameId = 0;
 
-    const getAnimations = (tracks: HTMLElement[]) => tracks.flatMap((track) => (
-      typeof track.getAnimations === "function" ? track.getAnimations() : []
-    ));
+    const running = new WeakMap<HTMLElement, Animation[]>();
+    const getAnimations = (tracks: HTMLElement[]) => tracks.flatMap(track => {
+      const cached = running.get(track);
+      if (cached?.length && cached.every(animation => animation.playState !== 'idle')) return cached;
+      const animations = track.getAnimations?.() ?? [];
+      running.set(track, animations);
+      return animations;
+    });
 
     const moveAnimationsAwayFromStart = (animations: Animation[]) => {
       animations.forEach((animation) => {
@@ -234,6 +239,7 @@ function useAdaptiveMarqueeMotion(targets: MarqueeMotionTarget[]) {
         entries.forEach((entry) => {
           const target = motionTargets.find(({ wrapper }) => wrapper === entry.target);
           if (!target) return;
+          target.tracks.forEach(track => running.delete(track));
           target.isVisible = entry.isIntersecting;
           target.wrapper.toggleAttribute("data-motion-paused", !entry.isIntersecting);
         });
@@ -517,8 +523,7 @@ export default function HomeClient({
   projectsEnabled = true,
   twidgetStoreButtonsEnabled = false,
   miscSectionEnabled = true,
-  recentBlogPostsEnabled = true,
-  recentBlogPosts = [],
+  recentPosts,
   profileFacts,
 }: {
   featuredStories: FeaturedStory[];
@@ -527,8 +532,7 @@ export default function HomeClient({
   projectsEnabled?: boolean;
   twidgetStoreButtonsEnabled?: boolean;
   miscSectionEnabled?: boolean;
-  recentBlogPostsEnabled?: boolean;
-  recentBlogPosts?: RecentBlogPost[];
+  recentPosts?: ReactNode;
   profileFacts: ProfileFact[];
 }) {
   const sesl = useSesl();
@@ -744,11 +748,6 @@ export default function HomeClient({
         <div className="stack-text">
           <h2 className="stack-headline">Tools I use</h2>
         </div>
-        <div className="stack-icon-grid">
-          {stackTools.map((tool, index) => (
-            <StackIcon key={index} tool={tool} />
-          ))}
-        </div>
         <div ref={stackMarqueeRef} className="stack-marquee-rows">
           <StackMarquee tools={stackRows[0]} />
           <StackMarquee tools={stackRows[1]} reverse />
@@ -762,22 +761,7 @@ export default function HomeClient({
         </div>
       </div>
 
-      {recentBlogPostsEnabled && recentBlogPosts.length > 0 && (
-        <div className="design-projects-section">
-          <h2 className="design-projects-headline">Recent Blog Posts</h2>
-          <div className="design-projects-scroll-wrapper">
-            <EdgeMaskedCarousel className="design-projects-scroll">
-              <div className="design-projects-scroll-inner">
-                {recentBlogPosts.map((post) => (
-                  <div className="home-hover-card" key={post.id}>
-                    <CarouselContentCard post={post} />
-                  </div>
-                ))}
-              </div>
-            </EdgeMaskedCarousel>
-          </div>
-        </div>
-      )}
+      {recentPosts}
 
       {miscSectionEnabled && (
         <div className="section">
@@ -808,5 +792,25 @@ export default function HomeClient({
 
       <Footer />
     </>
+  );
+}
+
+export function RecentPostsSection({ posts }: { posts: RecentBlogPost[] }) {
+  if (!posts.length) return null;
+  return (
+    <div className="design-projects-section">
+      <h2 className="design-projects-headline">Recent Blog Posts</h2>
+      <div className="design-projects-scroll-wrapper">
+        <EdgeMaskedCarousel className="design-projects-scroll">
+          <div className="design-projects-scroll-inner">
+            {posts.map((post, index) => (
+              <div className="home-hover-card" key={post.id}>
+                <CarouselContentCard post={post} prefetch={index === 0} />
+              </div>
+            ))}
+          </div>
+        </EdgeMaskedCarousel>
+      </div>
+    </div>
   );
 }

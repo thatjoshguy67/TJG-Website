@@ -123,3 +123,35 @@ test('streamed homepage still supports section links and mobile layout', async (
   await expect(page.locator('.hero-name')).toHaveCSS('opacity', '1');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test('scrolling keeps app bar inset observers attached', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-sesl-redesign-enabled', value: 'false', url: baseURL! }]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/settings');
+  await expect(page.locator('.top-app-bar[data-layout-ready]')).toBeAttached();
+  const counts = await page.evaluate(async () => {
+    const originalResize = ResizeObserver.prototype.observe;
+    const originalMutation = MutationObserver.prototype.observe;
+    let sizes = 0, styles = 0;
+    ResizeObserver.prototype.observe = function (target, options) {
+      if (target.matches('.main-content')) sizes++;
+      return originalResize.call(this, target, options);
+    };
+    MutationObserver.prototype.observe = function (target, options) {
+      if (target === document.body && options?.attributeFilter?.join() === 'class,style') styles++;
+      return originalMutation.call(this, target, options);
+    };
+    try {
+      for (let top = 5; top <= 200; top += 5) {
+        scrollTo({ top, behavior: 'instant' });
+        await new Promise(requestAnimationFrame);
+      }
+      await new Promise(requestAnimationFrame);
+      return { sizes, styles, y: scrollY };
+    } finally {
+      ResizeObserver.prototype.observe = originalResize;
+      MutationObserver.prototype.observe = originalMutation;
+    }
+  });
+  expect(counts).toEqual({ sizes: 0, styles: 0, y: 200 });
+});

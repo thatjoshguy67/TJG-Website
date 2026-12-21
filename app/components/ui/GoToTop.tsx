@@ -53,11 +53,14 @@ export default function GoToTop() {
     target.addEventListener('focus', update, options);
     target.addEventListener('blur', update, options);
     target.addEventListener('click', scrollToTop, options);
-    window.addEventListener('scroll', update, options);
+    let pending = 0;
+    window.addEventListener('scroll', () => {
+      if (!pending) pending = requestAnimationFrame(() => { pending = 0; update(); });
+    }, options);
     for (const event of ['wheel', 'pointerdown', 'touchstart', 'keydown']) {
       window.addEventListener(event, stop, options);
     }
-    return () => { controller.abort(); stop(); clearTimeout(timer); };
+    return () => { controller.abort(); cancelAnimationFrame(pending); stop(); clearTimeout(timer); };
   }, [enabled]);
 
   if (!enabled) return null;

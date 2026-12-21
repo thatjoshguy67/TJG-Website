@@ -1,3 +1,4 @@
+import { processedArticle } from "../../../../lib/processedArticle";
 import { InlineWordCount } from '../../WordCounter';
 import { FitTitle } from '../../../components/FlexTypography';
 import PostOutline from '../../PostOutline';
@@ -12,7 +13,7 @@ import LightboxClient from "../../../components/LightboxClient";
 import { LoadingDots } from "../../../components/LoadingAnim";
 import BlogContent from "../../BlogContent";
 import { extractPostSections } from "../../../../lib/fmpSections";
-import { countWords, processContentWithEmbeds } from "../../../../lib/blogContentProcessing";
+import { countWords } from "../../../../lib/blogContentProcessing";
 import { portableTextToPlainText, stripHtmlAndDecode } from "../../../../lib/portableText";
 import TopAppBar from "../../../components/TopAppBar";
 import PostSearchBar from "../../PostSearchBar";
@@ -72,7 +73,7 @@ async function SectionBody({ slug, section }: { slug: string; section: string })
   if (!matched) return notFound();
 
   const featuredImageUrl = content.featuredImageUrl;
-  const sectionContent = processContentWithEmbeds(
+  const sectionContent = processedArticle(
     matched.html.replace(/^<h1[^>]*>[\s\S]*?<\/h1>\s*/i, '')
   );
   const postTitle = stripHtmlAndDecode(content.title?.rendered) || "Final Major Project";

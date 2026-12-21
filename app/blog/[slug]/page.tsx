@@ -21,7 +21,7 @@ import { getInPostSearchBarEnabled } from "../../../lib/getInPostSearchBarFlag";
 import { getInPostSearchBarFmpEnabled } from "../../../lib/getInPostSearchBarFmpFlag";
 import TopAppBar from "../../components/TopAppBar";
 import PostActions from "../PostActions";
-import { processContentWithEmbeds } from "../../../lib/blogContentProcessing";
+import { processedArticle } from "../../../lib/processedArticle";
 import { portableTextToPlainText, stripHtmlAndDecode } from "../../../lib/portableText";
 import { getSiteContext } from "../../../lib/siteEdition";
 import PageTransition from '../../components/ui/PageTransition';
@@ -224,7 +224,7 @@ function BlogPostBody({ content, slug }: { content: BlogPost; slug: string }) {
         >
           {content.contentSource === 'portableText'
             ? <PortableTextContent blocks={content.portableBody || []} />
-            : <BlogContent content={processContentWithEmbeds(legacyHtml)} />}
+            : <BlogContent content={processedArticle(legacyHtml)} />}
         </FmpViewWrapper>
       ) : content.contentSource === 'portableText' ? (
         <div className="panel settings" style={{ padding: '0', marginBottom: '0', maxWidth: '100%' }}>
@@ -232,7 +232,7 @@ function BlogPostBody({ content, slug }: { content: BlogPost; slug: string }) {
         </div>
       ) : (
         <div className="panel settings" style={{ padding: '0', marginBottom: '0', maxWidth: '100%' }}>
-          <BlogContent content={processContentWithEmbeds(legacyHtml)} />
+          <BlogContent content={processedArticle(legacyHtml)} />
         </div>
       )}
       <Suspense fallback={null}><ReadingLinks post={content}/></Suspense>

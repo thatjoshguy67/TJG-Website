@@ -9,7 +9,7 @@ import { BlogContentCard } from '../components/ContentCards';
 import { useBlogSearch } from './BlogSearchWrapper';
 import EmptyState from '../components/ui/EmptyState';
 import GoToTop from '../components/ui/GoToTop';
-import { useTheme } from '../components/ThemeProvider';
+import { useFlexEffects } from '../components/ThemeProvider';
 
 interface BlogPostsWithSearchProps {
   categoryMap: Record<string, string>;
@@ -20,7 +20,7 @@ export default function BlogPostsWithSearch({ categoryMap }: BlogPostsWithSearch
   const Group = layout === 'list' ? ItemGroup : 'div';
   const categoryLabel = activeCategory && (categoryMap[activeCategory] ?? activeCategory);
   const count = filteredPosts.length;
-  const { flexEffects } = useTheme();
+  const flexEffects = useFlexEffects();
   const highlight = flexEffects && !loading ? searchQuery : undefined;
   const initialImageIds = new Set(
     filteredPosts
@@ -47,7 +47,7 @@ export default function BlogPostsWithSearch({ categoryMap }: BlogPostsWithSearch
         {filteredPosts.length > 0 ? (
           <div className="section">
             <Group className={layout === 'list' ? 'blog-post-list' : 'list-group blog-post-grid'}>
-              {filteredPosts.map((post) => {
+              {filteredPosts.map((post, index) => {
                 const categories = post.categories
                   ?.map((catSlug: string) => categoryMap[catSlug] || catSlug.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()))
                   .filter(Boolean) ?? [];
@@ -55,7 +55,7 @@ export default function BlogPostsWithSearch({ categoryMap }: BlogPostsWithSearch
                 return <ListMotion key={post.id} id={post.id}>
                   {layout === 'list'
                     ? <BlogListRow post={post} categories={categories} highlight={highlight} />
-                    : <BlogContentCard post={post} categories={categories} highlight={highlight} preload={initialImageIds.has(post.id)} />}
+                    : <BlogContentCard eager={index === 0} post={post} categories={categories} highlight={highlight} preload={initialImageIds.has(post.id)} />}
                 </ListMotion>;
               })}
             </Group>

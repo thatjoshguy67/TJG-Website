@@ -30,6 +30,7 @@ export function HoverHints() {
     let touch: { id: number; x: number; y: number } | undefined;
     let held: HTMLElement | null = null;
     function hide() {
+      if (touch) document.removeEventListener('pointermove', move, true);
       touch = undefined;
       if (!active) return;
       clearTimeout(timer);
@@ -46,6 +47,7 @@ export function HoverHints() {
       hide();
       active = target;
       if ('pointerType' in event && event.type === 'pointerdown') {
+        document.addEventListener('pointermove', move, true);
         touch = { id: event.pointerId, x: event.clientX, y: event.clientY };
       }
       timer = setTimeout(() => {
@@ -83,7 +85,6 @@ export function HoverHints() {
     document.addEventListener('focusin', show);
     document.addEventListener('focusout', leave);
     document.addEventListener('pointerdown', press, true);
-    document.addEventListener('pointermove', move, true);
     document.addEventListener('pointerup', release, true);
     document.addEventListener('pointercancel', release, true);
     document.addEventListener('click', suppress, true);

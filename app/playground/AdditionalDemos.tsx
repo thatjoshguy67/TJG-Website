@@ -1,5 +1,6 @@
 'use client';
 
+import '../shop/shop.css';
 import { useState } from 'react';
 import ShortcutPopover from '../components/ShortcutPopover';
 import SearchShortcutChip from '../components/SearchShortcutChip';

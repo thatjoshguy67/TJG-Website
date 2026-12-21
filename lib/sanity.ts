@@ -135,12 +135,8 @@ function mapPost(doc: SanityPostDoc): BlogPost {
   if (source === 'legacyHtml' && doc.legacyHtml) {
     contentHtml = doc.legacyHtml;
   }
-  const portableText = portableTextToPlainText(blocks);
-  const plainLegacyText = stripHtmlAndDecode(contentHtml);
-  const searchText = [doc.title, doc.excerpt || '', plainLegacyText || portableText]
-    .filter(Boolean)
-    .join(' ')
-    .toLowerCase();
+  // Listing and reader requests do not consume the local search index.
+  let searchText: string | undefined;
 
   return {
     id: doc._id,
@@ -160,7 +156,10 @@ function mapPost(doc: SanityPostDoc): BlogPost {
     wordCount: typeof doc.wordCount === 'number' && doc.wordCount > 0 ? doc.wordCount : undefined,
     contentSource: source,
     portableBody: source === 'portableText' ? blocks ?? [] : undefined,
-    searchText,
+    get searchText() {
+      return searchText ??= [doc.title, doc.excerpt || '', stripHtmlAndDecode(contentHtml) || portableTextToPlainText(blocks)]
+        .filter(Boolean).join(' ').toLowerCase();
+    },
     seo: doc.seo ? {
       ...doc.seo,
       openGraphImageUrl: getSanityImageUrl(doc.seo.openGraphImage ?? null),

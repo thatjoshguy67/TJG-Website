@@ -1,11 +1,11 @@
 'use client';
 
 import AnimatedText from '../components/AnimatedText';
-import { useTheme } from '../components/ThemeProvider';
+import { useFlexEffects } from '../components/ThemeProvider';
 
 /** Keep the server's number formatting and the metadata chip's existing weight. */
 export function InlineWordCount({ value }: { value: string }) {
-  const { flexEffects } = useTheme();
+  const flexEffects = useFlexEffects();
   if (!flexEffects) return value;
   return <span className="flex-word-count">{Array.from(value, (char, index) => (
     <span key={index} style={{ animationDelay: `${index * 65}ms` }}>{char}</span>

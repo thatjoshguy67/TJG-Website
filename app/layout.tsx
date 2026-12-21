@@ -161,7 +161,7 @@ export default async function RootLayout({
           fetchPriority="high"
         />
         {oneUiSansFlex && (
-          <link rel="preload" href="/fonts/one-ui-sans-flex.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+          <link rel="preload" href="/fonts/one-ui-sans-flex.woff2?subset=latin" as="font" type="font/woff2" crossOrigin="anonymous" />
         )}
         <script
           dangerouslySetInnerHTML={{
@@ -245,11 +245,6 @@ export default async function RootLayout({
         </ThemeProvider>
         <Analytics />
         <SpeedInsights />
-        <svg width="0" height="0" style={{position:'absolute'}}>
-          <filter id="progressive-blur" x="0" y="0" width="100%" height="100%">
-            <feGaussianBlur stdDeviation="0 24" edgeMode="duplicate"/>
-          </filter>
-        </svg>
       </body>
     </html>
   )

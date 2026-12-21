@@ -8,7 +8,7 @@ const adminRoot = process.env.RICH_BLOG_ADMIN_ROOT || path.resolve('../TJG-Admin
 const hasAdmin = fs.existsSync(path.join(adminRoot, 'node_modules/@tiptap/core/package.json'));
 test.beforeAll(async () => {
   const bundle = await build({ entryPoints: ['tests/browser/fixtures/rich-blog.tsx'], bundle: true, write: false, outdir: 'rich-blog-fixture', jsx: 'automatic', platform: 'browser',
-    define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_SANITY_PROJECT_ID': '"test123"', 'process.env.NEXT_PUBLIC_SANITY_DATASET': '"production"' }, loader: { '.ttf': 'dataurl', '.woff2': 'dataurl' },
+    define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_SANITY_PROJECT_ID': '"test123"', 'process.env.NEXT_PUBLIC_SANITY_DATASET': '"production"' }, loader: { '.woff': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl' },
     alias: { 'next/image': path.resolve('tests/browser/fixtures/image.tsx'), 'next/link': path.resolve('tests/browser/fixtures/link.tsx'), 'next/navigation': path.resolve('tests/browser/fixtures/navigation.ts'), 'next/dynamic': path.resolve('tests/browser/fixtures/dynamic.tsx'), 'tjg-admin-body-editor': hasAdmin ? path.join(adminRoot, 'src/components/body-editor.tsx') : path.resolve('tests/browser/fixtures/admin-editor-unavailable.tsx'), '@': path.join(adminRoot, 'src'), react: path.resolve('node_modules/react'), 'react-dom': path.resolve('node_modules/react-dom') },
   });
   script = bundle.outputFiles.find(file => file.path.endsWith('.js'))!.text;

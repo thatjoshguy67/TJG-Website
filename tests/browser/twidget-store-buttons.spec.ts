@@ -40,9 +40,11 @@ test('Twidget store actions follow the flag and fit desktop and mobile cards', a
       await expect(link).toHaveCSS('transform', /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
       const icon = link.locator('img');
       await expect.poll(() => icon.evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
-      const iconBox = await icon.boundingBox();
-      expect(iconBox!.width).toBeCloseTo(24, 0);
-      expect(iconBox!.height).toBeCloseTo(24, 0);
+      // The icon's own recoil can outlast the link transform.
+      await expect.poll(async () => {
+        const box = await icon.boundingBox();
+        return box && [Math.round(box.width), Math.round(box.height)];
+      }).toEqual([24, 24]);
     }
     // Measure in one frame: mobile scrollIntoView can still be settling.
     const [cardBox, playBox, githubBox] = await card.evaluate(element =>

@@ -67,6 +67,10 @@ export function useAnchoredPosition(open: boolean, anchor: RefObject<HTMLElement
         ? current : { left, top, width, height, arrow, above });
     };
     update();
+    let frame = 0;
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; update(); });
+    };
     const observer = new ResizeObserver(update);
     if (anchor.current) observer.observe(anchor.current);
     if (panel.current) observer.observe(panel.current);
@@ -76,18 +80,19 @@ export function useAnchoredPosition(open: boolean, anchor: RefObject<HTMLElement
     };
     document.addEventListener('animationend', onAnimationEnd);
     document.addEventListener('animationcancel', onAnimationEnd);
-    window.addEventListener('resize', update);
-    window.addEventListener('scroll', update, true);
-    window.visualViewport?.addEventListener('resize', update);
-    window.visualViewport?.addEventListener('scroll', update);
+    window.addEventListener('resize', schedule);
+    window.addEventListener('scroll', schedule, true);
+    window.visualViewport?.addEventListener('resize', schedule);
+    window.visualViewport?.addEventListener('scroll', schedule);
     return () => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
       document.removeEventListener('animationend', onAnimationEnd);
       document.removeEventListener('animationcancel', onAnimationEnd);
-      window.removeEventListener('resize', update);
-      window.removeEventListener('scroll', update, true);
-      window.visualViewport?.removeEventListener('resize', update);
-      window.visualViewport?.removeEventListener('scroll', update);
+      window.removeEventListener('resize', schedule);
+      window.removeEventListener('scroll', schedule, true);
+      window.visualViewport?.removeEventListener('resize', schedule);
+      window.visualViewport?.removeEventListener('scroll', schedule);
     };
   }, [open, anchor, panel, placement]);
   return position;

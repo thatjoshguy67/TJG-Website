@@ -12,11 +12,9 @@ import type { PortableTextBlock, PortableTextMarkDef, PortableTextSpan } from '.
 import BlogButton from './BlogButton';
 import BlogContent from './BlogContent';
 import MathContent from './MathContent';
-import SiteRichBlogBlock from './SiteRichBlogBlock';
+import { SiteRichBlogBlock, Hint } from './ArticleExtras';
 import { isRichBlogBlock } from '../../lib/richBlog/types';
 import { sanityConfig } from '../../lib/sanity.config';
-import '../../lib/richBlog/rich-blog.css';
-import { Hint } from '../../lib/richBlog/Hint';
 
 interface PortableTextContentProps {
   blocks: PortableTextBlock[];

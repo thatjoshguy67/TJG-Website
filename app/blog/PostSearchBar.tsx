@@ -5,7 +5,7 @@ import { rankPostSections, searchWords } from '../../lib/postSearch';
 import { isArticleHeading, postHeadingOffset, scrollToPostHeading } from '../../lib/postNavigation';
 import { isKeyboardInput } from '../../lib/keyboard';
 import { useReadingPreferences } from './useReadingPreferences';
-import { useTheme } from '../components/ThemeProvider';
+import { useFlexEffects, useSesl } from '../components/ThemeProvider';
 import { searchMatches } from '../components/SearchMatches';
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
@@ -31,7 +31,8 @@ function searchable(element: HTMLElement | null) {
 }
 
 export default function PostSearchBar({ enabledByDefault = true }: { enabledByDefault?: boolean }) {
-  const { seslRedesign: sesl, flexEffects } = useTheme();
+  const sesl = useSesl();
+  const flexEffects = useFlexEffects();
   const { hasSavedPreferences } = useReadingPreferences();
   const [searchQuery, setSearchQuery] = useState('');
   const [matches, setMatches] = useState<Range[]>([]);
@@ -144,10 +145,16 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
       setActiveResult(0);
       setResultsQuery(searchQuery);
       const ranges: Range[] = [];
+      const visibility = new WeakMap<HTMLElement, boolean>();
       document.querySelectorAll('.body-text').forEach(root => {
         if (root.parentElement?.closest('.body-text') || !root.getClientRects().length) return;
         const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
-          acceptNode: node => searchable(node.parentElement) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+          acceptNode: node => {
+            const parent = node.parentElement;
+            if (!parent) return NodeFilter.FILTER_REJECT;
+            if (!visibility.has(parent)) visibility.set(parent, searchable(parent));
+            return visibility.get(parent) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+          },
         });
         let node: Node | null;
         while ((node = walker.nextNode()) && ranges.length < 10000) {

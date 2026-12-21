@@ -2,7 +2,7 @@
 import { accentRoles, isAccentHex, ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_LIGHT_BACKGROUNDS, LEGACY_ACCENTS, type AccentColor } from '../../lib/themeColors';
 import { localPreferences } from '../../lib/browserStorage';
 
-import React, { Suspense, createContext, lazy, useContext, useEffect, useState } from 'react';
+import React, { Suspense, createContext, lazy, useCallback, useMemo, useContext, useEffect, useState } from 'react';
 import { supportsLisseSmoothCorners } from '../utils/cornerSmoothingSupport';
 
 import { defaultQuality, useBlurQuality } from './useBlurQuality';
@@ -42,6 +42,8 @@ interface ThemeContextType {
   hydrated: boolean;
 }
 
+const SeslContext = createContext(false);
+const FlexEffectsContext = createContext(false);
 const ThemeContext = createContext<ThemeContextType>({
   theme: 'auto',
   setTheme: () => {},
@@ -121,6 +123,12 @@ export function ThemeProvider({ children, customAccentAvailable = false, cornerS
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
+    // WebKit may defer activating a preloaded fallback while a unicode-range
+    // face is pending. Make the local face available to every Flex text run.
+    if (flexFont) void document.fonts.load('400 16px "One UI Sans"').catch(() => {});
+  }, [flexFont]);
+
+  useEffect(() => {
     const storedTheme = localPreferences.getItem('theme');
     const initialTheme: Theme = storedTheme === 'light' || storedTheme === 'dark' || storedTheme === 'auto'
       ? storedTheme
@@ -191,62 +199,77 @@ export function ThemeProvider({ children, customAccentAvailable = false, cornerS
     document.documentElement.dataset.cornerSmoothing = (cornerSmoothingAvailable && cornerSmoothing).toString();
   }, [cornerSmoothing, cornerSmoothingAvailable, hydrated]);
 
-  const setAccentColor = (color: AccentColor) => {
+  const setAccentColor = useCallback((color: AccentColor) => {
     setCustomAccentState(null);
     localPreferences.removeItem('customAccent');
     setAccentColorState(color);
     document.documentElement.dataset.accent = color;
     localPreferences.setItem('accentColor', color);
-  };
+  }, []);
 
-  const setCustomAccent = (hex: string) => {
+  const setCustomAccent = useCallback((hex: string) => {
     if (!customAccentAvailable || !isAccentHex(hex)) return;
     // Use the neutral canvas behind custom accents.
     setAccentColorState('blue');
     setCustomAccentState(hex);
     localPreferences.setItem('accentColor', 'blue');
     localPreferences.setItem('customAccent', hex);
-  };
+  }, [customAccentAvailable]);
 
-  const setBlurEnabled = (enabled: boolean) => {
+  const setBlurEnabled = useCallback((enabled: boolean) => {
     setBlurEnabledState(enabled);
     document.documentElement.dataset.progressiveBlur = enabled.toString();
     localPreferences.setItem('progressiveBlur', enabled.toString());
-  };
+  }, []);
 
-  const setButtonShapes = (enabled: boolean) => {
+  const setButtonShapes = useCallback((enabled: boolean) => {
     setButtonShapesState(enabled);
     document.documentElement.dataset.buttonShapes = String(enabled);
     localPreferences.setItem('buttonShapes', String(enabled));
-  };
+  }, []);
 
-  const setCornerSmoothing = (enabled: boolean) => {
+  const setCornerSmoothing = useCallback((enabled: boolean) => {
     if (!cornerSmoothingAvailable || !cornerSmoothingSupported) return;
     setCornerSmoothingState(enabled);
     document.documentElement.dataset.cornerSmoothing = enabled.toString();
     localPreferences.setItem('cornerSmoothing', enabled.toString());
-  };
+  }, [cornerSmoothingAvailable, cornerSmoothingSupported]);
+
+  const preferences = useMemo(() => ({
+    theme, setTheme, accentColor, setAccentColor, customAccentAvailable, customAccent, setCustomAccent,
+    blurEnabled, setBlurEnabled, blurQuality, buttonShapes, setButtonShapes, cornerSmoothing, setCornerSmoothing,
+    cornerSmoothingSupported, cornerSmoothingAvailable, fmpSeparatedViewAvailable, seslRedesign, flexFont, flexEffects, hydrated,
+  }), [
+    theme, accentColor, setAccentColor, customAccentAvailable, customAccent, setCustomAccent,
+    blurEnabled, setBlurEnabled, blurQuality, buttonShapes, setButtonShapes, cornerSmoothing, setCornerSmoothing,
+    cornerSmoothingSupported, cornerSmoothingAvailable, fmpSeparatedViewAvailable, seslRedesign, flexFont, flexEffects, hydrated,
+  ]);
 
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, accentColor, setAccentColor, customAccentAvailable, customAccent, setCustomAccent, blurEnabled, setBlurEnabled, blurQuality, buttonShapes, setButtonShapes, cornerSmoothing, setCornerSmoothing, cornerSmoothingSupported, cornerSmoothingAvailable, fmpSeparatedViewAvailable, seslRedesign, flexFont, flexEffects, hydrated }}>
-      {children}
-      {flexEffects && <FlexTypography />}
-      <IconMotion />
-      {(seslRedesign || flexEffects) && <PressFeedback sesl={seslRedesign} flexEffects={flexEffects} />}
-      {seslRedesign && <HoverHints />}
-      {hydrated && cornerSmoothingAvailable && cornerSmoothing
-        ? (
-          <Suspense fallback={null}>
-            <LazyCornerSmoothingManager enabled />
-          </Suspense>
-        )
-        : null}
-    </ThemeContext.Provider>
+    <SeslContext.Provider value={seslRedesign}>
+      <FlexEffectsContext.Provider value={flexEffects}>
+        <ThemeContext.Provider value={preferences}>
+          {children}
+          {flexEffects && <FlexTypography />}
+          <IconMotion />
+          {(seslRedesign || flexEffects) && <PressFeedback sesl={seslRedesign} flexEffects={flexEffects} />}
+          {seslRedesign && <HoverHints />}
+          {hydrated && cornerSmoothingAvailable && cornerSmoothing
+            ? (
+              <Suspense fallback={null}>
+                <LazyCornerSmoothingManager enabled />
+              </Suspense>
+            )
+            : null}
+        </ThemeContext.Provider>
+      </FlexEffectsContext.Provider>
+    </SeslContext.Provider>
   );
 }
 
 /** Whether the SESL redesign flag is on for this request. */
-export const useSesl = () => useTheme().seslRedesign;
+export const useSesl = () => useContext(SeslContext);
+export const useFlexEffects = () => useContext(FlexEffectsContext);
 
 export const useTheme = () => {
   const context = useContext(ThemeContext);

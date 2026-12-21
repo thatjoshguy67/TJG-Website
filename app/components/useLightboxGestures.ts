@@ -14,20 +14,34 @@ export function useLightboxGestures(onSwipe: (direction: number) => void, close:
   const lastTap = useRef<{ point: Point; time: number } | null>(null);
   const [view, setView] = useState(fit);
 
+  // Accumulate every wheel/pinch delta, but only measure and render once
+  // per frame. Dropping intermediate deltas changes the gesture anchor.
+  const pending = useRef<Array<{ factor: number; from?: Point; to?: Point }>>([]);
+  const paint = useRef(0);
+  const cancel = useCallback(() => {
+    cancelAnimationFrame(paint.current);
+    paint.current = 0;
+    pending.current = [];
+  }, []);
+
   const reset = useCallback(() => {
+    cancel();
     pointers.current.clear();
     start.current = lastTap.current = null;
     setView(fit);
-  }, []);
+  }, [cancel]);
 
   // Keep the pixel under the gesture anchor in place. Clamp each axis against
   // the fitted image, so a portrait image never drifts off to one side.
-  const transform = useCallback((factor: number, from?: Point, to = from) => {
+  const flush = useCallback(() => {
+    paint.current = 0;
+    const changes = pending.current;
+    pending.current = [];
     const frame = stage.current?.getBoundingClientRect();
     const img = image.current;
     if (!frame || !img?.naturalWidth) return;
     const width = img.offsetWidth, height = img.offsetHeight;
-    setView(previous => {
+    setView(initial => changes.reduce((previous, { factor, from, to }) => {
       const scale = Math.min(maxZoom, Math.max(1, previous.scale * factor));
       if (scale === 1) return fit;
       const axis = (key: 'x' | 'y', size: number, viewport: number) => {
@@ -38,8 +52,13 @@ export function useLightboxGestures(onSwipe: (direction: number) => void, close:
         return Math.max(-limit, Math.min(limit, offset));
       };
       return { scale, x: axis('x', width, frame.width), y: axis('y', height, frame.height) };
-    });
+    }, initial));
   }, []);
+
+  const transform = useCallback((factor: number, from?: Point, to = from) => {
+    pending.current.push({ factor, from, to });
+    if (!paint.current) paint.current = requestAnimationFrame(flush);
+  }, [flush]);
 
   useEffect(() => {
     const el = stage.current!;
@@ -53,10 +72,11 @@ export function useLightboxGestures(onSwipe: (direction: number) => void, close:
     };
     el.addEventListener('wheel', wheel, { passive: false });
     return () => {
+      cancel();
       resize.disconnect();
       el.removeEventListener('wheel', wheel);
     };
-  }, [transform]);
+  }, [cancel, transform]);
 
   const handlers = {
     onPointerDown(event: PointerEvent<HTMLDivElement>) {

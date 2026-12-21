@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { headers, cookies } from 'next/headers';
 
 export const SITE_EDITIONS = ['normal', 'college'] as const;
@@ -77,7 +78,7 @@ export function resolveSiteContext(rawHost: string | null | undefined, config: {
   };
 }
 
-export async function getSiteContext(): Promise<SiteContext> {
+export const getSiteContext = cache(async (): Promise<SiteContext> => {
   let host: string | null = null;
   try {
     const requestHeaders = await headers();
@@ -90,7 +91,7 @@ export async function getSiteContext(): Promise<SiteContext> {
     vercelEnv: process.env.VERCEL_ENV,
     nodeEnv: process.env.NODE_ENV,
   });
-}
+});
 
 export async function getSiteEdition(): Promise<SiteEdition> {
   return (await getSiteContext()).edition;

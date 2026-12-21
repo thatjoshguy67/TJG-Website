@@ -1,3 +1,4 @@
+import './shop.css';
 import EmptyState from "../components/ui/EmptyState";
 import { LinkButton } from "../components/ui/Button";
 import Footer from "../components/Footer";

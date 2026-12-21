@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { createBlurMonitor } from '../../lib/blurPerformance';
 import { localPreferences } from '../../lib/browserStorage';
 
@@ -72,10 +72,12 @@ export function useBlurQuality(enabled: boolean) {
     };
   }, [enabled, quality]);
 
-  function save(next: BlurQuality) {
-    localPreferences.setItem('blurStrength', String(next.strength));
-    localPreferences.setItem('blurAdaptive', String(next.adaptive));
-    setQuality(next);
-  }
-  return { quality, save };
+  return useMemo(() => ({
+    quality,
+    save(next: BlurQuality) {
+      localPreferences.setItem('blurStrength', String(next.strength));
+      localPreferences.setItem('blurAdaptive', String(next.adaptive));
+      setQuality(next);
+    },
+  }), [quality]);
 }

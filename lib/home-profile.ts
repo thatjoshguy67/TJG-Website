@@ -25,12 +25,12 @@ function isProfileFact(value: unknown): value is ProfileFact {
   );
 }
 
-export async function getHomeProfileFacts(): Promise<ProfileFact[]> {
+export async function getHomeProfileFacts(config?: Record<string, unknown>): Promise<ProfileFact[]> {
   const connectionString = process.env.EDGE_CONFIG;
   if (!connectionString) return DEFAULT_PROFILE_FACTS;
 
   try {
-    const value = await createClient(connectionString).get("home-profile-facts");
+    const value = config ? config['home-profile-facts'] : await createClient(connectionString).get("home-profile-facts");
     if (!Array.isArray(value)) return DEFAULT_PROFILE_FACTS;
 
     const facts = (value as unknown[]).filter(isProfileFact);

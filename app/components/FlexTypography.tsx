@@ -1,14 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useLayoutEffect, useRef, type HTMLAttributes, type RefObject } from 'react';
-import { useTheme } from './ThemeProvider';
+import { useFlexEffects } from './ThemeProvider';
 
 const plates = '.mobile-nav-tabs, .top-app-bar-title, .post-search-bar, .floating-search-bar';
 const artwork = 'img, video, .post-hero-text, .story-card, .design-project-card, .blog-card-background, .shop-product-card';
 
 /** Reserve the resting label's width so the toolbar doesn't move during a press. */
 export function ActionLabel({ children }: { children: string }) {
-  const { flexEffects } = useTheme();
+  const flexEffects = useFlexEffects();
   if (!flexEffects) return children;
   return <span className="flex-action-label" data-rest={children}><span>{children}</span></span>;
 }
@@ -69,35 +69,66 @@ function enqueue(el: HTMLElement) {
   });
 }
 
+// Multiple titles may share a parent. Keep one subscription until its last
+// title leaves, including when streamed content mounts after hydration.
+const groups = new Map<Element, { width: number; titles: Set<HTMLElement> }>();
+let resize: ResizeObserver | undefined;
+function refreshFonts() {
+  groups.forEach(group => group.titles.forEach(enqueue));
+}
+
+function observeTitle(el: HTMLElement, parent: HTMLElement) {
+  if (!resize) {
+    resize = new ResizeObserver(entries => {
+      for (const entry of entries) {
+        const group = groups.get(entry.target);
+        if (!group || group.width === entry.contentRect.width) continue;
+        group.width = entry.contentRect.width;
+        group.titles.forEach(enqueue);
+      }
+    });
+    document.fonts.addEventListener('loadingdone', refreshFonts);
+  }
+  const group = groups.get(parent) ?? { width: -1, titles: new Set<HTMLElement>() };
+  if (!groups.has(parent)) {
+    groups.set(parent, group);
+    resize.observe(parent);
+  }
+  group.titles.add(el);
+  return () => {
+    pending.delete(el);
+    el.style.removeProperty('--fit-width');
+    group.titles.delete(el);
+    if (!group.titles.size) {
+      resize?.unobserve(parent);
+      groups.delete(parent);
+    }
+    if (!groups.size) {
+      resize?.disconnect();
+      resize = undefined;
+      document.fonts.removeEventListener('loadingdone', refreshFonts);
+    }
+  };
+}
+
 type TitleProps = HTMLAttributes<HTMLElement> & {
   as: 'h1' | 'h2' | 'h3' | 'div' | 'span';
   ref?: RefObject<HTMLElement | null>;
 };
 
 export function FitTitle({ as: Tag, ref, ...props }: TitleProps) {
-  const { flexEffects } = useTheme();
+  const flexEffects = useFlexEffects();
   const local = useRef<HTMLElement>(null);
   const target = ref ?? local;
   const attach = useCallback((el: HTMLElement | null) => { target.current = el; }, [target]);
   useLayoutEffect(() => {
     const el = target.current;
     if (!flexEffects || !el?.parentElement) return;
-    let width = -1;
-    const observer = new ResizeObserver(([entry]) => {
-      if (width === entry.contentRect.width) return;
-      width = entry.contentRect.width;
-      enqueue(el);
-    });
-    observer.observe(el.parentElement);
-    const refresh = () => enqueue(el);
-    document.fonts.addEventListener('loadingdone', refresh);
-    return () => {
-      observer.disconnect();
-      document.fonts.removeEventListener('loadingdone', refresh);
-      pending.delete(el);
-      el.style.removeProperty('--fit-width');
-    };
-  }, [flexEffects, target, props.children]);
+    return observeTitle(el, el.parentElement);
+  }, [flexEffects, target, Tag]);
+  useLayoutEffect(() => {
+    if (flexEffects && target.current) enqueue(target.current);
+  }, [flexEffects, target, Tag, props.children]);
   return <Tag {...props} ref={attach} />;
 }
 

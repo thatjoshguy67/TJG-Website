@@ -14,7 +14,7 @@ const axes = (node: Locator) => node.evaluate(el => getComputedStyle(el).fontVar
 test('the local face loads while the Flex download is pending', async ({ page }) => {
   let release!: () => void;
   const blocked = new Promise<void>(resolve => { release = resolve; });
-  await page.route('**/fonts/one-ui-sans-flex.woff2', async route => {
+  await page.route('**/fonts/one-ui-sans-flex.woff2*', async route => {
     await blocked;
     await route.fulfill({ path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2' });
   });
@@ -47,8 +47,8 @@ test('Flex and effects can be disabled independently', async ({ context, page, b
 });
 
 test('the font playground previews all axes without changing the page', async ({ page, context, baseURL }) => {
-  // Exercise the controls even when CI has no access to the private face.
-  await page.route('**/fonts/one-ui-sans-flex.woff2', route => route.fulfill({
+  // Exercise the controls even when the font CDN is unavailable.
+  await page.route('**/fonts/one-ui-sans-flex.woff2*', route => route.fulfill({
     path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2',
   }));
   await page.setViewportSize({ width: 320, height: 800 });
@@ -492,7 +492,7 @@ test('long toolbar titles with subtitles use ellipsis at their natural font widt
 });
 
 test('the font playground preserves edits, applies OpenType and copies the preview CSS', async ({ page }) => {
-  await page.route('**/fonts/one-ui-sans-flex.woff2', route => route.fulfill({
+  await page.route('**/fonts/one-ui-sans-flex.woff2*', route => route.fulfill({
     path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2',
   }));
   await page.goto('/playground');

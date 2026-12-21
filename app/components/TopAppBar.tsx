@@ -187,6 +187,7 @@ export default function TopAppBar({
     }
   }, []);
 
+  const overlaysPageHero = Boolean(collapseTarget && progress < 1);
   useLayoutEffect(() => {
     const mainContent = anchorRef.current?.closest<HTMLElement>(".main-content");
     if (!mainContent) return;
@@ -197,7 +198,6 @@ export default function TopAppBar({
       const styles = window.getComputedStyle(mainContent);
       const paddingLeft = Number.parseFloat(styles.paddingLeft) || 0;
       const paddingRight = Number.parseFloat(styles.paddingRight) || 0;
-      const overlaysPageHero = Boolean(collapseTarget && progress < 1);
       const left = rect.left + (overlaysPageHero ? paddingLeft : 0);
       const right = window.innerWidth - rect.right + (overlaysPageHero ? paddingRight : 0);
 
@@ -241,10 +241,10 @@ export default function TopAppBar({
       bodyObserver.disconnect();
       window.removeEventListener("resize", updateInsets);
     };
-  }, [collapseTarget, progress]);
+  }, [overlaysPageHero]);
 
   useEffect(() => {
-    if (seslStandard) return;
+    if (seslStandard || (!title && !collapseTarget && !defaultCollapsed)) return;
     let frame = 0;
     const updateProgress = () => {
       cancelAnimationFrame(frame);
@@ -256,7 +256,7 @@ export default function TopAppBar({
         }
 
         const scrollProgress = Math.min(1, Math.max(0, window.scrollY / SCROLL_RANGE));
-        setProgress(defaultCollapsed && !pullExpanded ? 1 : scrollProgress);
+        if (defaultCollapsed) setProgress(pullExpanded ? scrollProgress : 1);
 
         if (!defaultCollapsed && heroTitleRef.current) {
           const heading = heroTitleRef.current.getBoundingClientRect();
@@ -290,7 +290,7 @@ export default function TopAppBar({
       window.removeEventListener("resize", updateProgress);
       observer.disconnect();
     };
-  }, [collapseTarget, defaultCollapsed, pullExpanded, seslStandard]);
+  }, [collapseTarget, defaultCollapsed, pullExpanded, seslStandard, title]);
 
   useEffect(() => {
     if (!defaultCollapsed || collapseTarget || sesl) return;

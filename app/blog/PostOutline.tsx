@@ -76,7 +76,16 @@ export default function PostOutline() {
       trackFrame = 0;
       let selected: Heading | undefined = current[0];
       const offset = postHeadingOffset() + 12;
-      for (const heading of current) { if (heading.element.getBoundingClientRect().top <= offset) selected = heading; else break; }
+      // Authored headings follow document order. Probe only the headings
+      // needed to find the last one above the reading line.
+      let low = 0, high = current.length;
+      while (low < high) {
+        const middle = (low + high) >>> 1;
+        if (current[middle].element.getBoundingClientRect().top <= offset) {
+          selected = current[middle];
+          low = middle + 1;
+        } else high = middle;
+      }
       if (window.scrollY > 0 && window.scrollY + innerHeight >= document.documentElement.scrollHeight - 2) selected = current.at(-1);
       setActive(selected?.id || '');
     };
@@ -92,7 +101,14 @@ export default function PostOutline() {
       scheduleTrack();
     };
     const observer = new MutationObserver(records => {
-      if (!collectFrame && records.some(record => !(record.target instanceof Element ? record.target : record.target.parentElement)?.closest('[data-rich-block], [data-heading-link]'))) collectFrame = requestAnimationFrame(collect);
+      if (collectFrame) return;
+      const changed = records.some(record => {
+        const target = record.target instanceof Element ? record.target : record.target.parentElement;
+        if (!target || target.closest('[data-rich-block], [data-heading-link]')) return false;
+        return record.type !== 'attributes' || target.matches('h1,h2,h3,h4,h5,h6') ||
+          target.querySelector('h1,h2,h3,h4,h5,h6') !== null;
+      });
+      if (changed) collectFrame = requestAnimationFrame(collect);
     });
     observer.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
     const resize = new ResizeObserver(scheduleTrack); resize.observe(root);

@@ -5,7 +5,7 @@ import path from 'node:path';
 let fixture: string;
 let fixtureStyles: string;
 test.beforeAll(async () => {
- const result = await build({ entryPoints: ['tests/browser/fixtures/controls.tsx'], bundle: true, write: false, outdir: 'browser-fixture', jsx: 'automatic', platform: 'browser',
+ const result = await build({ entryPoints: ['tests/browser/fixtures/controls.tsx'], bundle: true, write: false, outdir: 'browser-fixture', jsx: 'automatic', platform: 'browser', loader: { '.woff': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl' },
    define: { 'process.env.NODE_ENV': '"production"' },
    alias: Object.fromEntries(['navigation', 'image', 'dynamic', 'link'].map(name => [`next/${name}`, path.resolve(`tests/browser/fixtures/${name}.${name === 'navigation' ? 'ts' : 'tsx'}`)])),
  });

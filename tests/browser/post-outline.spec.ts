@@ -6,7 +6,7 @@ import path from 'node:path';
 let script: string, styles: string;
 test.beforeAll(async () => {
   const bundle = await build({ entryPoints: ['tests/browser/fixtures/post-outline.tsx'], bundle: true, write: false, outdir: 'outline-fixture', jsx: 'automatic', platform: 'browser',
-    define: { 'process.env.NODE_ENV': '"production"' }, alias: { 'next/navigation': path.resolve('tests/browser/fixtures/navigation.ts') }, loader: { '.woff2': 'dataurl' } });
+    define: { 'process.env.NODE_ENV': '"production"' }, alias: { 'next/navigation': path.resolve('tests/browser/fixtures/navigation.ts') }, loader: { '.woff': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl' } });
   script = bundle.outputFiles.find(file => file.path.endsWith('.js'))!.text;
   styles = bundle.outputFiles.find(file => file.path.endsWith('.css'))?.text || '';
 });

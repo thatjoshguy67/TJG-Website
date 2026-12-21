@@ -1,6 +1,6 @@
 'use client';
 import { useSesl } from './ThemeProvider';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef } from 'react';
 
 interface ProgressiveBlurProps {
   position?: 'top' | 'bottom';
@@ -31,7 +31,7 @@ function buildMask(stops: number[], position: 'top' | 'bottom'): string {
 
 export default function ProgressiveBlur({ position = 'top' }: ProgressiveBlurProps) {
   const sesl = useSesl();
-  const [topOpacity, setTopOpacity] = useState(0);
+  const overlay = useRef<HTMLDivElement>(null);
 
   const isTopBlur = position === 'top';
 
@@ -41,7 +41,10 @@ export default function ProgressiveBlur({ position = 'top' }: ProgressiveBlurPro
     const FADE_DISTANCE = 4;
     const updateOpacity = () => {
       const progress = Math.min(1, Math.max(0, window.scrollY / FADE_DISTANCE));
-      setTopOpacity(progress);
+      if (overlay.current && overlay.current.style.opacity !== String(progress)) {
+        overlay.current.style.opacity = String(progress);
+        overlay.current.style.visibility = progress ? 'visible' : 'hidden';
+      }
     };
 
     updateOpacity();
@@ -53,11 +56,13 @@ export default function ProgressiveBlur({ position = 'top' }: ProgressiveBlurPro
 
   return (
     <div
+      ref={overlay}
       className={`progressive-blur-overlay progressive-blur-overlay--${position}`}
       aria-hidden="true"
       style={{
-        opacity: isTopBlur ? topOpacity : 1,
-        transition: isTopBlur ? 'opacity 180ms ease-out' : undefined,
+        opacity: isTopBlur ? 0 : 1,
+        transition: isTopBlur ? 'opacity 180ms ease-out, visibility 180ms' : undefined,
+        visibility: isTopBlur ? 'hidden' : undefined,
       }}
     >
       {!sesl && BLUR_LAYERS.map((layer, i) => {

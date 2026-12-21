@@ -100,13 +100,13 @@ function projectFromConfig(value: unknown): Project | null {
   };
 }
 
-export async function getProjects(): Promise<Project[]> {
+export async function getProjects(config?: Record<string, unknown>): Promise<Project[]> {
   const connectionString = process.env.EDGE_CONFIG;
   if (!connectionString) return DEFAULT_PROJECTS;
 
   try {
     // Do not persist this read in Next's Data Cache: edits must work without a deploy.
-    const value = await createClient(connectionString, { cache: 'no-store' }).get('projects');
+    const value = config ? config['projects'] : await createClient(connectionString, { cache: 'no-store' }).get('projects');
     if (!Array.isArray(value)) return DEFAULT_PROJECTS;
     return value.map(projectFromConfig).filter((project): project is Project => project !== null);
   } catch {

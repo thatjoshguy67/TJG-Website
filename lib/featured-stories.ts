@@ -20,13 +20,12 @@ function isValidStory(obj: unknown): obj is FeaturedStory {
   );
 }
 
-export async function getFeaturedStories(): Promise<FeaturedStory[]> {
+export async function getFeaturedStories(config?: Record<string, unknown>): Promise<FeaturedStory[]> {
   const connectionString = process.env.EDGE_CONFIG;
   if (!connectionString) return [];
 
   try {
-    const client = createClient(connectionString);
-    const value = await client.get("featured-stories");
+    const value = config ? config['featured-stories'] : await createClient(connectionString).get("featured-stories");
 
     if (Array.isArray(value)) {
       return (value as unknown[]).filter(isValidStory).map(story => ({ ...story, url: safeContentHref(story.url), thumbnail: safeContentHref(story.thumbnail, true) })).filter(story => story.url && story.thumbnail);

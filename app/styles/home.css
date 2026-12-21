@@ -89,6 +89,7 @@
   to {
     --hero-reveal-inner: 105%;
     --hero-reveal-outer: 123%;
+    visibility: hidden;
   }
 }
 
@@ -2624,3 +2625,5 @@ html[data-theme="dark"] .home-fact-icon-f1 img {
 @media (prefers-reduced-motion: reduce) {
   .publications-marquee, .stack-marquee { animation: none; }
 }
+
+.hero-section[data-offscreen] .hero-scroll-arrow { animation-play-state: paused; }

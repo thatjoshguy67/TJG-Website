@@ -8,7 +8,7 @@ let styles: string;
 test.beforeAll(async () => {
   const bundle = await build({
     entryPoints: ['tests/browser/fixtures/blog-layout.tsx'], bundle: true, write: false,
-    outdir: 'browser-fixture', jsx: 'automatic', platform: 'browser',
+    outdir: 'browser-fixture', jsx: 'automatic', platform: 'browser', loader: { '.woff': 'dataurl', '.woff2': 'dataurl', '.ttf': 'dataurl' },
     define: { 'process.env.NODE_ENV': '"production"' },
     alias: Object.fromEntries(['navigation', 'image', 'dynamic', 'link'].map(name =>
       [`next/${name}`, path.resolve(`tests/browser/fixtures/${name}.${name === 'navigation' ? 'ts' : 'tsx'}`)])),

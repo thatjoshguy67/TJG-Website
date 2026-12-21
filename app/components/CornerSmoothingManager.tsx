@@ -214,7 +214,8 @@ export function CornerSmoothingManager({ enabled }: { enabled: boolean }) {
           removed ||= Array.from(record.removedNodes).some(node => node instanceof Element);
         } else if (record.attributeName === 'data-no-smooth-corners' && record.target instanceof Element) {
           enqueue(record.target);
-        } else if (record.target instanceof HTMLElement && (candidates.has(record.target) || record.target.matches(selector))) {
+        } else if (record.target instanceof HTMLElement && (candidates.has(record.target) ||
+          (record.attributeName !== 'style' && record.target.matches(selector)))) {
           const element = record.target;
           if (record.attributeName === 'class' && shapeClasses.get(element) === shapeClass(element)) continue;
           if (record.attributeName === 'style' && inlineRadiusSignatures.get(element) === inlineRadiusSignature(element)) continue;

@@ -1273,6 +1273,10 @@ test('button shapes persist and highlight flat dialog actions', async ({ page })
   await page.goto('/settings');
   await page.locator('label[for=button-shapes]').click();
   await page.reload();
+  // Wait for the hydrated preferences before checking the restored switch.
+  // WebKit can expose the streamed, unchecked markup during reload.
+  await expect(page.locator('main .theme-card-preview').first()).toBeVisible();
+  await expect(page.locator('#button-shapes')).toHaveCount(1);
   await expect(page.locator('#button-shapes')).toBeChecked();
   await page.getByRole('button', { name: /^Blur effects/ }).click();
   await expect(page.getByRole('button', { name: 'Apply' })).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
@@ -1578,7 +1582,7 @@ test('adaptive blur recommendation remembers dismissal and respects the saved se
 
 test('spinners overlap the trigger and keep the current option focused', async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: 'ff-one-ui-sans-flex-enabled', value: 'true', url: baseURL! }]);
-  await page.route('**/fonts/one-ui-sans-flex.woff2', route => route.fulfill({
+  await page.route('**/fonts/one-ui-sans-flex.woff2*', route => route.fulfill({
     path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2',
   }));
   await page.goto('/playground');

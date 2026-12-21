@@ -1,9 +1,10 @@
 import { FitTitle } from './FlexTypography';
 import Image from 'next/image';
+import { thumbnailLoader } from '../../lib/thumbnailLoader';
 import BlogThumbnail from './BlogThumbnail';
 import { searchMatches } from './SearchMatches';
 import { bypassShopImageOptimization } from '../../lib/shopImages';
-import Link from 'next/link';
+import ArticleLink from './ArticleLink';
 import { OPEN_TRANSITION } from './ui/transitionTypes';
 import type { ComponentProps } from 'react';
 import { Download } from '@thatjoshguy/oneui-icons';
@@ -83,10 +84,10 @@ export function ShopContentCard({ product }: { product: GumroadProduct }) {
   );
 }
 
-export function BlogContentCard({ post, categories = [], preload = false, highlight }: { post: BlogSummary; categories?: string[]; preload?: boolean; highlight?: string }) {
+export function BlogContentCard({ eager = false, post, categories = [], preload = false, highlight }: { eager?: boolean; post: BlogSummary; categories?: string[]; preload?: boolean; highlight?: string }) {
   const featuredImageUrl = post.featuredImageUrl;
   return (
-    <Link href={`/blog/${post.slug}`} prefetch transitionTypes={OPEN_TRANSITION} className="list blog-index-card">
+    <ArticleLink href={`/blog/${post.slug}`} prefetch={eager} transitionTypes={OPEN_TRANSITION} className="list blog-index-card">
       <div className={`blog-card-container${featuredImageUrl ? ' blog-card-container--image' : ' blog-card-container--fallback'}`}>
         <div className="blog-card-background" aria-hidden="true">
           <BlogThumbnail
@@ -118,17 +119,18 @@ export function BlogContentCard({ post, categories = [], preload = false, highli
           </div>
         </div>
       </div>
-    </Link>
+    </ArticleLink>
   );
 }
 
-export function CarouselContentCard({ post, ...linkProps }: { post: RecentBlogPost } & Omit<ComponentProps<typeof Link>, 'href' | 'children'>) {
+export function CarouselContentCard({ post, ...linkProps }: { post: RecentBlogPost } & Omit<ComponentProps<typeof ArticleLink>, 'href' | 'children'>) {
   return (
-    <Link prefetch {...linkProps} href={`/blog/${post.slug}`} transitionTypes={OPEN_TRANSITION} className={`design-project-card${linkProps.className ? ` ${linkProps.className}` : ''}`}>
+    <ArticleLink {...linkProps} href={`/blog/${post.slug}`} transitionTypes={OPEN_TRANSITION} className={`design-project-card${linkProps.className ? ` ${linkProps.className}` : ''}`}>
       <div className="design-project-thumbnail">
         {post.thumbnail && (
           <Image
             src={post.thumbnail}
+            loader={thumbnailLoader(post.thumbnail)}
             alt={post.title.replace(/<[^>]*>/g, '')}
             width={400}
             height={225}
@@ -140,6 +142,6 @@ export function CarouselContentCard({ post, ...linkProps }: { post: RecentBlogPo
         <FitTitle as="span" className="design-project-title" >{stripHtmlAndDecode(post.title)}</FitTitle>
         <span className="design-project-tag">Blog</span>
       </div>
-    </Link>
+    </ArticleLink>
   );
 }

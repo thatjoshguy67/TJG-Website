@@ -1,39 +1,37 @@
 import { getOneUiSansFlexEnabled } from '../../../lib/getOneUiSansFlexFlag';
 
-const fontUrl = 'https://api.github.com/repos/thatjoshguy67/OneUISansFlex/contents/fonts/OneUISansFlex-VF.woff2?ref=main';
+const repository = 'thatjoshguy67/OneUISansFlex';
 
-function unavailable(status: number) {
-  return new Response(null, { status, headers: { 'Cache-Control': 'no-store' } });
+// Only cache the public revision, never the result of a visitor's flag check.
+// Both faces follow pushes to main without a website build. If GitHub's API
+// is unavailable or throttled the public branch URL still serves the font.
+async function revision() {
+  try {
+    const response = await fetch(`https://api.github.com/repos/${repository}/commits/main`, {
+      headers: { Accept: 'application/vnd.github.sha' },
+      next: { revalidate: 60 },
+      signal: AbortSignal.timeout(2000),
+    });
+    if (response.ok) {
+      const sha = (await response.text()).trim();
+      if (/^[0-9a-f]{40}$/.test(sha)) return sha;
+    }
+  } catch { /* Fall through to the public branch. */ }
+  return 'main';
 }
 
 export async function GET(request: Request) {
-  const token = process.env.ONE_UI_SANS_FLEX_TOKEN;
-  if (!token || !(await getOneUiSansFlexEnabled())) return unavailable(404);
-
-  // GitHub uses the blob SHA as the ETag. Revalidate main without transferring
-  // the entire font again, even on a deployment built before the latest push.
-  const previous = request.headers.get('If-None-Match');
-  const headers = new Headers({
-    Accept: 'application/vnd.github.raw+json',
-    Authorization: `Bearer ${token}`,
+  if (!(await getOneUiSansFlexEnabled())) {
+    return new Response(null, { status: 404, headers: { 'Cache-Control': 'no-store' } });
+  }
+  const face = new URL(request.url).searchParams.get('subset') === 'latin' ? 'Latin' : 'VF';
+  const ref = await revision();
+  // The CDN serves the bytes directly. Only immutable commit URLs get a long TTL.
+  const location = ref === 'main'
+    ? `https://raw.githubusercontent.com/${repository}/main/fonts/OneUISansFlex-${face}.woff2`
+    : `https://cdn.jsdelivr.net/gh/${repository}@${ref}/fonts/OneUISansFlex-${face}.woff2`;
+  return new Response(null, {
+    status: 307,
+    headers: { Location: location, 'Cache-Control': 'private, no-cache' },
   });
-  if (previous && /^"[0-9a-f]{40}"$/.test(previous)) headers.set('If-None-Match', previous);
-
-  const font = await fetch(fontUrl, {
-    headers,
-    cache: 'no-store',
-    redirect: 'error',
-    signal: AbortSignal.timeout(15000),
-  }).catch(() => null);
-  if (!font || (font.status !== 200 && font.status !== 304)) return unavailable(502);
-
-  const responseHeaders = new Headers({
-    // Multiple outline revisions can share a version number. Validate the
-    // cached bytes by blob SHA on each load, including back-to-back previews.
-    'Cache-Control': 'private, no-cache',
-    'Content-Type': 'font/woff2',
-  });
-  const etag = font.headers.get('ETag');
-  if (etag) responseHeaders.set('ETag', etag);
-  return new Response(font.body, { status: font.status, headers: responseHeaders });
 }

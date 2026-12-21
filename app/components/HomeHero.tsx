@@ -1,8 +1,7 @@
-"use client";
 
 import Image from "next/image";
 import { Education } from "@thatjoshguy/oneui-icons";
-import { useLayoutEffect } from "react";
+import HomeHeroMotion from './HomeHeroMotion';
 import HomeMesh from "./HomeMesh";
 import AnimatedText from "./AnimatedText";
 
@@ -10,15 +9,6 @@ export default function HomeHero({ environmentLabel, isCollege = false }: {
   environmentLabel: "Beta" | "Dev" | null;
   isCollege?: boolean;
 }) {
-  useLayoutEffect(() => {
-    // The document's original load type survives every in-app Back navigation.
-    if (document.documentElement.hasAttribute('data-restoring-history')) return;
-    const navigationEntry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
-    if (navigationEntry?.type === "reload" && !window.location.hash && window.scrollY > 0) {
-      window.scrollTo(0, 0);
-    }
-  }, []);
-
   return (
     <div className="hero-role-wrapper">
       {environmentLabel && (
@@ -27,6 +17,7 @@ export default function HomeHero({ environmentLabel, isCollege = false }: {
       {/* Hero Section */}
       <div className="hero-section">
         <HomeMesh />
+        <HomeHeroMotion />
         <div className="hero-intro">
           {isCollege && (
             <span className="hero-college-icon" role="img" aria-label="College portfolio">

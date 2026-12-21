@@ -1,3 +1,4 @@
+import '../styles/footer-shop.css';
 import Image from "next/image";
 
 const socialLinks = [

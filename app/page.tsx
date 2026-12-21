@@ -8,9 +8,10 @@ import { getTwidgetStoreButtonsEnabled } from "../lib/getTwidgetStoreButtonsFlag
 import { getMiscSectionEnabled } from "../lib/getMiscSectionFlag";
 import { getRecentBlogPostsEnabled } from "../lib/getRecentBlogPostsFlag";
 import { getRecentBlogPosts } from "../lib/recent-blog-posts";
+import { createClient } from '@vercel/edge-config';
 import { getHomeProfileFacts } from "../lib/home-profile";
 import { getSiteEdition, getSiteContext } from "../lib/siteEdition";
-import HomeClient from "./components/HomeClient";
+import HomeClient, { RecentPostsSection } from "./components/HomeClient";
 import { DiscordSuggestion } from './components/DiscordPopup';
 import HomeHero from "./components/HomeHero";
 import TopAppBar from "./components/TopAppBar";
@@ -46,16 +47,30 @@ export default async function Home() {
   );
 }
 
+async function RecentPosts() {
+  return <RecentPostsSection posts={await getRecentBlogPosts(6)} />;
+}
+
+async function homeConfig() {
+  if (!process.env.EDGE_CONFIG) return {};
+  try {
+    return await createClient(process.env.EDGE_CONFIG, { cache: 'no-store' })
+      .getAll(['featured-stories', 'projects', 'home-profile-facts']);
+  } catch {
+    // Preserve independent fallbacks if only the batch request failed.
+    return undefined;
+  }
+}
+
 async function HomeSections() {
-  const [popularStoriesEnabled, projectsEnabled, miscSectionEnabled, recentBlogPostsEnabled, twidgetStoreButtonsEnabled] = await Promise.all([
+  const [popularStoriesEnabled, projectsEnabled, miscSectionEnabled, recentBlogPostsEnabled, twidgetStoreButtonsEnabled, config] = await Promise.all([
     getPopularStoriesEnabled(), getProjectsEnabled(), getMiscSectionEnabled(), getRecentBlogPostsEnabled(),
-    getTwidgetStoreButtonsEnabled(),
+    getTwidgetStoreButtonsEnabled(), homeConfig(),
   ]);
-  const [featuredStories, projects, recentBlogPosts, profileFacts] = await Promise.all([
-    popularStoriesEnabled ? getFeaturedStories() : Promise.resolve([]),
-    projectsEnabled ? getProjects() : Promise.resolve([]),
-    recentBlogPostsEnabled ? getRecentBlogPosts(6) : Promise.resolve([]),
-    getHomeProfileFacts(),
+  const [featuredStories, projects, profileFacts] = await Promise.all([
+    popularStoriesEnabled ? getFeaturedStories(config) : [],
+    projectsEnabled ? getProjects(config) : [],
+    getHomeProfileFacts(config),
   ]);
   return (
     <HomeClient
@@ -65,8 +80,9 @@ async function HomeSections() {
       projectsEnabled={projectsEnabled}
       twidgetStoreButtonsEnabled={twidgetStoreButtonsEnabled}
       miscSectionEnabled={miscSectionEnabled}
-      recentBlogPostsEnabled={recentBlogPostsEnabled}
-      recentBlogPosts={recentBlogPosts}
+      recentPosts={recentBlogPostsEnabled && (
+        <Suspense fallback={null}><RecentPosts /></Suspense>
+      )}
       profileFacts={profileFacts}
     />
   );

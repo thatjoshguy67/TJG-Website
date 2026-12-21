@@ -1,4 +1,5 @@
 'use client';
+import '../../lib/richBlog/rich-blog.css';
 import { ActionRow, CategoryHeader, ItemGroup } from '../components/ui/Rows';
 import { RichBlogBlock } from '../../lib/richBlog/RichBlogBlock';
 import type { AccordionUi } from '../../lib/richBlog/Accordion';

@@ -31,12 +31,14 @@ export default function LightboxClient() {
   useEffect(() => {
     const scope = document.getElementById('main-content');
     if (!scope) return;
-    const images = () => Array.from(scope.querySelectorAll<HTMLImageElement>('.body-text img'))
-      .filter(img => !img.closest('.ko-compare, .rich-blog-compare, .wp-block-jetpack-image-compare, button, a'));
+    const eligible = (img: HTMLImageElement) => img.matches('.body-text img') &&
+      !img.closest('.ko-compare, .rich-blog-compare, .wp-block-jetpack-image-compare, button, a');
+    const images = () => Array.from(scope.querySelectorAll<HTMLImageElement>('.body-text img')).filter(eligible);
     const previous = new Map<HTMLImageElement, { role: string | null; tab: string | null; label: string | null; alt: string | null }>();
-    const prepare = () => {
-      for (const img of images()) {
-        if (previous.has(img)) continue;
+    const prepare = (root: Element) => {
+      const added = root instanceof HTMLImageElement ? [root] : root.querySelectorAll('img');
+      for (const img of added) {
+        if (previous.has(img) || !eligible(img)) continue;
         previous.set(img, { role: img.getAttribute('role'), tab: img.getAttribute('tabindex'), label: img.getAttribute('aria-label'), alt: img.getAttribute('alt') });
         img.setAttribute('role', 'button'); img.tabIndex = 0;
         img.setAttribute('aria-label', `Expand image${img.alt ? `: ${img.alt}` : ''}`);
@@ -44,8 +46,14 @@ export default function LightboxClient() {
         if (!img.alt) img.alt = 'Expand image';
       }
     };
-    prepare();
-    const observer = new MutationObserver(prepare);
+    prepare(scope);
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node instanceof Element && scope.contains(node)) prepare(node);
+        }
+      }
+    });
     observer.observe(scope, { childList: true, subtree: true });
     const activate = (event: MouseEvent | KeyboardEvent) => {
       if (event instanceof KeyboardEvent && !['Enter', ' '].includes(event.key)) return;
