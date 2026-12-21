@@ -1332,7 +1332,10 @@ test('the home suggestion remembers dismissal independently of Playground', asyn
   await dismiss.click();
   await expect(page.locator('.ui-suggestion')).toHaveCount(0);
   await page.reload();
-  await expect(page.locator('.main-content')).toBeVisible();
+  // The streamed fallback also has .main-content. Wait for the hydrated home
+  // section before checking a suggestion that only appears after hydration.
+  await expect(page.locator('.home-facts-list:visible')).toHaveCSS('clip-path', /^path\(/);
+  expect(await page.evaluate(() => localStorage.getItem('discordPopupDismissed'))).toBe('1');
   await expect(dismiss).toHaveCount(0);
   await page.goto('/playground');
   await expect(dismiss).toBeVisible();
