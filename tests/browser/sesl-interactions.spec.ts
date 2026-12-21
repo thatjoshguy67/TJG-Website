@@ -151,10 +151,11 @@ test('Settings and Feature Flags slide once without a second fade on open or bac
     });
   });
   await page.goto('/settings');
-  const hero = page.locator('.top-app-bar-hero');
+  await expect(page.locator('.top-app-bar')).toHaveAttribute('data-layout-ready', 'true');
+  const hero = page.locator('#main-content .top-app-bar-hero');
   await expect(hero).toHaveCSS('animation-name', 'fadeInUp');
   for (const [selector, slide] of [
-    ['a[href="/settings/feature-flags"]', 'sesl-slide-from-end'],
+    ['#main-content a[href="/settings/feature-flags"]', 'sesl-slide-from-end'],
     ['.top-app-bar a[aria-label="Back"]', 'sesl-slide-from-start-third'],
   ]) {
     await page.locator(selector).click();
@@ -174,7 +175,7 @@ for (const compact of [false, true]) test(`search slides between the tabs and th
   await page.setViewportSize({ width: 510, height: 640 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/blog');
-  await expect(page.locator('.floating-search-anchor')).toHaveAttribute('data-fab-state', 'closed');
+  await expect(page.locator('#main-content .floating-search-anchor')).toHaveAttribute('data-fab-state', 'closed');
   const fab = page.locator('.mobile-search-fab');
   const tabs = page.locator('.mobile-nav-tabs');
   // Measure after scrolling to the card so Back restores the same row.
@@ -402,7 +403,7 @@ test('opaque search keeps the selected option in the popup without moving the pa
   await input.fill('design');
   const panel = page.locator('.post-search-results');
   await expect(panel.getByRole('option').nth(3)).toBeVisible();
-  for (const surface of [panel, page.locator('.post-search-bar')]) {
+  for (const surface of [panel, page.locator('#main-content .post-search-bar')]) {
     await expect(surface).toHaveCSS('backdrop-filter', 'none');
   }
   for (const target of ['.post-search-find-step', '.post-search-clear']) {
@@ -808,7 +809,7 @@ test('the compact title releases after a short second scroll', async ({ page }) 
 test('keyboard search reveals the mobile field, preserves the query and hands back to the FAB', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/blog');
-  const plate = page.locator('.floating-search-anchor');
+  const plate = page.locator('#main-content .floating-search-anchor');
   await expect(plate).toHaveAttribute('data-fab-state', 'closed');
   await page.keyboard.press('Control+k');
   await expect(plate).toHaveAttribute('data-fab-state', 'open');
@@ -1152,7 +1153,7 @@ test('flag search uses the post field and hands back to the edge FAB on phones',
   const width = page.viewportSize()!.width;
   const mobile = width < 700;
   const fab = page.locator('.mobile-search-fab');
-  const bar = page.locator('.post-search-bar');
+  const bar = page.locator('#main-content .post-search-bar');
   const search = page.getByRole('searchbox', { name: 'Search flags' });
   await expect(page.locator('.ui-flag-filters .ui-edit, .mobile-nav-tabs')).toHaveCount(0);
   if (mobile) {
@@ -1170,7 +1171,7 @@ test('flag search uses the post field and hands back to the edge FAB on phones',
   expect(await bar.evaluate(el => el.style.clipPath)).toBe('');
   await expect(bar).toHaveCSS('backdrop-filter', /blur\(/);
   await search.fill('  PREVIEW normal or college  ');
-  await expect(page.locator('.feature-flags .ui-row-title')).toHaveText(['Blog content']);
+  await expect(page.locator('#main-content .feature-flags .ui-row-title')).toHaveText(['Blog content']);
   await search.fill('no such flag');
   await expect(page.getByText('No matching flags')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -1188,7 +1189,7 @@ test('filters and select all change only the visible overrides', async ({ page }
   await page.goto('/settings/feature-flags');
   await page.getByRole('button', { name: 'Overridden', exact: true }).click();
   await expect(page.locator('.feature-flags .ui-row')).toHaveCount(3);
-  const name = await page.locator('.feature-flags .ui-row-title').first().innerText();
+  const name = await page.locator('#main-content .feature-flags .ui-row-title').first().innerText();
   await page.getByRole('button', { name: 'Select overrides' }).click();
   const search = page.getByRole('searchbox', { name: 'Search flags' });
   await page.keyboard.press('Control+k');
@@ -1200,7 +1201,7 @@ test('filters and select all change only the visible overrides', async ({ page }
   await expect(search).toBeFocused();
   await page.getByRole('button', { name: 'Clear search' }).click();
   const actions = (await page.locator('.ui-selection-actions').boundingBox())!;
-  expect(actions.y + actions.height).toBeLessThan((await page.locator('.post-search-bar').boundingBox())!.y);
+  expect(actions.y + actions.height).toBeLessThan((await page.locator('#main-content .post-search-bar').boundingBox())!.y);
   await page.keyboard.press('Escape');
   await expect(page.locator('.ui-context-bar [role=status]')).toHaveText('1 selected');
   await page.getByRole('button', { name: 'Reset selected' }).click();
@@ -1415,7 +1416,7 @@ test('dragging a held override extends and reverses the selection range', async 
   await page.setViewportSize({ width: 470, height: 1000 });
   await page.goto('/settings/feature-flags');
   await page.getByRole('button', { name: 'Overridden', exact: true }).click();
-  const list = page.locator('.feature-flags');
+  const list = page.locator('#main-content .feature-flags');
   const rows = list.locator('[data-select-key]');
   await expect(rows).toHaveCount(3);
   await list.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
@@ -1490,7 +1491,7 @@ test('wide Settings opens Feature Flags and About as full pages', async ({ page 
     expect(detail.x).toBeCloseTo(settings.x, 0);
     expect(detail.width).toBeCloseTo(settings.width, 0);
     if (path === 'feature-flags') {
-      const field = (await page.locator('.post-search-bar').boundingBox())!;
+      const field = (await page.locator('#main-content .post-search-bar').boundingBox())!;
       expect(Math.abs(field.x + field.width / 2 - detail.x - detail.width / 2)).toBeLessThan(2);
     }
     await page.getByRole('link', { name: 'Back', exact: true }).click();
@@ -1734,7 +1735,7 @@ test('desktop search keeps the compensated glass tone across themes', async ({ p
   await page.setViewportSize({ width: 980, height: 800 });
   await page.goto('/settings/feature-flags');
   await page.addStyleTag({ content: 'body::before { content:""; position:fixed; inset:0; background:var(--sample); z-index:1; }' });
-  const search = page.locator('.post-search-bar');
+  const search = page.locator('#main-content .post-search-bar');
   for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);

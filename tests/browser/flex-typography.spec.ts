@@ -144,8 +144,9 @@ test('collapse follows the header, taps settle, and the compact rail condenses',
 test('list presses change only grade on both lines and skip disabled items', async ({ page }) => {
   await page.goto('/playground');
   await page.evaluate(() => document.fonts.ready);
-  const info = page.locator('.ui-row[data-row-kind="information"]').filter({ hasText: 'Site appearance' });
-  const toggle = page.locator('label[for="demo-list-switch"]');
+  const main = page.getByRole('main');
+  const info = main.locator('.ui-row[data-row-kind="information"]').filter({ hasText: 'Site appearance' });
+  const toggle = main.locator('label[for="demo-list-switch"]');
   for (const row of [info, toggle]) {
     const title = row.locator('.ui-row-title');
     const summary = row.locator('.ui-row-summary');

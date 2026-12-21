@@ -27,10 +27,10 @@ for (const width of [320, 390, 475, 600, 699]) {
     expect(tabs.x).toBeCloseTo((width - withFab) / 2, 0);
     expect(button.x - tabs.x - tabs.width).toBeCloseTo(5, 0);
     expect(button.width).toBeCloseTo(56, 0);
-    await expect(page.locator('.floating-search-anchor')).toHaveAttribute('data-fab-state', 'closed');
+    await expect(page.locator('#main-content .floating-search-anchor')).toHaveAttribute('data-fab-state', 'closed');
     await fab.click();
     await expect(page.getByRole('textbox', { name: 'Search blog', exact: true })).toBeFocused();
-    const plate = page.locator('.floating-search-bar');
+    const plate = page.locator('#main-content .floating-search-bar');
     await expect.poll(async () => (await plate.boundingBox())!.width).toBeCloseTo(expected, 0);
     await expect.poll(async () => (await page.locator('.mobile-nav-tabs').boundingBox())!.width).toBeCloseTo(expected, 0);
     expect((await plate.boundingBox())!.x).toBeCloseTo((width - expected) / 2, 0);
