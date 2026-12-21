@@ -262,8 +262,20 @@ test('letters widen upright on hover and tap without moving the name', async ({ 
   await page.mouse.move(0, 0);
   await expect(glyph).toHaveCSS('font-variation-settings', /"wdth" 100/);
   if (hasTouch) {
+    // WebKit can finish the 160ms tap response before the driver polls the DOM.
+    const tap = await glyph.evaluateHandle(el => {
+      const widths: string[] = [];
+      const observer = new MutationObserver(() => {
+        widths.push(el.style.fontVariationSettings);
+      });
+      observer.observe(el, { attributes: true, attributeFilter: ['style'] });
+      return { observer, widths };
+    });
     await letter.tap();
-    await expect(glyph).toHaveAttribute('style', /"wdth" 12[0-5]/);
+    await expect.poll(() => tap.evaluate(({ widths }) => widths.join(' '))).toMatch(/"wdth" 12[0-5]/);
+    await tap.evaluate(({ observer }) => observer.disconnect());
+    await tap.dispose();
+    await expect(glyph).not.toHaveAttribute('style');
     await expect(glyph).toHaveCSS('font-variation-settings', /"wdth" 100/);
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -367,6 +379,8 @@ test('in-post search grades literal matches without changing article markup', as
   await expect(page.locator('.post-reader .body-text h2').first()).toHaveCSS('font-variation-settings', /"ROND" 32/);
   await page.locator('.mobile-search-fab').click();
   const input = page.getByRole('combobox', { name: 'Search in post' });
+  // Focus starts on pointer down. The field rejoins the tab order after expansion.
+  await expect(input).toHaveJSProperty('tabIndex', 0);
   await expect(input).toBeFocused();
   await expect.poll(() => input.evaluate(el => getComputedStyle(el, '::placeholder').fontVariationSettings)).toContain('"ROND" 55');
   await input.fill('design');
