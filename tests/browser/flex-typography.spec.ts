@@ -11,6 +11,28 @@ test.beforeEach(async ({ context, baseURL }) => {
 
 const axes = (node: Locator) => node.evaluate(el => getComputedStyle(el).fontVariationSettings);
 
+test('Command K keeps the full Flex face unloaded until other scripts need it', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => Object.defineProperty(navigator, 'platform', { value: 'MacIntel' }));
+  const requests: string[] = [];
+  await page.route('**/fonts/one-ui-sans-flex.woff2*', route => {
+    requests.push(new URL(route.request().url()).search);
+    return route.fulfill({ path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2' });
+  });
+  await page.goto('/blog');
+  await expect(page.locator('.top-app-bar[data-layout-ready]')).toBeAttached();
+  await page.keyboard.press('Meta+k');
+  const chip = page.locator('.floating-search-bar kbd');
+  await expect(chip).toHaveText('Esc');
+  await page.keyboard.press('Escape');
+  await expect(chip).toHaveText('⌘ K');
+  await expect(chip).toBeVisible();
+  await page.evaluate(async () => { await document.fonts.ready; });
+  expect(requests).toEqual(['?subset=latin']);
+  await page.evaluate(async () => { await document.fonts.load('400 16px "One UI Sans Flex"', 'Ω'); });
+  expect(requests).toEqual(['?subset=latin', '']);
+});
+
 test('the local face loads while the Flex download is pending', async ({ page }) => {
   let release!: () => void;
   const blocked = new Promise<void>(resolve => { release = resolve; });
