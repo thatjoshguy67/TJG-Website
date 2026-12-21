@@ -6,6 +6,7 @@ for (const width of [320, 390, 475, 600, 699]) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await context.addCookies([
       { name: 'ff-sesl-redesign-enabled', value: 'true', url: baseURL! },
+      { name: 'ff-in-post-search-bar-enabled', value: 'true', url: baseURL! },
       { name: 'ff-blog-enabled', value: 'true', url: baseURL! },
     ]);
     await page.goto('/');

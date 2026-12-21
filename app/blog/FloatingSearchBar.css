@@ -228,7 +228,9 @@ html[data-theme="dark"] .floating-search-bar {
   padding-inline: var(--option-inset);
   background: transparent;
 }
-.blog-filter-options input { margin-inline: 0 var(--option-inset); }
+/* The 32px compound control has 6px of transparent space around its 20px ring. */
+.blog-filter-options .ui-compound { margin-inline: -6px calc(var(--option-inset) - 6px); }
+.blog-filter-options label > input { margin-inline: 0 var(--option-inset); }
 .blog-filter-options .ui-row-content { padding-inline: 0; }
 .dialogue-body:has(.blog-filter-options) { max-height: 60dvh; overflow-y: auto; }
 

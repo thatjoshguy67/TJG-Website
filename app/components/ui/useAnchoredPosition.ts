@@ -70,12 +70,20 @@ export function useAnchoredPosition(open: boolean, anchor: RefObject<HTMLElement
     const observer = new ResizeObserver(update);
     if (anchor.current) observer.observe(anchor.current);
     if (panel.current) observer.observe(panel.current);
+    // An ancestor's entrance transform can move the anchor without resizing it.
+    const onAnimationEnd = (event: AnimationEvent) => {
+      if (event.target instanceof Element && event.target.contains(anchor.current)) update();
+    };
+    document.addEventListener('animationend', onAnimationEnd);
+    document.addEventListener('animationcancel', onAnimationEnd);
     window.addEventListener('resize', update);
     window.addEventListener('scroll', update, true);
     window.visualViewport?.addEventListener('resize', update);
     window.visualViewport?.addEventListener('scroll', update);
     return () => {
       observer.disconnect();
+      document.removeEventListener('animationend', onAnimationEnd);
+      document.removeEventListener('animationcancel', onAnimationEnd);
       window.removeEventListener('resize', update);
       window.removeEventListener('scroll', update, true);
       window.visualViewport?.removeEventListener('resize', update);

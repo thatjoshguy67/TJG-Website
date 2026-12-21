@@ -10,5 +10,12 @@ export default defineConfig({
       deviceScaleFactor: 3, isMobile: true, hasTouch: true,
     } },
   ],
-  webServer: process.env.PLAYWRIGHT_BASE_URL ? undefined : { command: 'npm run start -- --port 3100', url: 'http://localhost:3100', reuseExistingServer: !process.env.CI, timeout: 30000 },
+  webServer: process.env.PLAYWRIGHT_BASE_URL ? undefined : [
+    { command: 'node tests/browser/fixtures/edge-config.mjs', url: 'http://127.0.0.1:3101/fixture/items' },
+    {
+      command: 'npm run start -- --port 3100', url: 'http://localhost:3100',
+      env: { EDGE_CONFIG: 'http://127.0.0.1:3101/fixture?token=test' },
+      reuseExistingServer: !process.env.CI, timeout: 30000,
+    },
+  ],
 });

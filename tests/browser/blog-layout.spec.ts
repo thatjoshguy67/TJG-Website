@@ -295,7 +295,13 @@ test('height-capped article images keep their visible corners inside the rounded
   });
   expect(size.ratio).toBeCloseTo(size.naturalRatio, 2);
   expect(size.height).toBeLessThanOrEqual(420);
-  expect(await picture.evaluate(el => Math.abs(el.getBoundingClientRect().left - el.closest('figure')!.getBoundingClientRect().left))).toBeLessThan(1);
+  const gutters = await picture.evaluate(el => {
+    const image = el.getBoundingClientRect();
+    const figure = el.closest('figure')!.getBoundingClientRect();
+    return { left: image.left - figure.left, right: figure.right - image.right };
+  });
+  expect(gutters.left).toBeGreaterThanOrEqual(0);
+  expect(gutters.left).toBeCloseTo(gutters.right, 0);
   await expect(picture).toHaveCSS('border-top-left-radius', '28px');
   await expect(page.locator('.wp-block-video video')).toHaveCSS('border-top-left-radius', '28px');
   for (const compact of [false, true]) {

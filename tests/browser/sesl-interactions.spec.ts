@@ -167,7 +167,10 @@ test('Settings and Feature Flags slide once without a second fade on open or bac
 });
 
 for (const compact of [false, true]) test(`search slides between the tabs and the article edge without stretching the tabs (compact=${compact})`, async ({ page, context, baseURL }) => {
-  await context.addCookies([{ name: 'ff-compact-mobile-nav-enabled', value: String(compact), url: baseURL! }]);
+  await context.addCookies([
+    { name: 'ff-compact-mobile-nav-enabled', value: String(compact), url: baseURL! },
+    { name: 'ff-in-post-search-bar-enabled', value: 'true', url: baseURL! },
+  ]);
   await page.setViewportSize({ width: 510, height: 640 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/blog');
@@ -281,7 +284,9 @@ test('returning to a visited tab and its Settings page reuses both routes', asyn
   await page.locator('.top-app-bar-settings').click();
   await expect(page).toHaveURL(/\/settings\?from=%2Fcontact$/);
   const settingsURL = page.url();
-  await page.locator('a[href="/settings/about"]').click();
+  const about = page.locator('a[href="/settings/about"]');
+  await about.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await about.click({ position: { x: 32, y: 24 } });
   await expect(page).toHaveURL(/\/settings\/about$/);
   const back = page.locator('.top-app-bar a[aria-label="Back"]');
   await back.click();
@@ -385,7 +390,8 @@ test('tablet dialog exits with a fade even if closed during entry', async ({ pag
   await expect(dialog).toHaveCount(0);
 });
 
-test('opaque search keeps the selected option in the popup without moving the page', async ({ page }) => {
+test('opaque search keeps the selected option in the popup without moving the page', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-in-post-search-bar-enabled', value: 'true', url: baseURL! }]);
   await page.addInitScript(() => localStorage.setItem('progressiveBlur', 'false'));
   await page.setViewportSize({ width: 320, height: 640 });
   await page.goto('/blog/oneui-design-kit');
@@ -673,11 +679,14 @@ test('Blog options apply category and sort together across pages and article Bac
   await edit();
   await expect(oldest).not.toBeChecked();
   const spacing = await category.evaluate(input => {
-    const radio = input.getBoundingClientRect();
+    // Align the painted ring, excluding the transparent inset of its 32px viewport.
+    const ring = input.parentElement!.querySelector<SVGCircleElement>('circle.ui-compound-on')!;
+    const radio = ring.getBoundingClientRect();
+    const stroke = parseFloat(getComputedStyle(ring).strokeWidth) / 2;
     const row = input.closest('label')!.getBoundingClientRect();
     const title = input.closest('dialog')!.querySelector('h2')!;
     const titleStart = title.getBoundingClientRect().left + parseFloat(getComputedStyle(title).paddingLeft);
-    return { start: radio.left - row.left, top: radio.top - row.top, offset: radio.left - titleStart };
+    return { start: radio.left - row.left, top: radio.top - row.top, offset: radio.left - stroke - titleStart };
   });
   expect(spacing.start).toBeCloseTo(spacing.top, 1);
   expect(spacing.offset).toBeCloseTo(0, 1);
@@ -1383,7 +1392,8 @@ test('a downward drag dismisses a sheet from content only at the scroll boundary
   const body = page.locator('.ui-dialog-body');
   await body.evaluate(el => { el.style.maxHeight = '160px'; el.scrollTop = 12; });
   const drag = async () => {
-    const bounds = (await body.boundingBox())!;
+    // Start on the preview. The switch above it owns its own pointer gestures.
+    const bounds = (await body.locator('.ui-blur-preview').boundingBox())!;
     await page.mouse.move(bounds.x + 66, bounds.y + 25);
     await page.mouse.down();
     await page.mouse.move(bounds.x + 66, bounds.y + 165, { steps: 6 });
@@ -1562,9 +1572,12 @@ test('adaptive blur recommendation remembers dismissal and respects the saved se
 
 test('spinners overlap the trigger and keep the current option focused', async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: 'ff-one-ui-sans-flex-enabled', value: 'true', url: baseURL! }]);
+  await page.route('**/fonts/one-ui-sans-flex.woff2', route => route.fulfill({
+    path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2',
+  }));
   await page.goto('/playground');
   const spinner = page.getByRole('button', { name: 'Specimen', exact: true });
-  await spinner.scrollIntoViewIfNeeded();
+  await expect(page.locator('.top-app-bar')).toHaveAttribute('data-layout-ready', 'true');
   await spinner.click();
   const menu = page.getByRole('menu', { name: 'Specimen' });
   await expect(menu.getByRole('menuitemradio', { checked: true })).toBeFocused();
@@ -1660,7 +1673,7 @@ test('flag type filters apply together, cancel independently and expose 48px chi
     return [style.height, style.borderRadius, getComputedStyle(el).borderTopWidth];
   });
   expect(pill).toEqual(['32px', '999px', '0px']);
-  await expect(page.locator('.ui-caption').filter({ hasText: 'Override this site' })).toBeVisible();
+  await expect(page.locator('.ui-caption:visible').filter({ hasText: 'Override this site' })).toBeVisible();
   await chips.nth(1).click({ position: { x: 26, y: 4 } });
   await expect(chips.nth(1)).toHaveAttribute('aria-pressed', 'true');
   await chips.first().click();

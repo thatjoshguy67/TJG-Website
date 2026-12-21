@@ -406,7 +406,8 @@ test('glass gains grade over imagery and gives it back on plain backgrounds', as
 test('keyboard presses and the active desktop outline respond to selection', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/playground');
-  const chip = page.locator('button.ui-chip:enabled').first();
+  const chip = page.getByRole('group', { name: 'Topics' }).getByRole('button', { name: 'All', exact: true });
+  await expect(page.locator('.top-app-bar')).toHaveAttribute('data-layout-ready', 'true');
   await chip.focus();
   await page.keyboard.down('Space');
   await expect(chip).toHaveCSS('font-variation-settings', /"ROND" 55/);
@@ -459,7 +460,7 @@ test('essay outline uses width and weight to distinguish current, hovered and fo
   await expectEmphasis();
 });
 
-test('long toolbar titles scroll at their natural width', async ({ page }) => {
+test('long toolbar titles with subtitles use ellipsis at their natural font width', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.goto('/playground');
   const text = page.locator('.top-app-bar-title-text');
@@ -467,10 +468,11 @@ test('long toolbar titles scroll at their natural width', async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
   await page.addStyleTag({ content: '.top-app-bar-title { max-width: 105px }' });
   await expect(text).toHaveCSS('font-variation-settings', /"wdth" 100/);
-  await expect(page.locator('.top-app-bar-title')).toHaveAttribute('data-overflow', 'true');
+  await expect(text).toHaveCSS('text-overflow', 'ellipsis');
+  await expect.poll(() => text.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
   await page.addStyleTag({ content: '.top-app-bar-title { max-width: none }' });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.locator('.top-app-bar-title')).toHaveAttribute('data-overflow', 'false');
+  await expect.poll(() => text.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(false);
   await expect(text).toHaveCSS('font-variation-settings', /"wdth" 100/);
 });
 

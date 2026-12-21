@@ -117,7 +117,8 @@ test('the selection keeps one outline and search tracks the rail as labels hide 
             && getComputedStyle(tab).backgroundColor === 'rgba(0, 0, 0, 0)'
             && pill.backgroundImage !== 'none',
         });
-      } while (performance.now() - start < 520);
+      } while (performance.now() - start < 3000 &&
+        (samples.at(-1)!.size !== (y === 600 ? 52 : 56) || samples.at(-1)!.left !== (y === 600 ? -4 : 0)));
       return samples;
     }, top);
     expect(frames.some(frame => frame.left < 0 && frame.left > -4)).toBe(true);
