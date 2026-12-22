@@ -1863,3 +1863,16 @@ test('semantic hint animation stops on input and does not replay on clear', asyn
   await input.fill('');
   await expect(hint).toHaveCSS('animation-name', 'none');
 });
+
+test('Spotify card stays mounted through pause and resume', async ({ page }) => {
+  await page.goto('/playground#activity-cards');
+  const demo = page.locator('#activity-cards');
+  const player = demo.getByRole('listitem').filter({ hasText: 'Back To U' });
+  await expect(player).toBeVisible();
+  const original = await player.evaluateHandle(element => element);
+  for (const [action, heading] of [['Pause', 'Paused'], ['Resume', 'Listening to']]) {
+    await demo.getByRole('button', { name: action, exact: true }).click();
+    await expect(demo.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+    expect(await player.evaluate((element, previous) => element === previous, original)).toBe(true);
+  }
+});

@@ -486,7 +486,9 @@ function ActivityList({ activities, now }: { activities: Activity[]; now: number
 }
 
 function activityKey(activity: Activity) {
-  return JSON.stringify([activity.type, activity.name, activity.details, activity.spotifyTrackId, activity.platform, activity.steamAppId, activity.pausedAtMs !== undefined]);
+  // Discord and Spotify can format the same track's metadata differently.
+  if (activity.spotifyTrackId) return `spotify:${activity.spotifyTrackId}`;
+  return JSON.stringify([activity.type, activity.name, activity.details, activity.platform, activity.steamAppId]);
 }
 
 const deviceIcons: Record<string, typeof ListIcMobile> = {

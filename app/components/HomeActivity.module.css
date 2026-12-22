@@ -101,7 +101,7 @@
   align-items: center;
 }
 .details > :nth-child(n+3) { grid-column: 1 / -1; }
-.activityRow[data-cover] .action {
+.activityRow[data-cover] :is(.deviceChip, .action) {
   --ui-button-fill: rgb(255 255 255 / 17%);
   --ui-button-ink: white;
   color: white;
