@@ -46,7 +46,7 @@
 .swap span:last-child { transform: translateY(100%); opacity: 0; }
 .clock[aria-pressed=true] .swap span:first-child { transform: translateY(-100%); opacity: 0; }
 .clock[aria-pressed=true] .swap span:last-child { transform: none; opacity: 1; }
-.presence, .activityRow { padding: 20px; }
+.presence > .summary, .activityRow { padding: 20px; }
 .activity .activityGroup { overflow: hidden; background: var(--surface); border-radius: 28px; }
 .activityRow { position: relative; min-width: 0; }
 .activityRow + .activityRow::before {
@@ -338,20 +338,13 @@
   .swap span, .time { transition: none; }
 }
 
-.recentGame {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--divider);
-  color: inherit;
-  text-decoration: none;
+.presence > .summary:has(+ .recentGame) {
+  margin-inline: 18px;
+  padding-inline: 2px;
+  border-bottom: 1px solid var(--divider);
 }
-.recentGame > img { flex: none; border-radius: 7px; }
-.recentGame > svg { flex: none; }
-.recentGame .iconHeading { display: flex; margin: 0 0 2px; }
-.recentGame:hover { color: var(--accent); }
+.recentGame img { flex: none; border-radius: 7px; }
+.recentGame .details .iconHeading { display: flex; margin: 0 0 2px; color: var(--secondary); font-size: 14px; }
 .skeleton {
   display: grid;
   grid-template-columns: 56px 1fr;

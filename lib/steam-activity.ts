@@ -73,6 +73,17 @@ export function parseRecentGame(html: string) {
   return id && name ? { name, steamAppId: Number(id) } : null;
 }
 
+async function desktopIcon(appid: number) {
+  const response = await fetch(`https://api.steamcmd.net/v1/info/${appid}`, {
+    next: { revalidate: 86400 }, signal: AbortSignal.timeout(3000),
+  });
+  if (!response.ok) return;
+  const hash = (await response.json()).data?.[appid]?.common?.clienticon;
+  if (typeof hash === 'string' && /^[a-f0-9]{40}$/.test(hash)) {
+    return `https://cdn.fastly.steamstatic.com/steamcommunity/public/images/apps/${appid}/${hash}.ico`;
+  }
+}
+
 async function communityIcon(appid: number) {
   const query = new URLSearchParams({ input_json: JSON.stringify({
     ids: [{ appid }], context: { language: 'english', country_code: 'GB' },
@@ -94,5 +105,9 @@ export async function recentGame() {
   });
   const game = response.ok ? parseRecentGame(await response.text()) : null;
   if (!game) return null;
-  return { ...game, icon: await communityIcon(game.steamAppId).catch(() => undefined) };
+  const [desktop, community] = await Promise.all([
+    desktopIcon(game.steamAppId).catch(() => undefined),
+    communityIcon(game.steamAppId).catch(() => undefined),
+  ]);
+  return { ...game, icon: desktop ?? community, fallbackIcon: desktop ? community : undefined };
 }

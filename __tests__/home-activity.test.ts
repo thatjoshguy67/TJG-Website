@@ -193,13 +193,20 @@ test('recent game reads the first public entry without treating history as live'
   expect(parseRecentGame('private')).toBeNull();
 });
 
-test('recent game uses the Steam community icon and keeps the title if the store is unavailable', async () => {
+test('recent game prefers the Steam desktop icon and falls back to the community icon or title', async () => {
   const row = '<div class="recent_game"><div class="game_name"><a href="https://steamcommunity.com/app/400">Portal</a></div></div>';
   const hash = 'a'.repeat(40);
-  jest.mocked(fetch).mockResolvedValueOnce(new Response(row))
-    .mockResolvedValueOnce(Response.json({ response: { store_items: [{ assets: { community_icon: hash } }] } }))
-    .mockResolvedValueOnce(new Response(row)).mockRejectedValueOnce(new Error('Unavailable'));
+  const desktop = Response.json({ data: { 400: { common: { clienticon: hash } } } });
+  const community = () => Response.json({ response: { store_items: [{ assets: { community_icon: hash } }] } });
+  jest.mocked(fetch)
+    .mockResolvedValueOnce(new Response(row)).mockResolvedValueOnce(desktop).mockResolvedValueOnce(community())
+    .mockResolvedValueOnce(new Response(row)).mockRejectedValueOnce(new Error('Unavailable')).mockResolvedValueOnce(community())
+    .mockResolvedValueOnce(new Response(row)).mockRejectedValue(new Error('Unavailable'));
   const request = new Request('http://localhost/api/home-activity?recent=1');
+  expect(await (await GET(request)).json()).toMatchObject({
+    icon: expect.stringContaining('/400/' + hash + '.ico'),
+    fallbackIcon: expect.stringContaining('/400/' + hash + '.jpg'),
+  });
   expect((await (await GET(request)).json()).icon).toContain('/400/' + hash + '.jpg');
   expect(await (await GET(request)).json()).toEqual({ name: 'Portal', steamAppId: 400 });
 });

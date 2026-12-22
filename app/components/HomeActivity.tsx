@@ -11,7 +11,7 @@ import { activityLabel, mediaTiming, mergeGameActivities, partyLabel, publicActi
 import type { Rankings } from "../../lib/spotify-top";
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Spinner from './ui/Spinner';
-import { CategoryHeader, ItemGroup } from './ui/Rows';
+import { CategoryHeader, ItemGroup, NavigationRow } from './ui/Rows';
 import { IconAction, LinkButton } from './ui/Button';
 import PlaybackProgress from './PlaybackProgress';
 import styles from './HomeActivity.module.css';
@@ -148,7 +148,7 @@ const statusLabels = {
   online: 'Online', idle: 'Idle', dnd: 'Do Not Disturb', offline: 'Offline',
 };
 
-type RecentGame = { name: string; steamAppId: number; icon?: string };
+type RecentGame = { name: string; steamAppId: number; icon?: string; fallbackIcon?: string };
 type Profile = {
   status?: keyof typeof statusLabels;
   name?: string;
@@ -188,7 +188,8 @@ function IdleActivity({ presence, connected }: { presence?: Types.Presence; conn
 }
 
 export function DiscordStatus({ profile, recent }: { profile: Profile; recent?: RecentGame | null }) {
-  const [failedIcon, setFailedIcon] = useState<string>();
+  const [failedIcons, setFailedIcons] = useState<string[]>([]);
+  const icon = [recent?.icon, recent?.fallbackIcon].find(url => url && !failedIcons.includes(url));
   const [failedAvatar, setFailedAvatar] = useState<string>();
   const { status, name, custom } = profile;
   const avatar = profile.avatar && profile.avatar !== failedAvatar ? profile.avatar : '/images/footer/discord.png';
@@ -196,7 +197,7 @@ export function DiscordStatus({ profile, recent }: { profile: Profile; recent?: 
   return (
     <section aria-label="Discord status" className={styles.activityEntry}>
       <CategoryHeader as="h3">Discord</CategoryHeader>
-      <div className={styles.presence}>
+      <ItemGroup className={styles.presence}>
         <div className={styles.summary}>
           <span className={styles.avatar}>
             <Image src={avatar} unoptimized alt="" width={56} height={56}
@@ -214,21 +215,23 @@ export function DiscordStatus({ profile, recent }: { profile: Profile; recent?: 
           </IconAction>
         </div>
         {recent && (
-          <a className={styles.recentGame} href={`https://store.steampowered.com/app/${recent.steamAppId}/`}
-            target="_blank" rel="noopener noreferrer">
-            {recent.icon && recent.icon !== failedIcon ? (
-              <Image src={recent.icon} width={32} height={32} unoptimized alt="" onError={() => setFailedIcon(recent.icon)} />
+          <NavigationRow className={styles.recentGame}
+            href={`https://store.steampowered.com/app/${recent.steamAppId}/`}
+            target="_blank" rel="noopener noreferrer"
+            leading={icon ? (
+              <Image src={icon} width={32} height={32} unoptimized alt=""
+                onError={() => setFailedIcons(previous => [...previous, icon])} />
             ) : <GameOutline size={32} color="currentColor" aria-hidden />}
-            <span className={styles.details}>
+            label={<span className={styles.details}>
               <small className={styles.iconHeading}>
                 <span className={styles.steamIcon} role="img" aria-label="Steam" />
                 Recently played
               </small>
               <ActivityLine>{recent.name}</ActivityLine>
-            </span>
-          </a>
+            </span>}
+          />
         )}
-      </div>
+      </ItemGroup>
     </section>
   );
 }

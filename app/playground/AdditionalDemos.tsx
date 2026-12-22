@@ -225,7 +225,7 @@ export function ProfileDemo() {
             custom: state === 'online' ? '🎧 On repeat' : undefined,
           }} recent={state === 'unavailable' ? null : {
             name: games.Steam.name, steamAppId: 1462040,
-            icon: 'https://cdn.fastly.steamstatic.com/steamcommunity/public/images/apps/1462040/3cf19bc8fa3bc953d68a9b46b0a7555839188da0.jpg',
+            icon: 'https://cdn.fastly.steamstatic.com/steamcommunity/public/images/apps/1462040/6c18dc2f0df085da17e70d379ba85815192d7160.ico',
           }} />
         )} />
         <SpotifyMusic rankings={sampleRankings} />
