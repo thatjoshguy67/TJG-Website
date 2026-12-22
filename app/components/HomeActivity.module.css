@@ -19,7 +19,7 @@
   cursor: pointer;
   border: none;
 }
-.clock, .time, .summary, .music a, .tabs {
+.summary, .music a, .tabs {
   display: flex;
   align-items: center;
 }
@@ -27,25 +27,64 @@
   background: var(--surface);
   border-radius: 28px;
 }
-.clock {
-  justify-content: center;
-  gap: 8px;
-  padding: 16px 8px;
+.activity .clock {
+  display: grid;
+  container-type: inline-size;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  text-align: start;
+}
+.clockFace {
+  grid-area: 1 / 2;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: clamp(10px, 3.5cqi, 18px);
+  padding: 12px clamp(16px, 5cqi, 26px) 12px clamp(10px, 3cqi, 16px);
+  min-height: 88px;
+  box-sizing: border-box;
+}
+.dial {
+  grid-area: 1 / 1;
+  margin-inline-start: clamp(12px, 4cqi, 20px);
+  width: clamp(46px, 15cqi, 60px);
+  color-scheme: light dark;
+  --dial-face: light-dark(white, #252528);
+  --dial-marks: light-dark(#202122, #dedede);
+  color: light-dark(#070707, white);
+}
+:global(html[data-theme="dark"]) .dial { color-scheme: dark; }
+:global(html[data-theme="light"]) .dial { color-scheme: light; }
+.clockHand { transform-origin: 50% 50%; }
+@media (prefers-reduced-motion: no-preference) {
+  .clockHand { transition: transform .48s cubic-bezier(.2, 0, 0, 1); }
+}
+.clockPlace { display: grid; gap: 2px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.clock .clockPlace strong, .clockDigits { font-weight: 600; font-variation-settings: "wdth" 105; }
+.clock .clockPlace strong { font-size: 20px; }
+.clockPlace > span {
+  font: 400 clamp(13px, 3.4cqi, 14px)/1.3 var(--one-ui-sans), sans-serif;
+  color: var(--secondary);
+  letter-spacing: normal;
+}
+.clockDigits {
+  display: flex;
+  flex: none;
+  font-size: clamp(30px, 9.5cqi, 42px);
+  line-height: 1.05;
+  letter-spacing: -.035em;
   font-variant-numeric: tabular-nums;
 }
-.clock > svg, .clock[aria-pressed=true] .time { color: var(--accent); }
-.time {
-  gap: 7px;
-  border-left: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);
-  margin-left: 7px;
-  padding-left: 15px;
-  transition: color .2s;
+.clockDigit { overflow: hidden; height: 1.05em; }
+.digitStrip { display: grid; }
+.clock[aria-pressed=true] .digitStrip { transform: translateY(-50%); }
+@media (prefers-reduced-motion: no-preference) {
+  .digitStrip { transition: transform .48s cubic-bezier(.2, 0, 0, 1); }
 }
-.swap { display: grid; overflow: hidden; }
-.swap span { grid-area: 1/1; transition: transform .24s, opacity .2s; }
-.swap span:last-child { transform: translateY(100%); opacity: 0; }
-.clock[aria-pressed=true] .swap span:first-child { transform: translateY(-100%); opacity: 0; }
-.clock[aria-pressed=true] .swap span:last-child { transform: none; opacity: 1; }
+.clock:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .presence > .summary, .activityRow { padding: 20px; }
 .activity .activityGroup { overflow: hidden; background: var(--surface); border-radius: 28px; }
 .activityRow { position: relative; min-width: 0; }
@@ -334,9 +373,6 @@
   .period :global(.ui-spinner)::before { content: ''; position: absolute; inset: -7px 0; }
 }
 .period select { height: 26px; background: transparent; }
-@media (prefers-reduced-motion: reduce) {
-  .swap span, .time { transition: none; }
-}
 
 .presence > .summary:has(+ .recentGame) {
   margin-inline: 18px;

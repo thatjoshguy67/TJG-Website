@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useLanyard, type Types } from 'use-lanyard';
 import {
-  AppsOutline, GameOutline, VideoOutline, VideoCallOutline, Music, ControlPause, Sports, Discord, FilterBy, LocationOutline, FoldOutline, Laptop, LaptopOutline, SystemuiIcBuds4Solid, Tv,
+  AppsOutline, GameOutline, VideoOutline, VideoCallOutline, Music, ControlPause, Sports, Discord, FilterBy, FoldOutline, Laptop, LaptopOutline, SystemuiIcBuds4Solid, Tv,
   ListIcMobile, Desktop, Tablet, Headphones, ListIcTrueWirelessEarbuds,
   ListIcAiSpeaker, ListIcGameDevice, Car, Watch,
 } from '@thatjoshguy/oneui-icons';
@@ -16,37 +16,129 @@ import { IconAction, LinkButton } from './ui/Button';
 import PlaybackProgress from './PlaybackProgress';
 import styles from './HomeActivity.module.css';
 
-const london = new Intl.DateTimeFormat('en-GB', {
-  hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London', timeZoneName: 'short',
-});
-const local = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' });
+const clockFormat = { hour: '2-digit', minute: '2-digit', timeZoneName: 'long' } as const;
+const ukTime = new Intl.DateTimeFormat('en-GB', { ...clockFormat, timeZone: 'Europe/London' });
 
-export function LocalTime() {
-  const [now, setNow] = useState<Date>();
-  const [visitor, setVisitor] = useState(false);
-  useEffect(() => {
-    const update = () => setNow(new Date());
-    update();
-    const timer = setInterval(update, 1000);
-    return () => clearInterval(timer);
-  }, []);
+function clockReading(format: Intl.DateTimeFormat, now: Date) {
+  const parts = Object.fromEntries(format.formatToParts(now).map(({ type, value }) => [type, value]));
+  return { digits: parts.hour + ':' + parts.minute, zone: parts.timeZoneName };
+}
+
+function clockTimes(now: Date) {
+  return {
+    uk: clockReading(ukTime, now),
+    local: clockReading(new Intl.DateTimeFormat('en-GB', clockFormat), now),
+  };
+}
+
+// Samsung Clock's small analogue widget uses a 360-unit dial.
+const dialMarks = Array.from({ length: 60 }, (_, index) => (
+  <g key={index} transform={`rotate(${index * 6} 180 180)`}>
+    <path d="M180 5v8" strokeWidth="3" />
+    {index % 5 === 0 && <path d="M180 22.4v15.7" strokeWidth="5.5" />}
+  </g>
+));
+
+function ClockHand({ angle, length }: { angle: number; length: number }) {
+  // Keep completed turns so CSS always interpolates towards a larger angle.
+  const [rotation, setRotation] = useState(angle);
+  const advance = (angle - rotation % 360 + 360) % 360;
+  if (advance) setRotation(rotation + advance);
 
   return (
+    <g className={styles.clockHand} style={{ transform: `rotate(${rotation}deg)` }}>
+      <path d={`M180 180v-${length}`} />
+    </g>
+  );
+}
+
+function AnalogueClock({ times, visitor }: { times?: ReturnType<typeof clockTimes>; visitor: boolean }) {
+  const seconds = useRef<SVGGElement>(null);
+  const ready = !!times;
+  useEffect(() => {
+    const hand = seconds.current;
+    if (!hand) return;
+    const tick = () => hand.setAttribute('transform', `rotate(${new Date().getSeconds() * 6} 180 180)`);
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [ready]);
+
+  const time = visitor ? times?.local : times?.uk;
+  const [hour, minute] = time?.digits.split(':').map(Number) ?? [0, 0];
+  return (
+    <svg className={styles.dial} viewBox="0 0 360 360" strokeLinecap="round" aria-hidden>
+      <circle cx="180" cy="180" r="180" fill="var(--dial-face)" />
+      <g stroke="var(--dial-marks)">{dialMarks}</g>
+      {time && <>
+        <g stroke="currentColor" strokeWidth="12">
+          <ClockHand angle={(hour % 12) * 30 + minute / 2} length={88} />
+          <ClockHand angle={minute * 6} length={149} />
+        </g>
+        <g ref={seconds} fill="#f02819" stroke="#f02819">
+          <path d="M180 8V180" strokeWidth="3" />
+          <path d="M180 168V201" strokeWidth="6" />
+          <circle cx="180" cy="180" r="9" />
+        </g>
+      </>}
+    </svg>
+  );
+}
+
+function ClockFace({ times, visitor }: { times?: ReturnType<typeof clockTimes>; visitor: boolean }) {
+  const uk = times?.uk.digits ?? '––:––';
+  const local = times?.local.digits ?? uk;
+  return (
+    <span className={styles.clockFace}>
+      <span className={styles.clockPlace}>
+        <strong>{visitor ? 'Your time' : 'UK'}</strong>
+        <span>{visitor ? times?.local.zone : times?.uk.zone}</span>
+      </span>
+      <span className={styles.clockDigits} aria-hidden>
+        {Array.from(uk, (digit, index) => (
+          <span key={index} className={styles.clockDigit}>
+            {digit === local[index] ? digit : (
+              <span className={styles.digitStrip}>
+                <span>{digit}</span>
+                <span>{local[index]}</span>
+              </span>
+            )}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+export function LocalTime() {
+  const [times, setTimes] = useState<ReturnType<typeof clockTimes>>();
+  const [visitor, setVisitor] = useState(false);
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const update = () => {
+      clearTimeout(timer);
+      const now = new Date();
+      setTimes(clockTimes(now));
+      timer = setTimeout(update, 60000 - now.getTime() % 60000);
+    };
+    update();
+    document.addEventListener('visibilitychange', update);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', update);
+    };
+  }, []);
+
+  const reading = visitor ? times?.local : times?.uk;
+  return (
     <button type="button" className={styles.clock} aria-pressed={visitor}
+      aria-label={reading && `${visitor ? 'Your time' : 'UK'}, ${reading.digits}, ${reading.zone}`}
       onPointerEnter={event => { if (event.pointerType === 'mouse') setVisitor(true); }}
       onPointerLeave={event => { if (event.pointerType === 'mouse') setVisitor(false); }}
       onBlur={() => setVisitor(false)}
       onClick={() => setVisitor(value => !value)}>
-      <LocationOutline color="currentColor" size={21} /> UK
-      <span className={styles.time}>
-        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
-          <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
-        </svg>
-        <span className={styles.swap}>
-          <span aria-hidden={visitor}>{now ? london.format(now) : '–:–'}</span>
-          <span aria-hidden={!visitor}>{now && local.format(now)} Your time</span>
-        </span>
-      </span>
+      <AnalogueClock times={times} visitor={visitor} />
+      <ClockFace times={times} visitor={visitor} />
     </button>
   );
 }
