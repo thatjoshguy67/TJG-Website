@@ -99,12 +99,15 @@ async function communityIcon(appid: number) {
   }
 }
 
-export async function recentGame() {
+export async function recentGame(includeIcons = true) {
   const response = await fetch(`https://steamcommunity.com/profiles/${steamId}/?l=english`, {
-    next: { revalidate: 300 }, signal: AbortSignal.timeout(3000),
+    next: { revalidate: includeIcons ? 300 : 30 }, signal: AbortSignal.timeout(3000),
   });
-  const game = response.ok ? parseRecentGame(await response.text()) : null;
+  if (!response.ok) return null;
+  const html = await response.text();
+  const game = parseRecentGame(html);
   if (!game) return null;
+  if (!includeIcons) return { ...game, ...recentStats(html, game.steamAppId) };
   const [desktop, community] = await Promise.all([
     desktopIcon(game.steamAppId).catch(() => undefined),
     communityIcon(game.steamAppId).catch(() => undefined),

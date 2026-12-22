@@ -7,7 +7,7 @@ import {
   ListIcMobile, Desktop, Tablet, Headphones, ListIcTrueWirelessEarbuds,
   ListIcAiSpeaker, ListIcGameDevice, Car, Watch,
 } from '@thatjoshguy/oneui-icons';
-import { activityLabel, mediaTiming, mergeGameActivities, partyLabel, publicActivity, publicActivityText, type Activity } from '../../lib/home-activity';
+import { activityLabel, matchSteamGame, mediaTiming, mergeGameActivities, needsSteamMatch, type RecentSteamGame, partyLabel, publicActivity, publicActivityText, type Activity } from '../../lib/home-activity';
 import type { Rankings } from "../../lib/spotify-top";
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Spinner from './ui/Spinner';
@@ -468,6 +468,34 @@ function useFallbackActivities(enabled: boolean, song: Types.Spotify | null) {
   return { fallback, loaded };
 }
 
+function useSteamMatch(activities: Activity[]) {
+  const [recent, setRecent] = useState<RecentSteamGame | null>(null);
+  const candidates = activities.filter(needsSteamMatch).map(item => item.name).join('\n');
+  useEffect(() => {
+    if (!candidates) return;
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout>;
+    async function check() {
+      if (!document.hidden) {
+        try {
+          const response = await fetch('/api/home-activity?recent=match', { signal: controller.signal });
+          const game = response.ok ? await response.json() : null;
+          if (!controller.signal.aborted) setRecent(game?.name && Number.isSafeInteger(game.steamAppId) ? game : null);
+        } catch {
+          // Keep the last exact match on transient failures.
+        }
+      }
+      if (!controller.signal.aborted) timer = setTimeout(check, 30_000);
+    }
+    void check();
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [candidates]);
+  return activities.map(item => matchSteamGame(item, recent));
+}
+
 function DiscordActivity() {
   const presence = useLanyard(discordUserId);
   const [connected, setConnected] = useState(true);
@@ -511,7 +539,7 @@ function DiscordActivity() {
     }
     combined.push(item);
   }
-  const activities = connected ? mergeGameActivities(combined) : [];
+  const activities = useSteamMatch(connected ? mergeGameActivities(combined) : []);
   const loading = connected && !timedOut && (!loaded || !presence);
   return <ActivityCards activities={activities} now={now} idle={loading
     ? <ActivitySkeleton /> : <IdleActivity presence={connected ? presence : undefined} connected={connected} />} />;

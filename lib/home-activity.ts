@@ -113,6 +113,19 @@ export function gameKey(name: string) {
     .replace(/[’']/g, '').replace(/[\s:–—-]+/g, ' ').trim();
 }
 
+export type RecentSteamGame = Pick<Activity, 'name' | 'playtime' | 'achievements'> & { steamAppId: number };
+
+export function needsSteamMatch(item: Activity) {
+  return item.type === 0 && !item.platform && !item.steamAppId && activityLabel(item) === 'Playing';
+}
+
+// Recent history can identify an active Discord game, never create a session.
+export function matchSteamGame(item: Activity, recent: RecentSteamGame | null): Activity {
+  if (!recent || !needsSteamMatch(item) || !gameKey(recent.name) || gameKey(item.name) !== gameKey(recent.name)) return item;
+  return { ...item, platform: 'Steam', steamAppId: recent.steamAppId,
+    playtime: recent.playtime, achievements: recent.achievements };
+}
+
 export function mergeGameActivities(items: Activity[]) {
   const result: Activity[] = [];
   const games = new Map<string, Activity>();

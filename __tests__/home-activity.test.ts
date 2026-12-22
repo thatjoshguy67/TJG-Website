@@ -1,6 +1,6 @@
 import { parseRecentGame, recentStats } from '../lib/steam-activity';
 import { artworkPalette } from '../lib/artwork-palette';
-import { activityLabel, mediaTiming, mergeGameActivities, partyLabel, publicActivity } from '../lib/home-activity';
+import { activityLabel, matchSteamGame, mediaTiming, mergeGameActivities, partyLabel, publicActivity } from '../lib/home-activity';
 import { GET } from '../app/api/home-activity/route';
 import { homeActivityEnabled } from '../flags';
 
@@ -128,6 +128,19 @@ test.each(['', '?discord=1'])('refreshes the device mid-track without refetching
   expect((await (await GET(request)).json())[0]).toMatchObject({ spotifyTrackId: 'test', device: 'MacBook Pro' });
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(fetch).toHaveBeenCalledWith('https://api.spotify.com/v1/me/player', expect.anything());
+});
+
+test('offline Steam history enriches a matching active Discord game without replacing its timer', async () => {
+  const row = '<div class="recent_game"><div class="game_name"><a href="https://steamcommunity.com/app/397950">Clustertruck</a></div><div class="game_info_details">2 hrs on record</div></div>';
+  jest.mocked(fetch).mockResolvedValueOnce(new Response(row));
+  const recent = await (await GET(new Request('http://localhost/api/home-activity?recent=match'))).json();
+  expect(fetch).toHaveBeenCalledTimes(1);
+  const rpc = { type: 0, name: 'Clustertruck®', timestamps: { start: 100 } };
+  expect(matchSteamGame(rpc, recent)).toEqual({ ...rpc, platform: 'Steam', steamAppId: 397950, playtime: '2h' });
+  for (const other of [{ ...rpc, platform: 'Xbox' as const }, { ...rpc, type: 2 }, { ...rpc, name: 'Clustertruck 2' }]) {
+    expect(matchSteamGame(other, recent)).toBe(other);
+  }
+  expect(matchSteamGame(rpc, null)).toBe(rpc);
 });
 
 describe('game activity sources', () => {

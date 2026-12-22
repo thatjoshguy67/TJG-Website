@@ -52,7 +52,10 @@ export async function GET(request?: Request) {
   if (!(await getHomeActivityEnabled())) return new Response(null, { status: 404 });
   const params = request && new URL(request.url).searchParams;
   if (params?.has('recent')) {
-    return Response.json(await recentGame().catch(() => null), { headers: { 'Cache-Control': 'private, max-age=300' } });
+    const match = params.get('recent') === 'match';
+    return Response.json(await recentGame(!match).catch(() => null), {
+      headers: { 'Cache-Control': match ? 'private, no-store' : 'private, max-age=300' },
+    });
   }
   const player = params?.has('discord') ? discordPlayback : spotify;
   const activities = await Promise.all([params?.has('steamOnly') ? null : player(), steam()]);
