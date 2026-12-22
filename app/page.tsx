@@ -15,7 +15,7 @@ import HomeClient, { RecentPostsSection } from "./components/HomeClient";
 import { DiscordSuggestion } from './components/DiscordPopup';
 import HomeActivity, { SpotifyMusic } from "./components/HomeActivity";
 import { getSpotifyRankings } from "../lib/spotify-top";
-import { homeActivityEnabled } from "../flags";
+import { getHomeActivityEnabled } from "../lib/getHomeActivityFlag";
 import HomeHero from "./components/HomeHero";
 import TopAppBar from "./components/TopAppBar";
 import { Suspense } from "react";
@@ -73,7 +73,7 @@ async function Music() {
 async function HomeSections() {
   const [popularStoriesEnabled, projectsEnabled, miscSectionEnabled, recentBlogPostsEnabled, twidgetStoreButtonsEnabled, activity, config] = await Promise.all([
     getPopularStoriesEnabled(), getProjectsEnabled(), getMiscSectionEnabled(), getRecentBlogPostsEnabled(),
-    getTwidgetStoreButtonsEnabled(), homeActivityEnabled(), homeConfig(),
+    getTwidgetStoreButtonsEnabled(), getHomeActivityEnabled(), homeConfig(),
   ]);
   const [featuredStories, projects, profileFacts] = await Promise.all([
     popularStoriesEnabled ? getFeaturedStories(config) : [],
@@ -91,7 +91,7 @@ async function HomeSections() {
       recentPosts={recentBlogPostsEnabled && (
         <Suspense fallback={null}><RecentPosts /></Suspense>
       )}
-      activity={activity === true && (
+      activity={activity && (
         <HomeActivity>
           <Suspense fallback={null}><Music /></Suspense>
         </HomeActivity>

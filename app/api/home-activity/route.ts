@@ -1,4 +1,4 @@
-import { homeActivityEnabled } from '../../../flags';
+import { getHomeActivityEnabled } from '../../../lib/getHomeActivityFlag';
 import { recentGame, steamActivity } from '../../../lib/steam-activity';
 import { spotifyAccessToken } from '../../../lib/spotify-access';
 import { playbackDevice, type Activity } from '../../../lib/home-activity';
@@ -49,7 +49,7 @@ const discordPlayback = cachedProvider(spotifyPlayback);
 const steam = cachedProvider(steamActivity);
 
 export async function GET(request?: Request) {
-  if (await homeActivityEnabled() !== true) return new Response(null, { status: 404 });
+  if (!(await getHomeActivityEnabled())) return new Response(null, { status: 404 });
   const params = request && new URL(request.url).searchParams;
   if (params?.has('recent')) {
     return Response.json(await recentGame().catch(() => null), { headers: { 'Cache-Control': 'private, max-age=300' } });

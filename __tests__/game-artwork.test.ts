@@ -1,6 +1,8 @@
 import { GET } from '../app/api/game-artwork/route';
 import { homeActivityEnabled } from '../flags';
 
+const mockCookie = jest.fn();
+jest.mock('next/headers', () => ({ cookies: async () => ({ get: mockCookie }) }));
 jest.mock('../flags', () => ({ homeActivityEnabled: jest.fn() }));
 
 const request = (query: string) => GET(new Request('http://localhost/api/game-artwork?' + query));
@@ -11,6 +13,17 @@ beforeEach(() => {
 });
 
 afterEach(() => jest.restoreAllMocks());
+
+test('local On and Off take precedence over the cloud setting', async () => {
+  jest.mocked(homeActivityEnabled).mockResolvedValue(false);
+  mockCookie.mockReturnValueOnce({ value: 'true' });
+  expect((await request('title=Game&grid&steamId=invalid')).status).toBe(400);
+  expect(mockCookie).toHaveBeenCalledWith('ff-home-activity-enabled');
+
+  jest.mocked(homeActivityEnabled).mockResolvedValue(true);
+  mockCookie.mockReturnValueOnce({ value: 'false' });
+  expect((await request('title=Game&grid&steamId=invalid')).status).toBe(404);
+});
 
 test('flag and input validation run before catalogue access', async () => {
   expect((await request('title=Game&grid&steamId=invalid')).status).toBe(400);

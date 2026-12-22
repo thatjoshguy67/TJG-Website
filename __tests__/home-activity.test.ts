@@ -4,6 +4,8 @@ import { activityLabel, mediaTiming, mergeGameActivities, partyLabel, publicActi
 import { GET } from '../app/api/home-activity/route';
 import { homeActivityEnabled } from '../flags';
 
+const mockCookie = jest.fn();
+jest.mock('next/headers', () => ({ cookies: async () => ({ get: mockCookie }) }));
 jest.mock('../flags', () => ({ homeActivityEnabled: jest.fn() }));
 jest.mock('../lib/spotify-access', () => ({ spotifyAccessToken: async () => 'test' }));
 
@@ -32,6 +34,18 @@ function mockProviders(song: unknown, xml: string) {
   jest.mocked(fetch).mockImplementation(async url =>
     String(url).startsWith('https://api.spotify.com/') ? Response.json(song ?? {}) : new Response(xml));
 }
+
+test('local On and Off take precedence over the cloud setting', async () => {
+  mockProviders(null, '');
+  jest.mocked(homeActivityEnabled).mockResolvedValue(false);
+  mockCookie.mockReturnValueOnce({ value: 'true' });
+  expect((await GET()).status).toBe(200);
+  expect(mockCookie).toHaveBeenCalledWith('ff-home-activity-enabled');
+
+  jest.mocked(homeActivityEnabled).mockResolvedValue(true);
+  mockCookie.mockReturnValueOnce({ value: 'false' });
+  expect((await GET()).status).toBe(404);
+});
 
 test('disabled flag blocks provider requests', async () => {
   jest.mocked(homeActivityEnabled).mockResolvedValue(false);
