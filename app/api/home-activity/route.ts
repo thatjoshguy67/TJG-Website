@@ -33,20 +33,20 @@ async function spotifyPlayback(): Promise<Activity | null> {
   };
 }
 
-function cachedProvider(load: () => Promise<Activity | null>) {
+function cachedProvider(load: () => Promise<Activity | null>, ttlMs: number) {
   let snapshot: { expires: number; activity: Promise<Activity | null> } | undefined;
   return () => {
     if (!snapshot || snapshot.expires <= Date.now()) {
-      snapshot = { expires: Date.now() + 12_000, activity: load().catch(() => null) };
+      snapshot = { expires: Date.now() + ttlMs, activity: load().catch(() => null) };
     }
     return snapshot.activity;
   };
 }
 
-const spotify = cachedProvider(spotifyPlayback);
+const spotify = cachedProvider(spotifyPlayback, 4000);
 // Keep the Discord enrichment cache separate so a pause triggers a fresh playback check.
-const discordPlayback = cachedProvider(spotifyPlayback);
-const steam = cachedProvider(steamActivity);
+const discordPlayback = cachedProvider(spotifyPlayback, 4000);
+const steam = cachedProvider(steamActivity, 12_000);
 
 export async function GET(request?: Request) {
   if (!(await getHomeActivityEnabled())) return new Response(null, { status: 404 });

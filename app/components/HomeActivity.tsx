@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import { useLanyard, type Types } from 'use-lanyard';
 import {
-  AppsOutline, GameOutline, VideoOutline, VideoCallOutline, Music, Sports, Discord, FilterBy, LocationOutline, FoldOutline, Laptop, LaptopOutline, SystemuiIcBuds4Solid, Tv,
+  AppsOutline, GameOutline, VideoOutline, VideoCallOutline, Music, ControlPause, Sports, Discord, FilterBy, LocationOutline, FoldOutline, Laptop, LaptopOutline, SystemuiIcBuds4Solid, Tv,
   ListIcMobile, Desktop, Tablet, Headphones, ListIcTrueWirelessEarbuds,
   ListIcAiSpeaker, ListIcGameDevice, Car, Watch,
 } from '@thatjoshguy/oneui-icons';
@@ -78,6 +78,14 @@ function spotifyActivity(song: Types.Spotify): Activity {
 
 function activityHeading(activity: Activity) {
   const heading = activityLabel(activity);
+  if (activity.pausedAtMs !== undefined) {
+    return (
+      <span className={styles.iconHeading}>
+        <ControlPause size={15} color="currentColor" aria-hidden />
+        {heading}
+      </span>
+    );
+  }
   if (activity.type !== 0 || (activity.platform !== 'Steam' && activity.platform !== 'Xbox')) return heading;
   const icon = activity.platform === 'Steam' ? styles.steamIcon : styles.xboxIcon;
   return (
@@ -320,40 +328,51 @@ function useFallbackActivities(enabled: boolean, song: Types.Spotify | null) {
     }
   }
   const hasSong = !!song;
+  const trackId = song?.track_id;
   const initial = useRef(true);
   useEffect(() => {
     if (!enabled) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
+    let checking = false;
     async function check() {
-      if (controller.signal.aborted) return;
-      if (!document.hidden) {
-        try {
-          const response = await fetch(hasSong ? '/api/home-activity?discord=1' : '/api/home-activity', {
-            signal: controller.signal, cache: 'no-store',
-          });
-          const data = response.ok ? await response.json() : null;
-          if (!controller.signal.aborted) {
-            setFallback(Array.isArray(data) ? data : []);
-          }
-        } catch {
-          if (!controller.signal.aborted) {
-            setFallback([]);
-          }
-        } finally {
-          if (!controller.signal.aborted) setLoaded(true);
+      if (controller.signal.aborted || checking || document.hidden) return;
+      clearTimeout(timer);
+      checking = true;
+      let playing = hasSong;
+      try {
+        const response = await fetch(hasSong ? '/api/home-activity?discord=1' : '/api/home-activity', {
+          signal: controller.signal, cache: 'no-store',
+        });
+        const data = response.ok ? await response.json() : null;
+        if (controller.signal.aborted) return;
+        const items: Activity[] = Array.isArray(data) ? data : [];
+        playing ||= items.some(item => item.spotifyTrackId);
+        setFallback(items);
+      } catch {
+        if (!controller.signal.aborted) setFallback([]);
+      } finally {
+        checking = false;
+        if (!controller.signal.aborted) {
+          setLoaded(true);
+          timer = setTimeout(check, playing ? 5000 : 15_000);
         }
       }
-      if (!controller.signal.aborted) timer = setTimeout(check, 15_000);
     }
     // Allow the initial Lanyard snapshot to arrive before requesting a fallback.
     timer = setTimeout(check, initial.current ? 1500 : 0);
     initial.current = false;
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('focus', check);
+    window.addEventListener('pageshow', check);
     return () => {
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('focus', check);
+      window.removeEventListener('pageshow', check);
       clearTimeout(timer);
       controller.abort();
     };
-  }, [enabled, hasSong]);
+  }, [enabled, hasSong, trackId]);
   return { fallback, loaded };
 }
 
@@ -470,12 +489,13 @@ function activityKey(activity: Activity) {
   return JSON.stringify([activity.type, activity.name, activity.details, activity.spotifyTrackId, activity.platform, activity.steamAppId, activity.pausedAtMs !== undefined]);
 }
 
-const deviceIcons = {
+const deviceIcons: Record<string, typeof ListIcMobile> = {
   'Galaxy Z Fold8': FoldOutline, 'Foldable phone': FoldOutline, 'Galaxy Buds4 Pro': SystemuiIcBuds4Solid,
   'Galaxy Buds4': SystemuiIcBuds4Solid, 'MacBook Pro': Laptop, 'MacBook Air': Laptop,
   MacBook: Laptop, Laptop, 'Apple TV': Tv, TV: Tv, Computer: Desktop, Phone: ListIcMobile,
+  '55" Neo QLED': Tv, '34" Odyssey OLED G8': Desktop,
   Tablet, Earbuds: ListIcTrueWirelessEarbuds, Headphones, Speaker: ListIcAiSpeaker,
-  'Audio receiver': ListIcAiSpeaker, 'Game console': ListIcGameDevice, Car, Watch,
+  'Audio receiver': ListIcAiSpeaker, XBOX: ListIcGameDevice, Car, Watch,
 };
 
 type GameArt = { hero?: string; logo?: string; steamId?: number };
@@ -608,7 +628,10 @@ function MediaRow({ activity, now, grouped }: RowProps) {
   const timing = mediaTiming(activity, now);
   const artwork = activity.artwork !== failedImage ? activity.artwork : undefined;
 
-  const DeviceIcon = activity.device && deviceIcons[activity.device];
+  const DeviceIcon = activity.device?.startsWith('iPhone') ? ListIcMobile
+    : activity.device?.startsWith('iPad') ? Tablet
+    : activity.device?.startsWith('Galaxy Watch') ? Watch
+    : activity.device && deviceIcons[activity.device];
   const { hero, logo, fail } = useGameArt(activity);
   const cover = activity.type === 2 && 'spotifyTrackId' in activity ? artwork : hero;
   const { playtime, achievements } = activity;

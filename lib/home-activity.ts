@@ -59,6 +59,12 @@ export function activityLabel(activity: Activity) {
 
 export function playbackDevice(name = '', type = '') {
   // Never expose custom Spotify Connect names, which can include names or rooms.
+  const deviceType = type.toLowerCase();
+  if (deviceType === 'gameconsole') return 'XBOX';
+  if (deviceType === 'castvideo' || deviceType === 'tv') {
+    if (/^(living room|55" neo qled)$/i.test(name.trim())) return '55" Neo QLED';
+    if (/^34" odyssey oled g8$/i.test(name.trim())) return '34" Odyssey OLED G8';
+  }
   if (/\bfold\s*8\b|\bSM-F971/i.test(name)) return 'Galaxy Z Fold8';
   if (/\bfold\s*\d*\b/i.test(name)) return 'Foldable phone';
   if (/\bbuds?\s*4\s*pro\b/i.test(name)) return 'Galaxy Buds4 Pro';
@@ -67,17 +73,35 @@ export function playbackDevice(name = '', type = '') {
   if (/\bmacbook\s*air\b/i.test(name)) return 'MacBook Air';
   if (/\bmacbook\b/i.test(name)) return 'MacBook';
   if (/\bapple\s*tv\b/i.test(name)) return 'Apple TV';
+  const watch = name.match(/\bgalaxy\s*watch\s*(\d{1,2})?\s*(classic|pro|ultra|fe)?\b/i);
+  if (watch) {
+    const edition = ['Classic', 'Pro', 'Ultra', 'FE'].find(value => value.toLowerCase() === watch[2]?.toLowerCase());
+    return `Galaxy Watch${watch[1] ?? ''}${edition ? ' ' + edition : ''}` as const;
+  }
+  const iphone = name.match(/\biphone\b(?:\s+([1-9]\d?e?|SE|XS?|XR|Air)(?:\s+(Pro Max|Pro|Plus|mini|Max))?\b)?/i);
+  if (iphone) {
+    if (!iphone[1]) return 'iPhone 15 Pro';
+    const model = iphone[1].toLowerCase();
+    const series = ['SE', 'X', 'XS', 'XR', 'Air'].find(value => value.toLowerCase() === model) ?? model;
+    const variant = ['Pro Max', 'Pro', 'Plus', 'mini', 'Max'].find(value => value.toLowerCase() === iphone[2]?.toLowerCase());
+    return ['iPhone', series, variant].filter(Boolean).join(' ') as `iPhone${string}`;
+  }
+  if (/\bipad\s+pro\b/i.test(name)) return 'iPad Pro';
+  if (/\bipad\s+air\b/i.test(name)) return 'iPad Air';
+  if (/\bipad\s+mini\b/i.test(name)) return 'iPad mini';
+  if (/\bipad\b/i.test(name)) return 'iPad';
   if (/\blaptop\b/i.test(name)) return 'Laptop';
   if (/\b(airpods|buds|earbuds)\b/i.test(name)) return 'Earbuds';
-  switch (type.toLowerCase()) {
+  switch (deviceType) {
     case 'computer': return 'Computer';
     case 'smartphone': return 'Phone';
     case 'tablet': return 'Tablet';
+    case 'castvideo':
     case 'tv': return 'TV';
     case 'speaker': return 'Speaker';
     case 'avr': return 'Audio receiver';
-    case 'gameconsole': return 'Game console';
     case 'automobile': return 'Car';
+    case 'smartwatch':
     case 'watch': return 'Watch';
     case 'headphones': return 'Headphones';
   }

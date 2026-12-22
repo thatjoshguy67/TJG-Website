@@ -93,7 +93,21 @@ test.each([
   ["Josh’s Galaxy Z Fold8", 'Smartphone', 'Galaxy Z Fold8'],
   ['Galaxy Buds 4 Pro', 'Speaker', 'Galaxy Buds4 Pro'],
   ['MacBook Pro', 'Computer', 'MacBook Pro'],
+  ['PS5', 'GameConsole', 'XBOX'],
+  ['Living room', 'CastVideo', '55" Neo QLED'],
+  ['55" Neo QLED', 'CastVideo', '55" Neo QLED'],
+  ['34" Odyssey OLED G8', 'TV', '34" Odyssey OLED G8'],
+  ['Another room', 'CastVideo', 'TV'],
   ['Bedroom Apple TV', 'TV', 'Apple TV'],
+  ['iPhone', 'Smartphone', 'iPhone 15 Pro'],
+  ["Josh’s iPhone", 'Smartphone', 'iPhone 15 Pro'],
+  ["Josh’s iPhone 16 Pro Max (2)", 'Smartphone', 'iPhone 16 Pro Max'],
+  ['iPhone 16e', 'Smartphone', 'iPhone 16e'],
+  ['iPad Air – personal', 'Tablet', 'iPad Air'],
+  ['Josh’s Galaxy Watch9 (1234)', 'Smartwatch', 'Galaxy Watch9'],
+  ['Galaxy Watch6 Classic', 'Smartwatch', 'Galaxy Watch6 Classic'],
+  ['Galaxy Watch Ultra', 'Smartwatch', 'Galaxy Watch Ultra'],
+  ['Personal device', 'Smartwatch', 'Watch'],
   ['Personal device', 'Smartphone', 'Phone'],
   ['Personal device', 'Unknown', undefined],
 ])('returns a safe device label for %s during Discord playback', async (name, type, label) => {
@@ -101,6 +115,19 @@ test.each([
   const [track] = await (await GET(new Request('http://localhost/api/home-activity?discord=1'))).json();
   expect(track.device).toBe(label);
   expect(JSON.stringify(track)).not.toContain('private-id');
+});
+
+test.each(['', '?discord=1'])('refreshes the device mid-track without refetching Steam (%s)', async query => {
+  const request = new Request('http://localhost/api/home-activity' + query);
+  const device = { ...playback.device, name: 'Galaxy Z Fold8' };
+  mockProviders({ ...playback, device }, profile);
+  expect((await (await GET(request)).json())[0].device).toBe('Galaxy Z Fold8');
+  jest.mocked(fetch).mockClear();
+  jest.advanceTimersByTime(5000);
+  mockProviders({ ...playback, device: { ...device, name: 'MacBook Pro' } }, profile);
+  expect((await (await GET(request)).json())[0]).toMatchObject({ spotifyTrackId: 'test', device: 'MacBook Pro' });
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch).toHaveBeenCalledWith('https://api.spotify.com/v1/me/player', expect.anything());
 });
 
 describe('game activity sources', () => {
