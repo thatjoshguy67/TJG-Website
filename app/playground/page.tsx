@@ -26,7 +26,7 @@ import EmptyState from '../components/ui/EmptyState';
 import GoToTop from '../components/ui/GoToTop';
 import ColorSwatch from "./ColorSwatch";
 import FontPlayground from './FontPlayground';
-import { ContentCardsDemo, MenusDemo, PopoverDemo } from "./AdditionalDemos";
+import { ProfileDemo, ActivityCardsDemo, ContentCardsDemo, MenusDemo, PopoverDemo, RichPresenceDemo } from "./AdditionalDemos";
 import type { BlogSort } from "../../lib/blogSort";
 import { BlogSearchControl } from "../blog/FloatingSearchBar";
 import { NotificationOutline, MessageOutline } from '@thatjoshguy/oneui-icons';
@@ -365,6 +365,18 @@ function PlaygroundContent() {
             {sesl && <Section title="Suggestions" bare><DiscordSuggestion preview /></Section>}
             <Section title="Content Cards" description="Shop products, blog posts and home carousel variants" bare>
               <ContentCardsDemo />
+            </Section>
+
+            <Section title="Activity Cards" description="Preview sample sessions. Select a game platform and toggle Spotify to show music alongside it." bare>
+              <ActivityCardsDemo />
+            </Section>
+
+            <Section title="Discord Rich Presence" description="Switch between sample apps to see how activity details, artwork and timers appear." bare>
+              <RichPresenceDemo />
+            </Section>
+
+            <Section title="Profile and Music" description="Try the UK clock, Discord availability and sample Spotify rankings." bare>
+              <ProfileDemo />
             </Section>
 
             {/* ---- Chips ---- */}

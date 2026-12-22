@@ -196,3 +196,14 @@ export const customAccentColorEnabled = flag<boolean>({
     { value: false, label: 'Disabled' },
   ],
 });
+
+export const homeActivityEnabled = flag({
+  key: 'home-activity-enabled',
+  adapter: vercelAdapter(),
+  defaultValue: false,
+  description: 'Show activity and music instead of the homepage portrait and facts',
+  options: [
+    { value: true, label: 'Enabled' },
+    { value: false, label: 'Disabled' },
+  ],
+});

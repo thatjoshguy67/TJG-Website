@@ -13,6 +13,9 @@ import { getHomeProfileFacts } from "../lib/home-profile";
 import { getSiteEdition, getSiteContext } from "../lib/siteEdition";
 import HomeClient, { RecentPostsSection } from "./components/HomeClient";
 import { DiscordSuggestion } from './components/DiscordPopup';
+import HomeActivity, { SpotifyMusic } from "./components/HomeActivity";
+import { getSpotifyRankings } from "../lib/spotify-top";
+import { homeActivityEnabled } from "../flags";
 import HomeHero from "./components/HomeHero";
 import TopAppBar from "./components/TopAppBar";
 import { Suspense } from "react";
@@ -62,10 +65,15 @@ async function homeConfig() {
   }
 }
 
+async function Music() {
+  const rankings = await getSpotifyRankings();
+  return rankings.length ? <SpotifyMusic rankings={rankings} /> : null;
+}
+
 async function HomeSections() {
-  const [popularStoriesEnabled, projectsEnabled, miscSectionEnabled, recentBlogPostsEnabled, twidgetStoreButtonsEnabled, config] = await Promise.all([
+  const [popularStoriesEnabled, projectsEnabled, miscSectionEnabled, recentBlogPostsEnabled, twidgetStoreButtonsEnabled, activity, config] = await Promise.all([
     getPopularStoriesEnabled(), getProjectsEnabled(), getMiscSectionEnabled(), getRecentBlogPostsEnabled(),
-    getTwidgetStoreButtonsEnabled(), homeConfig(),
+    getTwidgetStoreButtonsEnabled(), homeActivityEnabled(), homeConfig(),
   ]);
   const [featuredStories, projects, profileFacts] = await Promise.all([
     popularStoriesEnabled ? getFeaturedStories(config) : [],
@@ -82,6 +90,11 @@ async function HomeSections() {
       miscSectionEnabled={miscSectionEnabled}
       recentPosts={recentBlogPostsEnabled && (
         <Suspense fallback={null}><RecentPosts /></Suspense>
+      )}
+      activity={activity === true && (
+        <HomeActivity>
+          <Suspense fallback={null}><Music /></Suspense>
+        </HomeActivity>
       )}
       profileFacts={profileFacts}
     />

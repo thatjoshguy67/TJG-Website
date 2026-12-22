@@ -524,6 +524,7 @@ export default function HomeClient({
   twidgetStoreButtonsEnabled = false,
   miscSectionEnabled = true,
   recentPosts,
+  activity,
   profileFacts,
 }: {
   featuredStories: FeaturedStory[];
@@ -533,6 +534,7 @@ export default function HomeClient({
   twidgetStoreButtonsEnabled?: boolean;
   miscSectionEnabled?: boolean;
   recentPosts?: ReactNode;
+  activity?: ReactNode;
   profileFacts: ProfileFact[];
 }) {
   const sesl = useSesl();
@@ -609,7 +611,7 @@ export default function HomeClient({
           </p>
         </div>
 
-        <aside className="about-aside" aria-label="Profile details">
+        {activity || <aside className="about-aside" aria-label="Profile details">
           <figure className="about-portrait">
             <Image
               src="/images/home/about/london.jpg"
@@ -648,7 +650,7 @@ export default function HomeClient({
             })}
           </ul>
 
-        </aside>
+        </aside>}
       </section>
 
       {/* Journalist Section */}
