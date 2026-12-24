@@ -42,7 +42,7 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "recharts": "^3.8.0",
-    "sanitize-html": "^2.18.0",
+    "sanitize-html": "^2.19.0",
     "sharp": "^0.35.5",
     "shiki": "^4.6.1",
     "tailwind-merge": "^3.7.3",
