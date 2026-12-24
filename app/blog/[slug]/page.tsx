@@ -2,7 +2,7 @@ import { InlineWordCount } from '../WordCounter';
 import { FitTitle } from '../../components/FlexTypography';
 import { articleWords } from '../../../lib/richBlog/article';
 import PostOutline from '../PostOutline';
-import { canonicalContentHref } from '../../../lib/contentUrls';
+import { resolvePostCanonical } from '../../../lib/contentUrls';
 import { extractPostSections } from '../../../lib/fmpSections';
 import type { Metadata } from "next";
 import { cache, Suspense } from "react";
@@ -23,7 +23,7 @@ import TopAppBar from "../../components/TopAppBar";
 import PostActions from "../PostActions";
 import { processedArticle } from "../../../lib/processedArticle";
 import { portableTextToPlainText, stripHtmlAndDecode } from "../../../lib/portableText";
-import { getSiteContext } from "../../../lib/siteEdition";
+import { getSiteContext, isPostVisibleOnEdition } from "../../../lib/siteEdition";
 import PageTransition from '../../components/ui/PageTransition';
 
 // Access is hostname-dependent, so direct post requests must never reuse static
@@ -68,34 +68,28 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     );
 
     const featuredImageUrl = content.seo?.openGraphImageUrl || content.featuredImageUrl;
-    const imageAlt = content.seo?.openGraphImageAlt || getFeaturedImageAltText(content) || seoTitle;
+    const previewImageUrl = featuredImageUrl || '/images/preview.png';
+    const imageAlt = featuredImageUrl ? content.seo?.openGraphImageAlt || getFeaturedImageAltText(content) || seoTitle : 'That Josh Guy Portfolio Preview';
     const site = await getSiteContext();
-    const siteUrl = site.canonicalOrigin;
-    const canonical = canonicalContentHref(content.seo?.canonicalUrl || "") || `${siteUrl}/blog/${slug}`;
+    const canonical = resolvePostCanonical(content.seo?.canonicalUrl, site.canonicalOrigin, content.slug);
 
     return {
       title: `${seoTitle} | That Josh Guy`,
       description,
-      robots: content.hidden || content.seo?.noIndex || !site.indexable ? { index: false, follow: false } : undefined,
+      robots: content.hidden || content.seo?.noIndex || !site.indexable || !isPostVisibleOnEdition(content.tags, site.edition) ? { index: false, follow: false } : undefined,
       openGraph: {
         title: `${seoTitle} | That Josh Guy`,
         description,
         type: "article",
         url: canonical,
-        images: featuredImageUrl
-          ? [
-              {
-                url: featuredImageUrl,
-                alt: imageAlt,
-              },
-            ]
-          : undefined,
+        siteName: 'That Josh Guy',
+        images: [{ url: previewImageUrl, alt: imageAlt }],
       },
       twitter: {
         card: "summary_large_image",
         title: `${seoTitle} | That Josh Guy`,
         description,
-        images: featuredImageUrl ? [featuredImageUrl] : undefined,
+        images: [previewImageUrl],
       },
       alternates: {
         canonical,
@@ -106,6 +100,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     return {
       title: "Blog Post | That Josh Guy",
       description: "Explore the latest stories from That Josh Guy.",
+      robots: { index: false, follow: false },
     };
   }
 }

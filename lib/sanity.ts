@@ -4,7 +4,8 @@ import { createClient, type SanityClient } from '@sanity/client';
 import { createImageUrlBuilder } from '@sanity/image-url';
 import { sanityConfig } from './sanity.config';
 import { portableTextToPlainText, stripHtmlAndDecode, type PortableTextBlock } from './portableText';
-import type { SiteEdition } from './siteEdition';
+import { getCanonicalSiteUrl, type SiteEdition } from './siteEdition';
+import { isSelfCanonicalPost } from './contentUrls';
 import type { BlogSort } from './blogSort';
 
 const REVALIDATE_SECONDS = 60;
@@ -252,11 +253,15 @@ export async function fetchTags(): Promise<BlogTag[]> {
 export async function fetchSitemapPosts(edition: SiteEdition): Promise<Array<{ slug: string; date: string }>> {
   const all: Array<{ slug: string; date: string }> = [];
   for (let start = 0; start < 100000; start += 500) {
-    const posts = await getClient().fetch<Array<{ slug: string; date: string }>>(
-      `*[_type == "post" && defined(slug.current) && coalesce(hideFromBlogLists, false) == false && coalesce(seo.noIndex, false) == false && !defined(seo.canonicalUrl) && ${editionFilter(edition)}] | order(_id asc) [$start...$end] { "slug": slug.current, "date": _updatedAt }`,
+    const posts = await getClient().fetch<Array<{ slug: string; date: string; canonicalUrl?: string }>>(
+      `*[_type == "post" && defined(slug.current) && coalesce(hideFromBlogLists, false) == false && coalesce(seo.noIndex, false) == false && ${editionFilter(edition)}] | order(_id asc) [$start...$end] { "slug": slug.current, "date": _updatedAt, "canonicalUrl": seo.canonicalUrl }`,
       { start, end: start + 500 }, fetchOptions(),
     );
-    all.push(...posts);
+    // Explicit self-canonicals (including migrated legacy domains) are public.
+    // External or alternate canonical URLs must not be advertised in this sitemap.
+    const origin = getCanonicalSiteUrl(edition);
+    all.push(...posts.filter(post => isSelfCanonicalPost(post.canonicalUrl, origin, post.slug))
+      .map(({ slug, date }) => ({ slug, date })));
     if (posts.length < 500) return all.filter((post, i) => all.findIndex(p => p.slug === post.slug) === i);
   }
   throw new Error('Sitemap pagination limit exceeded');

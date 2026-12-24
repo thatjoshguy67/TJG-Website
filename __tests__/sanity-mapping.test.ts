@@ -1,4 +1,4 @@
-import { allowsReadingTools, fetchAllPosts, fetchPostBySlug, mapSanityPostForTest, readingLinks } from '../lib/sanity';
+import { allowsReadingTools, fetchAllPosts, fetchSitemapPosts, fetchPostBySlug, mapSanityPostForTest, readingLinks } from '../lib/sanity';
 
 const mockFetch = jest.fn();
 jest.mock('@sanity/client', () => ({
@@ -188,5 +188,33 @@ describe('Sanity blog mapping', () => {
 
     expect(mapped.categories).toEqual(['games']);
     expect(mapped.tags).toEqual(['college']);
+  });
+});
+
+describe('public sitemap canonicals', () => {
+  beforeEach(() => mockFetch.mockReset());
+  it('includes explicit self-canonicals after domain migration, but omits alternate copies', async () => {
+    const date = '2026-12-24';
+    mockFetch.mockResolvedValue([
+      { slug: 'oneui-design-kit', date, canonicalUrl: 'https://thatjoshguy.me/blog/oneui-design-kit' },
+      { slug: 'new', date },
+      { slug: 'elsewhere', date, canonicalUrl: 'https://example.com/elsewhere' },
+      { slug: 'copy', date, canonicalUrl: '/blog/new' },
+      { slug: 'oneui-design-kit', date },
+    ]);
+    expect(await fetchSitemapPosts('normal')).toEqual([{ slug: 'oneui-design-kit', date }, { slug: 'new', date }]);
+    const [query] = mockFetch.mock.calls[0];
+    expect(query).toContain('coalesce(hideFromBlogLists, false) == false');
+    expect(query).toContain('coalesce(seo.noIndex, false) == false');
+    expect(query).not.toContain('!defined(seo.canonicalUrl)');
+    expect(query).toContain('!references(*[_type == "tag" && slug.current == "college"]._id)');
+  });
+  it('does not truncate pagination when a page of explicit alternates is filtered out', async () => {
+    const date = '2026-12-24';
+    mockFetch.mockResolvedValueOnce(Array.from({ length: 500 }, (_, i) =>
+      ({ slug: String(i), date, canonicalUrl: 'https://example.com/article' })))
+      .mockResolvedValueOnce([{ slug: 'essay', date, canonicalUrl: 'https://college.thatjoshguy.me/blog/essay' }]);
+    expect(await fetchSitemapPosts('college')).toEqual([{ slug: 'essay', date }]);
+    expect(mockFetch.mock.calls[1][1]).toEqual({ start: 500, end: 1000 });
   });
 });

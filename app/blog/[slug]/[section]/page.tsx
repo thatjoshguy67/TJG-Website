@@ -3,12 +3,14 @@ import { InlineWordCount } from '../../WordCounter';
 import { FitTitle } from '../../../components/FlexTypography';
 import PostOutline from '../../PostOutline';
 import { routeMetadata } from '../../../../lib/routeMetadata';
+import { getSiteContext, isPostVisibleOnEdition } from '../../../../lib/siteEdition';
+import { isSelfCanonicalPost } from '../../../../lib/contentUrls';
 import PortableTextContent from '../../PortableTextContent';
 import type { Metadata } from "next";
 import { cache, Suspense } from "react";
 import Image from "next/image";
 import { fetchBlogPostBySlug, type BlogPost } from "../../../../lib/blog";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import LightboxClient from "../../../components/LightboxClient";
 import { LoadingDots } from "../../../components/LoadingAnim";
 import BlogContent from "../../BlogContent";
@@ -32,17 +34,22 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const { slug, section } = await props.params;
   const content = await getContentForSlug(slug);
   if (!content) notFound();
+  if (slug !== content.slug && /^[a-z0-9-]+$/i.test(content.slug)) permanentRedirect(`/blog/${content.slug}/${encodeURIComponent(section)}`);
 
   const matched = extractPostSections(content).find(s => s.slug === section);
   if (!matched) notFound();
   const postTitle = stripHtmlAndDecode(content.title?.rendered) || 'That Josh Guy';
-  return routeMetadata(`/blog/${slug}/${section}`, `${matched.title} - ${postTitle}`, `${matched.title} section of ${postTitle}.`, Boolean(content.seo?.noIndex));
+  const site = await getSiteContext();
+  const noIndex = Boolean(content.hidden || content.seo?.noIndex || !isPostVisibleOnEdition(content.tags, site.edition) ||
+    !isSelfCanonicalPost(content.seo?.canonicalUrl, site.canonicalOrigin, content.slug));
+  return routeMetadata(`/blog/${slug}/${section}`, `${matched.title} - ${postTitle}`, `${matched.title} section of ${postTitle}.`, noIndex);
 }
 
 export default async function SectionPage(props: PageProps) {
   const { slug, section } = await props.params;
   const content = await getContentForSlug(slug);
   if (!content) notFound();
+  if (slug !== content.slug && /^[a-z0-9-]+$/i.test(content.slug)) permanentRedirect(`/blog/${content.slug}/${encodeURIComponent(section)}`);
 
   return (
     <PageTransition>

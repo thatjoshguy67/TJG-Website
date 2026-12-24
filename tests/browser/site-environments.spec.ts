@@ -33,6 +33,11 @@ for (const site of sites) {
     if (site.indexable) {
       expect(robots).toContain(`Sitemap: ${site.canonical}/sitemap.xml`);
       expect(sitemap).toContain(`<loc>${site.canonical}/blog</loc>`);
+      if (process.env.NEXT_PUBLIC_SANITY_PROJECT_ID && site.edition === 'normal') {
+        expect(sitemap).toContain(`<loc>${site.canonical}/blog/oneui-design-kit</loc>`);
+      }
+      expect(sitemap).not.toContain('/playground');
+      expect(sitemap).not.toContain('/settings');
     } else {
       expect(robots).toContain('Disallow: /');
       expect(sitemap).not.toContain('<loc>');
@@ -49,7 +54,11 @@ for (const site of sites) {
       await expect(page.getByRole('heading', { name: 'Error 404' })).toBeVisible();
       await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/);
     }
+    await page.goto('/playground');
+    await expect(page).toHaveTitle('Component Playground | That Josh Guy');
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
     await page.goto('/blog');
+    await expect(page).toHaveTitle(site.edition === 'college' ? 'College Blog | That Josh Guy' : 'Blog | That Josh Guy');
     await expect(page.locator('html')).toHaveAttribute('data-site-edition', site.edition);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `${site.canonical}/blog`);
     // App navigation remains relative; it must not send testers to production.

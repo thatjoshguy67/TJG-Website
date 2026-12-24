@@ -42,3 +42,19 @@ it.each([
     expect(fetchPublicSitemapPosts).not.toHaveBeenCalled();
   }
 });
+
+it('keeps the developer component playground and its metadata out of the index on public hosts', async () => {
+  (headers as jest.Mock).mockResolvedValue(new Headers({ host: 'tjg.gg' }));
+  const { generateMetadata } = await import('../app/playground/layout');
+  const metadata = await generateMetadata();
+  expect(metadata.robots).toEqual({ index: false, follow: true });
+  expect(metadata.title).toBe('Component Playground | That Josh Guy');
+});
+
+it('keeps an edition-override blog preview out of the index without changing host canonicals', async () => {
+  (headers as jest.Mock).mockResolvedValue(new Headers({ host: 'tjg.gg' }));
+  const { generateMetadata } = await import('../app/blog/layout');
+  const metadata = await generateMetadata();
+  expect(metadata.robots).toEqual({ index: false, follow: true });
+  expect(metadata.alternates?.canonical).toBe('https://tjg.gg/blog');
+});

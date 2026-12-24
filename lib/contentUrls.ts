@@ -28,6 +28,11 @@ export function canonicalContentHref(value: string): string {
   try {
     const url = new URL(href);
     const migratedHosts: Record<string, string> = {
+      'tjg.gg': 'tjg.gg',
+      'college.tjg.gg': 'college.tjg.gg',
+      'www.tjg.gg': 'tjg.gg',
+      'beta.tjg.gg': 'tjg.gg',
+      'college.beta.tjg.gg': 'college.tjg.gg',
       'thatjoshguy.me': 'tjg.gg',
       'www.thatjoshguy.me': 'tjg.gg',
       'college.thatjoshguy.me': 'college.tjg.gg',
@@ -41,6 +46,30 @@ export function canonicalContentHref(value: string): string {
     }
   } catch { /* Relative references retain their existing metadata behavior. */ }
   return href;
+}
+
+/** Canonicals are HTTP(S) document URLs, never fragment, mail or telephone links.
+ * Resolve relative CMS values against the production edition, not the preview host.
+ */
+export function resolvePostCanonical(value: string | undefined, canonicalOrigin: string, slug: string): string {
+  const fallback = `${canonicalOrigin}/blog/${encodeURIComponent(slug)}`;
+  const href = canonicalContentHref(value || '');
+  if (!href || href.startsWith('#')) return fallback;
+  try {
+    const url = new URL(href, canonicalOrigin);
+    if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) return fallback;
+    url.hash = '';
+    // Next serves document routes without trailing slashes.
+    if (url.origin === canonicalOrigin && !url.search &&
+        url.pathname.replace(/\/$/, '') === new URL(fallback).pathname) return fallback;
+    return url.href;
+  } catch {
+    return fallback;
+  }
+}
+
+export function isSelfCanonicalPost(value: string | undefined, canonicalOrigin: string, slug: string): boolean {
+  return resolvePostCanonical(value, canonicalOrigin, slug) === resolvePostCanonical(undefined, canonicalOrigin, slug);
 }
 
 export function opensExternally(value: string): boolean {
