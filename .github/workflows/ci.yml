@@ -9,7 +9,16 @@ concurrency:
   group: quality-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  checks:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: chromium
+            browser: chromium
+          - project: mobile-webkit
+            browser: webkit
+    name: Browser (${{ matrix.project }})
     runs-on: ubuntu-latest
     env:
       NEXT_TELEMETRY_DISABLED: 1
@@ -37,24 +46,35 @@ jobs:
       - name: Run quality checks and build while installing browsers
         shell: bash
         run: |
-          npx playwright install --with-deps chromium webkit &
+          npx playwright install --with-deps ${{ matrix.browser }} &
           browsers=$!
-          npm run lint
-          npm run test:lint
-          npm run typecheck:tooling
-          npm run test:schemas
-          npm test -- --runInBand
-          npm audit --omit=dev --audit-level=moderate
+          if [[ "${{ matrix.project }}" == chromium ]]; then
+            npm run lint
+            npm run test:lint
+            npm run typecheck:tooling
+            npm run test:schemas
+            npm test -- --runInBand
+            npm audit --omit=dev --audit-level=moderate
+          fi
           time npm run build
           wait "$browsers"
       # Dev tooling (Jest, Sanity CLI) carries advisories whose only "fixes" are downgrades;
       # report them without blocking the build and browser tests.
       - name: npm audit (including dev dependencies)
+        if: matrix.project == 'chromium'
         run: npm audit --audit-level=moderate
         continue-on-error: true
-      - run: npm run test:browser
+      - run: npm run test:browser -- --project=${{ matrix.project }}
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: browser-failures
+          name: browser-failures-${{ matrix.project }}
           path: test-results/
+
+  # Keep the existing required check and fail it if either browser fails.
+  checks:
+    needs: browser
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.browser.result }}" = success

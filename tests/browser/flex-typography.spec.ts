@@ -578,6 +578,12 @@ test('the font playground switches specimens and preserves edits', async ({ page
   await choose('Width comparison');
   await expect(sample).toHaveValue('One UI Sans');
   await expect(card.getByLabel('Small text sample')).toHaveValue('oae sg 0689 · minimum wavy');
+  await choose('Spacing');
+  await expect(sample).toHaveValue('My own text');
+});
+
+test('the font playground displays multilingual and punctuation specimens', async ({ page }) => {
+  const { choose, sample } = await openFontPlayground(page);
   await choose('Greek and Cyrillic');
   await expect(sample).toHaveValue('Θα ρσ φθ\nФ б в ю Л');
   await choose('Fractions and powers');
