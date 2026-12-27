@@ -63,3 +63,20 @@ test('prefers a light logo for darkened game artwork', async () => {
     ] }));
   expect(await (await request('title=game&grid&steamId=11')).json()).toEqual({ logo });
 });
+
+test('unlabelled games can use a unique Steam artwork match without an Xbox lookup', async () => {
+  jest.mocked(fetch).mockResolvedValueOnce(Response.json({ items: [
+    { type: 'app', name: 'Clustertruck®', id: 397950 },
+    { type: 'app', name: 'Clustertruck 2', id: 2 },
+  ] }));
+  expect(await (await request('title=Clustertruck&steam=1')).json()).toEqual({ steamId: 397950 });
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(fetch).toHaveBeenCalledWith(expect.stringContaining('store.steampowered.com'), expect.anything());
+});
+
+test('ambiguous game titles do not select arbitrary Steam artwork', async () => {
+  jest.mocked(fetch).mockResolvedValueOnce(Response.json({ items: [
+    { type: 'app', name: 'Game', id: 1 }, { type: 'app', name: 'Game', id: 2 },
+  ] }));
+  expect(await (await request('title=Game&steam=1')).json()).toEqual({});
+});

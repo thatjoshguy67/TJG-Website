@@ -17,11 +17,19 @@ async function lookup<T>(url: string, key?: string): Promise<T | undefined> {
   }
 }
 
+async function steamMatch(title: string) {
+  const store = await lookup<{ items: SteamItem[] }>(
+    `https://store.steampowered.com/api/storesearch/?term=${encodeURIComponent(title)}&l=english&cc=GB`);
+  const key = gameKey(title);
+  const matches = store?.items?.filter(item => item.type === 'app' && gameKey(item.name) === key);
+  return matches?.length === 1 ? matches[0].id : undefined;
+}
+
 async function xboxArtwork(title: string) {
   const term = encodeURIComponent(title);
-  const [catalogue, store] = await Promise.all([
+  const [catalogue, steamId] = await Promise.all([
     lookup<{ Products: Product[] }>(`https://displaycatalog.mp.microsoft.com/v7.0/productFamilies/Games/products?query=${term}&market=GB&languages=en-GB&fieldsTemplate=details&platform=Windows.Xbox`),
-    lookup<{ items: SteamItem[] }>(`https://store.steampowered.com/api/storesearch/?term=${term}&l=english&cc=GB`),
+    steamMatch(title),
   ]);
   const match = gameKey(title);
   const product = catalogue?.Products?.flatMap(p => p.LocalizedProperties)
@@ -33,8 +41,7 @@ async function xboxArtwork(title: string) {
     url.searchParams.set('w', String(width));
     return url.href;
   }
-  const steam = store?.items?.find(i => i.type === 'app' && gameKey(i.name) === match);
-  return { hero: image('SuperHeroArt', 1080), logo: image('TitleLogo', 320), steamId: steam?.id };
+  return { hero: image('SuperHeroArt', 1080), logo: image('TitleLogo', 320), steamId };
 }
 
 async function gridArtwork(title: string, steamId: string | null) {
@@ -73,6 +80,8 @@ export async function GET(request: Request) {
   if (!title || title.length > 128 || !gameKey(title) || (id !== null && !/^[1-9]\d{0,9}$/.test(id))) {
     return new Response(null, { status: 400 });
   }
-  const result = params.has('grid') ? await gridArtwork(title, id) : await xboxArtwork(title);
+  const result = params.has('grid') ? await gridArtwork(title, id)
+    : params.has('steam') ? { steamId: await steamMatch(title) }
+    : await xboxArtwork(title);
   return Response.json(result, { headers: { 'Cache-Control': 'private, max-age=3600' } });
 }

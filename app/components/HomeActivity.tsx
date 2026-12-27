@@ -633,27 +633,29 @@ function useGameArt(activity: Activity) {
   const usable = (url?: string) => url && !failed.includes(url) ? url : undefined;
   const hero = usable(official?.hero) ?? usable(steam && `${steam}/library_hero.jpg`);
   const logo = usable(official?.logo) ?? usable(steam && `${steam}/logo.png`);
-  const needsXbox = xbox && !official;
-  const needsGrid = !activity.gameArt && !needsXbox && (xbox || !!steam) && (!hero || !logo) && !grid;
+  const unconfirmed = needsSteamMatch(activity);
+  const needsCatalogue = (xbox || unconfirmed) && !official;
+  const needsGrid = !activity.gameArt && !needsCatalogue && (xbox || !!steam || unconfirmed) && (!hero || !logo) && !grid;
 
   useEffect(() => {
-    if (!needsXbox && !needsGrid) return;
+    if (!needsCatalogue && !needsGrid) return;
     const params = new URLSearchParams({ title: activity.name });
+    if (unconfirmed && needsCatalogue) params.set('steam', '1');
     if (needsGrid) {
       params.set('grid', '1');
       if (id) params.set('steamId', String(id));
     }
     const controller = new AbortController();
-    const update = needsXbox ? setCatalogue : setGrid;
+    const update = needsCatalogue ? setCatalogue : setGrid;
     fetch(`/api/game-artwork?${params}`, { signal: controller.signal })
       .then(response => response.ok ? response.json() : {})
       .then(data => { if (!controller.signal.aborted) update(data); })
       .catch(() => { if (!controller.signal.aborted) update({}); });
     return () => controller.abort();
-  }, [activity.name, id, needsXbox, needsGrid]);
+  }, [activity.name, id, needsCatalogue, needsGrid, unconfirmed]);
 
   return {
-    hero: hero ?? usable(grid?.hero),
+    hero: hero ?? usable(grid?.hero) ?? usable(steam && `${steam}/header.jpg`),
     logo: logo ?? usable(grid?.logo),
     fail: (url: string) => setFailed(previous => [...previous, url]),
   };
@@ -736,13 +738,15 @@ function ActivityParty({ activity }: { activity: Activity }) {
 
 function ActivityRow(props: RowProps) {
   const { activity } = props;
-  if (!activity.platform && !activity.steamAppId && !('spotifyTrackId' in activity)) {
+  const art = useGameArt(activity);
+  if (!art.hero && !art.logo && !activity.platform && !activity.steamAppId && !('spotifyTrackId' in activity)) {
     return <RichPresenceRow {...props} />;
   }
-  return <MediaRow {...props} />;
+  return <MediaRow {...props} art={art} />;
 }
 
-function MediaRow({ activity, now, grouped }: RowProps) {
+function MediaRow({ activity, now, grouped, art }: RowProps & { art: ReturnType<typeof useGameArt> }) {
+  const [loadedLogo, setLoadedLogo] = useState<string>();
   const [failedImage, setFailedImage] = useState<string>();
   const action = activityAction(activity);
   const heading = activityHeading(activity);
@@ -754,7 +758,8 @@ function MediaRow({ activity, now, grouped }: RowProps) {
     : activity.device?.startsWith('iPad') ? Tablet
     : activity.device?.startsWith('Galaxy Watch') ? Watch
     : activity.device && deviceIcons[activity.device];
-  const { hero, logo, fail } = useGameArt(activity);
+  const { hero, logo, fail } = art;
+  const showLogo = !!logo && loadedLogo === logo;
   const cover = activity.type === 2 && 'spotifyTrackId' in activity ? artwork : hero;
   const { playtime, achievements } = activity;
   const deviceChip = DeviceIcon && (
@@ -777,8 +782,9 @@ function MediaRow({ activity, now, grouped }: RowProps) {
         </div>
       )}
       {logo && (
-        <div className={styles.brandArtwork}>
-          <Image className={styles.gameBrand} src={logo} alt="" unoptimized width={128} height={72}
+        <div className={styles.brandArtwork} style={showLogo ? undefined : { position: 'absolute', visibility: 'hidden' }}>
+          <Image className={styles.gameBrand} src={logo} alt={activity.name} unoptimized width={128} height={72} loading="eager"
+            onLoad={() => setLoadedLogo(logo)}
             onError={() => fail(logo)} />
           <SecondaryArtwork activity={activity} />
         </div>
@@ -798,7 +804,7 @@ function MediaRow({ activity, now, grouped }: RowProps) {
         <span className={styles.details}>
           {activity.type === 0 ? (
             <>
-              <strong className={styles.gameTitle}>{activity.name}</strong>
+              {!showLogo && <strong className={styles.gameTitle}>{activity.name}</strong>}
               {start && start <= now ? <small>Playing for {duration(now - start)}</small> : null}
             </>
           ) : <ActivityLine title>{activity.name}</ActivityLine>}
