@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 test.use({ viewport: { width: 390, height: 844 }, colorScheme: 'light', reducedMotion: 'no-preference' });
 
@@ -536,7 +536,7 @@ test('long toolbar titles with subtitles use ellipsis at their natural font widt
   await expect(text).toHaveCSS('font-variation-settings', /"wdth" 100/);
 });
 
-test('the font playground preserves edits, applies OpenType and copies the preview CSS', async ({ page }) => {
+async function openFontPlayground(page: Page) {
   await page.route(/\/fonts\/(?:flex-(?:western|extended)-[a-f0-9]+|OneUISansFlex-(?:Latin|VF))\.woff2/, route => route.fulfill({
     path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2',
   }));
@@ -544,13 +544,20 @@ test('the font playground preserves edits, applies OpenType and copies the previ
   const card = page.getByRole('group', { name: 'One UI Sans Flex', exact: true });
   const choose = async (name: string, label = 'Specimen') => {
     await card.getByRole('button', { name: label, exact: true }).click();
-    await page.getByRole('menuitemradio', { name, exact: true }).click();
+    const option = page.getByRole('menuitemradio', { name, exact: true });
+    await option.click();
+    await expect(option).toBeHidden();
   };
   const sample = card.getByLabel('Sample text', { exact: true });
   await sample.click();
   await sample.selectText();
   await page.keyboard.insertText('My own text');
   await expect(sample).toHaveValue('My own text');
+  return { card, choose, sample };
+}
+
+test('the font playground switches specimens and preserves edits', async ({ page }) => {
+  const { card, choose, sample } = await openFontPlayground(page);
   await choose('Wide curves');
   await expect(sample).toHaveValue('Open a new\nwindow ·');
   await expect(card.getByLabel('Small text sample')).toHaveValue('1234567890');
@@ -585,12 +592,20 @@ test('the font playground preserves edits, applies OpenType and copies the previ
   await expect(sample).toHaveValue('Ắ Ẵ Ể Ễ Ổ Ỗ');
   await choose('Identifiers');
   await expect(sample).toHaveValue('Il1 · O0');
+  await choose('Spacing');
+  await expect(sample).toHaveValue('My own text');
+});
+
+test('the font playground applies OpenType and copies the preview CSS', async ({ page }) => {
+  const { card, choose, sample } = await openFontPlayground(page);
   await choose('OpenType');
   await card.getByText('OpenType features').click();
   await choose('Old-style', 'Figures');
   await choose('Tabular', 'Spacing');
   for (const name of ['Fractions', 'Small caps', 'Ligatures', 'Caps punctuation']) {
-    await card.getByRole('button', { name, exact: true }).click();
+    const toggle = card.getByRole('button', { name, exact: true });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-pressed', String(name !== 'Ligatures'));
   }
   await expect(sample).toHaveCSS('font-feature-settings', /"liga" (0|off)/);
   for (const [label, tag] of [['Slashed zero', 'zero'], ['Distinct I, l, 1', 'ss01']]) {
