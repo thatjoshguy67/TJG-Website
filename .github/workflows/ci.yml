@@ -21,22 +21,37 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 26
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run test:lint
-      - run: npm run typecheck
-      - run: npm run typecheck:tooling
-      - run: npm run test:schemas
-      - run: npm test -- --runInBand
-      - run: npm audit --omit=dev --audit-level=moderate
+      - uses: actions/cache@v4
+        with:
+          path: ~/.npm/_cacache
+          key: npm-${{ runner.os }}-${{ runner.arch }}-26-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            npm-${{ runner.os }}-${{ runner.arch }}-26-
+      - run: npm ci --prefer-offline --no-audit --no-fund
+      - uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ runner.arch }}-26-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            next-${{ runner.os }}-${{ runner.arch }}-26-${{ hashFiles('package-lock.json') }}-
+      - name: Run quality checks and build while installing browsers
+        shell: bash
+        run: |
+          npx playwright install --with-deps chromium webkit &
+          browsers=$!
+          npm run lint
+          npm run test:lint
+          npm run typecheck:tooling
+          npm run test:schemas
+          npm test -- --runInBand
+          npm audit --omit=dev --audit-level=moderate
+          time npm run build
+          wait "$browsers"
       # Dev tooling (Jest, Sanity CLI) carries advisories whose only "fixes" are downgrades;
       # report them without blocking the build and browser tests.
       - name: npm audit (including dev dependencies)
         run: npm audit --audit-level=moderate
         continue-on-error: true
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:browser
       - uses: actions/upload-artifact@v4
         if: failure()

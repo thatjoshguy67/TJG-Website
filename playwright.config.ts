@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 export default defineConfig({
-  testDir: './tests/browser', timeout: 30000, fullyParallel: false, workers: 1,
+  testDir: './tests/browser', timeout: 30000, fullyParallel: false, workers: process.env.CI ? 2 : 1,
   // Report transient browser failures as flaky and fail on a second failure.
   retries: process.env.CI ? 1 : 0,
   use: { baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3100',
