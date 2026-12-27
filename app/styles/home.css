@@ -8,6 +8,7 @@
   --hero-reveal-center-x: 50%;
   --hero-reveal-center-y: 46%;
   --hero-reveal-duration: 950ms;
+  --hero-reveal-easing: cubic-bezier(0.25, 0.1, 0.25, 1);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -241,6 +242,11 @@ html[data-theme="dark"] .hero-theme-asset-dark {
   height: 100%;
 }
 
+@keyframes hero-letter-in {
+  from { font-variation-settings: "wght" 335, "wdth" 90; }
+  to { font-variation-settings: "wght" 700, "wdth" 115; }
+}
+
 @keyframes hero-content-in {
   from {
     opacity: 0;
@@ -303,6 +309,12 @@ html[data-theme="dark"] .hero-theme-asset-dark {
     animation: hero-content-in 420ms cubic-bezier(0.2, 0.65, 0.3, 1) both;
   }
 
+  /* Spread from the middle with the radial wipe, finishing at its outer edge. */
+  .home-page .hero-name [data-condense] .flex-glyph {
+    animation: hero-letter-in calc(var(--hero-reveal-duration) * .7) var(--hero-reveal-easing) backwards;
+    animation-delay: calc(var(--hero-reveal-duration) * .3 * var(--center-distance));
+  }
+
   .home-page .hero-name { animation-delay: 40ms; }
   .home-page .hero-description { animation-delay: 80ms; }
 
@@ -313,11 +325,11 @@ html[data-theme="dark"] .hero-theme-asset-dark {
   }
 
   .home-page .hero-mesh {
-    animation: hero-mesh-in var(--hero-reveal-duration) cubic-bezier(0.25, 0.1, 0.25, 1) both;
+    animation: hero-mesh-in var(--hero-reveal-duration) var(--hero-reveal-easing) both;
   }
 
   .home-page .hero-section::after {
-    animation: hero-reveal-in var(--hero-reveal-duration) cubic-bezier(0.25, 0.1, 0.25, 1) both;
+    animation: hero-reveal-in var(--hero-reveal-duration) var(--hero-reveal-easing) both;
   }
 
   .home-page .hero-environment-chip {

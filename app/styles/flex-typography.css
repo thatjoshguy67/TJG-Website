@@ -130,15 +130,32 @@
   font-variation-settings: "wght" 400, "wdth" 100;
 }
 [data-flex-text="inverse"] .flex-glyph { font-variation-settings: "wght" 700, "wdth" 100; }
+
+/* Reserve the whole wordmark, letting individual advances follow the glyphs. */
+[data-condense]::before {
+  content: attr(data-condense);
+  display: block;
+  height: 0;
+  visibility: hidden;
+  font-variation-settings: "wdth" 115;
+  letter-spacing: .015em;
+}
+[data-condense] .flex-cell::before { content: none; }
+[data-condense] .flex-glyph {
+  position: static;
+  translate: none;
+  font-variation-settings: "wght" 700, "wdth" 115;
+}
 @media (prefers-reduced-motion: no-preference) {
   [data-flex-text] { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
   .flex-glyph { transition: font-variation-settings var(--flex-release); }
+  /* Avoid recoil overshooting the minimum width on a quick re-entry. */
+  [data-condense] .flex-glyph { transition: font-variation-settings 150ms ease-out; }
   .flex-glyph[style] { transition-duration: 110ms; transition-timing-function: var(--sesl-ease-standard); }
 }
 
 /* Use the width axis only for titles for which the narrower setting helps. */
-html:root[data-flex-effects] :is(.blog-index-card .body-text-blog-title, .post-hero-title, .blog-list-row .ui-row-title,
-  .shop-product-card-content h2, .story-card-title, .design-project-title, .project-app-card-title) {
+html:root[data-flex-effects] .blog-list-row .ui-row-title {
   font-stretch: calc(var(--fit-width, 100) * 1%);
 }
 :root[data-flex-effects] { --flex-grade: 0; }
@@ -179,8 +196,7 @@ html:root[data-flex-effects] :is(.blog-index-card .body-text-blog-title, .post-h
   .shop-product-card-content h2, .post-hero-text) {
   --artwork-grade: 18;
 }
-html:root[data-flex-effects] :is(.story-card-title, .design-project-title, .project-app-card-title,
-  .shop-product-card-content h2, .blog-index-card .body-text-blog-title, .post-hero-title, .post-hero-chip, .blog-index-card .blog-card-pill, .shop-product-pill) {
+html:root[data-flex-effects] :is(.post-hero-chip, .blog-index-card .blog-card-pill, .shop-product-pill) {
   font-variation-settings: "GRAD" calc(var(--flex-grade) + var(--artwork-grade, 0)), "ROND" 20;
 }
 :root[data-flex-effects] :is(.post-search-input, .floating-search-input) {
@@ -195,7 +211,7 @@ html:root[data-flex-effects] :is(.story-card-title, .design-project-title, .proj
   font-optical-sizing: auto;
   font-variation-settings: "GRAD" var(--flex-grade);
 }
-:root[data-flex-effects] .post-reader .body-text :is(h1,h2,h3,h4,h5,h6):not(.ui-subheader) {
+:root[data-flex-effects] .post-reader .body-text :is(h1,h2,h3,h4,h5,h6):not(.ui-subheader, [class*="content-heading-"]) {
   font-variation-settings: "GRAD" var(--flex-grade), "ROND" 32;
 }
 /* Let the font draw the slant without a synthetic italic on top. */

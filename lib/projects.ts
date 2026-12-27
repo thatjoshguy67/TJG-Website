@@ -1,4 +1,5 @@
 import 'server-only';
+import { isDeepStrictEqual } from 'node:util';
 import { createClient } from '@vercel/edge-config';
 import { safeContentHref } from './contentUrls';
 
@@ -18,9 +19,8 @@ export interface Project {
   actionIcon: ProjectActionIcon;
 }
 
-// Offline/outage fallback only. The Edge Config `projects` array is authoritative,
-// including its order and an intentionally empty list.
-export const DEFAULT_PROJECTS: Project[] = [
+// Keep the original published set for recognizing the unedited Edge Config seed.
+const originalProjects: Project[] = [
   {
     title: "Twidget",
     thumbnail: "/images/home/projects/twidget-card.png",
@@ -62,6 +62,48 @@ export const DEFAULT_PROJECTS: Project[] = [
     action: "copy-current-url",
     actionIcon: "link",
   },
+];
+
+const [twidget, blurDemo, designKit, website] = originalProjects;
+
+export const DEFAULT_PROJECTS: Project[] = [
+  {
+    ...twidget,
+    thumbnail: "/images/home/projects/twidget-dashboard.webp",
+    icon: "/images/home/projects/twidget-current-icon.webp",
+    description: "X analytics and home screen widgets.",
+    tone: "dark",
+  },
+  {
+    title: "One UI Sans Flex",
+    thumbnail: "/images/home/projects/flex-gradient.svg",
+    icon: "/images/home/projects/one-ui-sans-flex-icon.webp",
+    description: "A six-axis variable font based on One UI Sans.",
+    bodyUrl: "https://github.com/thatjoshguy67/OneUISansFlex",
+    actionUrl: "https://github.com/thatjoshguy67/OneUISansFlex#try-it",
+    tone: "dark",
+    action: "link",
+    actionIcon: "open",
+  },
+  {
+    ...blurDemo,
+    title: "Widget Blur Demo",
+    icon: "/images/home/projects/widget-blur-icon.webp",
+    description: "Adjust widget blur and tint.",
+  },
+  {
+    title: "One UI Icons",
+    thumbnail: "/images/home/projects/icons-hero.webp",
+    icon: "/images/home/projects/one-ui-icons-icon.webp",
+    description: "Samsung One UI icons for React.",
+    bodyUrl: "https://github.com/thatjoshguy67/oneui-icons",
+    actionUrl: "https://www.npmjs.com/package/@thatjoshguy/oneui-icons",
+    tone: "dark",
+    action: "link",
+    actionIcon: "open",
+  },
+  designKit,
+  website,
 ];
 
 function projectFromConfig(value: unknown): Project | null {
@@ -108,7 +150,13 @@ export async function getProjects(config?: Record<string, unknown>): Promise<Pro
     // Do not persist this read in Next's Data Cache: edits must work without a deploy.
     const value = config ? config['projects'] : await createClient(connectionString, { cache: 'no-store' }).get('projects');
     if (!Array.isArray(value)) return DEFAULT_PROJECTS;
-    return value.map(projectFromConfig).filter((project): project is Project => project !== null);
+    const projects = value.map(projectFromConfig).filter((project): project is Project => project !== null);
+    // Only migrate the original seed. Custom lists, reordering and explicit
+    // opt-outs for the new projects must continue to take precedence.
+    const isSeed = isDeepStrictEqual(projects, originalProjects);
+    const optedOut = value.some(item => item?.enabled === false &&
+      (item.title === 'One UI Sans Flex' || item.title === 'One UI Icons'));
+    return isSeed && !optedOut ? DEFAULT_PROJECTS : projects;
   } catch {
     return DEFAULT_PROJECTS;
   }

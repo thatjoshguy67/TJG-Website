@@ -9,6 +9,7 @@ export interface AnimatedTextProps {
   style?: React.CSSProperties;
   inverse?: boolean; // Start bold and lighten the letters under the pointer.
   waveOnEnter?: boolean;
+  condenseOnHover?: boolean;
 }
 
 export default function AnimatedText(props: AnimatedTextProps) {

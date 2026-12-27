@@ -449,6 +449,11 @@ function ProjectCard({ project, twidgetStoreButtonsEnabled = false }: {
             sizes="(max-width: 699px) calc(100vw - 64px), 426px"
             className="design-project-image"
           />
+          {project.thumbnail === '/images/home/projects/flex-gradient.svg' && (
+            <div className="project-flex-specimen" aria-hidden="true">
+              <span>One</span><span>UI</span><span>Sans</span><span>Flex</span>
+            </div>
+          )}
         </div>
         {bodyLink}
         <div className="project-app-card-panel">

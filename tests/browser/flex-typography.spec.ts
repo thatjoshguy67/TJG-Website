@@ -290,7 +290,7 @@ test('active and hovered drawer tabs share the wider bold setting', async ({ pag
   }
 });
 
-test('letters widen upright on hover and tap without moving the name', async ({ page, hasTouch }) => {
+test('hero letters condense and lighten on hover and tap without moving the name', async ({ page, hasTouch }) => {
   await page.goto('/');
   const name = page.locator('.hero-name [data-flex-text="inverse"]');
   await expect(name).toHaveCount(1);
@@ -301,13 +301,14 @@ test('letters widen upright on hover and tap without moving the name', async ({ 
   const glyph = letter.locator('.flex-glyph');
   const width = await name.evaluate(el => el.getBoundingClientRect().width);
   await letter.hover();
-  await expect(glyph).toHaveCSS('font-variation-settings', /"wdth" 12[0-5]/);
+  await expect(glyph).toHaveCSS('font-variation-settings', /"wdth" 9[0-5]/);
+  await expect(glyph).toHaveCSS('font-variation-settings', /"wght" [23]\d\d/);
   expect(await axes(glyph)).not.toContain('ROND');
   await expect(glyph).toHaveCSS('transform', 'none');
   expect(await axes(glyph)).not.toContain('ital');
   expect(await name.evaluate(el => el.getBoundingClientRect().width)).toBe(width);
   await page.mouse.move(0, 0);
-  await expect(glyph).toHaveCSS('font-variation-settings', /"wdth" 100/);
+  await expect(glyph).toHaveCSS('font-variation-settings', /"wdth" 115/);
   if (hasTouch) {
     // WebKit can finish the 160ms tap response before the driver polls the DOM.
     const tap = await glyph.evaluateHandle(el => {
@@ -319,11 +320,11 @@ test('letters widen upright on hover and tap without moving the name', async ({ 
       return { observer, widths };
     });
     await letter.tap();
-    await expect.poll(() => tap.evaluate(({ widths }) => widths.join(' '))).toMatch(/"wdth" 12[0-5]/);
+    await expect.poll(() => tap.evaluate(({ widths }) => widths.join(' '))).toMatch(/"wdth" 9[0-5]/);
     await tap.evaluate(({ observer }) => observer.disconnect());
     await tap.dispose();
     await expect(glyph).not.toHaveAttribute('style');
-    await expect(glyph).toHaveCSS('font-variation-settings', /"wdth" 100/);
+    await expect(glyph).toHaveCSS('font-variation-settings', /"wdth" 115/);
   }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(glyph).toHaveCSS('font-variation-settings', /"wght" 700/);

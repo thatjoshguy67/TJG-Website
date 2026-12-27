@@ -66,7 +66,29 @@ it('uses the offline fallback for absent, unavailable or non-array configuration
 });
 
 it('resolves the retired Twidget image without changing configured project details', async () => {
-  const card = { ...DEFAULT_PROJECTS[0], description: 'Updated description' };
+  const card = { ...DEFAULT_PROJECTS[0], thumbnail: '/images/home/projects/twidget-card.png', description: 'Updated description' };
   read.mockResolvedValue([{ ...card, thumbnail: '/images/projects/twidget-nologo.png' }]);
   expect(await getProjects()).toEqual([card]);
+});
+
+it('upgrades the original carousel without overriding custom edits or disabled projects', async () => {
+  const [twidget, flex, blur, icons, kit, site] = DEFAULT_PROJECTS;
+  const original = [{
+    ...twidget, thumbnail: '/images/home/projects/twidget-card.png', icon: '/images/home/projects/twidget-icon.png',
+    tone: 'light', description: 'Twitter/X analytics app with pretty widgets and a clean One UI design.',
+  }, {
+    ...blur, title: 'Blur widget demo', description: 'POC of One UI Home’s widget blur capabilities.',
+    thumbnail: '/images/home/projects/blur-widget-card.png', icon: '/images/home/projects/blur-widget-icon.png',
+  }, kit, site];
+  const edited = [{ ...twidget, description: 'Custom copy' }, ...original.slice(1)];
+  read.mockResolvedValueOnce([...original, { title: 'Old concept', enabled: false }])
+    .mockResolvedValueOnce(edited)
+    .mockResolvedValueOnce([...original, { ...icons, enabled: false }]);
+  expect((await getProjects()).map(p => p.title)).toEqual([
+    'Twidget', 'One UI Sans Flex', 'Widget Blur Demo', 'One UI Icons', 'One UI Design Kit', 'This website',
+  ]);
+  expect(await getProjects()).toEqual(edited);
+  expect(await getProjects()).toEqual(original);
+  expect(flex.bodyUrl).toBe('https://github.com/thatjoshguy67/OneUISansFlex');
+  expect(icons.actionUrl).toBe('https://www.npmjs.com/package/@thatjoshguy/oneui-icons');
 });

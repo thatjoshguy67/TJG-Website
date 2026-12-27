@@ -5,7 +5,7 @@ import type { AnimatedTextProps } from './AnimatedText';
 
 const clamp = (value: number, limit = 1) => Math.max(-limit, Math.min(limit, value));
 
-export default function FlexText({ waveOnEnter, text, className, style, inverse }: AnimatedTextProps) {
+export default function FlexText({ waveOnEnter, text, className, style, inverse, condenseOnHover }: AnimatedTextProps) {
   const root = useRef<HTMLSpanElement>(null);
   const rest = inverse ? 700 : 400;
 
@@ -20,6 +20,7 @@ export default function FlexText({ waveOnEnter, text, className, style, inverse 
     let releaseTimer = 0;
     let observer: IntersectionObserver | undefined;
     let wave: Animation[] = [];
+    let entrancePending = condenseOnHover;
 
     function reset() {
       clearTimeout(releaseTimer);
@@ -45,8 +46,8 @@ export default function FlexText({ waveOnEnter, text, className, style, inverse 
         const influence = clientY >= cell.top && clientY < cell.bottom
           ? Math.max(0, 1 - distance * distance) ** 2 : 0;
         const weight = Math.round(rest + influence * (inverse ? -365 - 120 * speed : 310 + 90 * speed));
-        // Let the width taper faster than the weight so neighbours have room.
-        const width = Math.round(100 + (inverse ? 25 : 4) * influence ** 2);
+        const width = condenseOnHover ? Math.max(90, Math.round(115 - 25 * influence))
+          : Math.round(100 + (inverse ? 25 : 4) * influence ** 2);
         letter.style.fontVariationSettings = `"wght" ${weight}, "wdth" ${width}`;
       });
       if (speed > 0) {
@@ -57,6 +58,12 @@ export default function FlexText({ waveOnEnter, text, className, style, inverse 
 
     function track(event: PointerEvent) {
       if (!host || motion.matches || !event.isPrimary) return;
+      if (entrancePending) {
+        entrancePending = false;
+        for (const animation of host.getAnimations({ subtree: true })) {
+          if (animation instanceof CSSAnimation && animation.animationName === 'hero-letter-in') animation.cancel();
+        }
+      }
       if (releaseTimer || wave.length) reset();
       if (previous) {
         const elapsed = Math.max(4, event.timeStamp - previous.timeStamp);
@@ -102,15 +109,20 @@ export default function FlexText({ waveOnEnter, text, className, style, inverse 
       window.removeEventListener('blur', reset);
       motion.removeEventListener('change', reset);
     };
-  }, [waveOnEnter, text, inverse, rest]);
+  }, [waveOnEnter, text, inverse, rest, condenseOnHover]);
 
+  let glyphIndex = 0;
+  const glyphCount = Array.from(text.replace(/\s/g, '')).length;
   // Keep real spaces between words so narrow layouts wrap at word boundaries.
   return <span ref={root} className={className} data-flex-text={inverse ? 'inverse' : 'normal'}
-    style={{ fontWeight: rest, ...style }}>
+    data-condense={condenseOnHover ? text : undefined} style={{ fontWeight: rest, ...style }}>
     {text.split(/(\s+)/).map((word, index) => !word.trim() ? word : (
       <span key={index} className="flex-word">
         {Array.from(word, (char, position) => (
-          <span key={position} className="flex-cell" data-rest={char}>
+          <span key={position} className="flex-cell" data-rest={char}
+            style={condenseOnHover ? {
+              '--center-distance': Math.abs(2 * glyphIndex++ + 1 - glyphCount) / Math.max(1, glyphCount - 1),
+            } as React.CSSProperties : undefined}>
             <span className="flex-glyph">{char}</span>
           </span>
         ))}

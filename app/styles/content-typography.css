@@ -1,0 +1,89 @@
+/* Twidget FlexStyle roles for site content. Components own responsive sizes
+   and line heights. FitTitle can narrow a title when it saves a line. */
+html:root[data-one-ui-sans-flex] {
+  & .story-card-title {
+    --content-width: 100;
+  }
+
+  & .hero-name-entrance[data-flex-text] {
+    font-size: min(1em, 13vw);
+  }
+
+  & body:has(.post-hero-card) .top-app-bar-title-text {
+    --title-width: 110;
+    font-stretch: 110%;
+  }
+
+  & :is(.home-page .about-headline, .post-hero-title, .post-reader .body-text .content-heading-h1) {
+    --content-optical-size: 60;
+  }
+
+  & :is(
+    .home-page :is(.about-headline, .journalist-headline, .featured-stories-headline,
+      .design-projects-headline, .stack-headline, .section-header > h2.title),
+    .story-card-title, .design-project-title, .project-app-card-title,
+    .blog-index-card .body-text-blog-title, .shop-product-card-content h2,
+    .post-hero-title, .post-reader .body-text [class*="content-heading-"]
+  ) {
+    font-weight: 700;
+    font-stretch: calc(var(--fit-width, var(--content-width, 110)) * 1%);
+    font-variation-settings: "opsz" var(--content-optical-size, 36),
+      "GRAD" calc(var(--flex-grade, 0) + var(--artwork-grade, 0));
+    overflow-wrap: anywhere;
+  }
+
+  & :is(.home-page .about-text, .project-app-card-description,
+    .blog-index-card .blog-card-text-content .information) {
+    font-weight: 400;
+    font-stretch: 100%;
+    font-variation-settings: "opsz" 18, "GRAD" var(--flex-grade, 0);
+  }
+}
+
+/* The specimen occupies the 1024 × 500 artwork above the card panel. */
+.design-project-thumbnail:has(.project-flex-specimen) {
+  container-type: inline-size;
+}
+
+.project-flex-specimen {
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 1024 / 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5625cqw;
+  font: 400 11.71875cqw/1 var(--one-ui-sans), sans-serif;
+  color: white;
+  white-space: nowrap;
+  font-optical-sizing: none;
+}
+
+.project-flex-specimen span {
+  --specimen-axes: "wght" var(--weight, 400), "wdth" var(--width, 100),
+    "slnt" var(--slant, 0), "ital" var(--italic, 0), "ROND" var(--round, 0), "opsz" 60;
+  font-variation-settings: var(--specimen-axes);
+}
+.project-flex-specimen span:first-child { --weight: 740; --width: 97; }
+.project-flex-specimen span:nth-child(2) { --weight: 330; }
+.project-flex-specimen span:nth-child(3) {
+  --width: 80;
+  --slant: -11;
+  --italic: 1;
+  --round: 100;
+}
+.project-flex-specimen span:last-child { --weight: 320; --width: 124; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-flex-effects] .project-flex-specimen span {
+    animation: project-font-demo 6s ease-in-out infinite;
+  }
+  :root[data-flex-effects] .project-flex-specimen span:nth-child(2) { animation-delay: .45s; }
+  :root[data-flex-effects] .project-flex-specimen span:nth-child(3) { animation-delay: .9s; }
+  :root[data-flex-effects] .project-flex-specimen span:nth-child(4) { animation-delay: 1.35s; }
+}
+
+@keyframes project-font-demo {
+  0%, 35%, 100% { font-variation-settings: var(--specimen-axes); }
+  17.5% { font-variation-settings: "wght" 600, "wdth" 96, "slnt" 0, "ital" 0, "ROND" 48, "opsz" 60; }
+}
