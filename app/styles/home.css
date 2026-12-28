@@ -60,22 +60,34 @@
   -webkit-backdrop-filter: none !important;
 }
 
+@property --home-sky-weight {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 100%;
+}
+
 /* Browser chrome can sample either document surface. Match the top of
    the artwork on both, then blend into the page colour below the sky. */
-html:has(.home-page > .hero-backdrop:not([data-faded])) {
+html:has(.home-page > .hero-backdrop) {
   --home-sky: #b5e5ff;
-  background-color: var(--home-sky);
+  --home-chrome: color-mix(in srgb, var(--home-sky) var(--home-sky-weight), var(--background));
+  background-color: var(--home-chrome);
+  transition-property: color, border-color, fill, stroke;
 }
-html[data-theme="dark"]:has(.home-page > .hero-backdrop:not([data-faded])) {
+html:has(.home-page > .hero-backdrop):has(#hero-now-bar dialog:modal) {
+  background-color: color-mix(in srgb, #030818 34%, var(--home-chrome, var(--background)));
+}
+html[data-theme="dark"]:has(.home-page > .hero-backdrop) {
   --home-sky: #004b80;
 }
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]):has(.home-page > .hero-backdrop:not([data-faded])) {
+  html:not([data-theme="light"]):has(.home-page > .hero-backdrop) {
     --home-sky: #004b80;
   }
 }
 body:has(.home-page > .hero-backdrop) {
-  background-color: var(--home-sky, var(--background));
+  background-color: inherit;
+  transition-property: color, border-color, fill, stroke;
 }
 body:has(.home-page > .hero-backdrop)::after {
   content: none;

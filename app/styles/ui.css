@@ -341,6 +341,13 @@ a.ui-menu-item:any-link { color: var(--sesl-text1); }
 @media (min-width: 600px) {
   .ui-dialog[data-closing="true"] { animation: ui-fade-out var(--sesl-duration-dialog-fade-out) linear both; }
 }
+/* Safari paints document content beyond the fixed viewport under its bars.
+   Keep the scrim in document coordinates while the dialog stays fixed. */
+:is(.ui-dialog, #hero-now-bar dialog)::backdrop {
+  position: absolute;
+  inset: -100lvh 0;
+  translate: 0 var(--scrim-scroll, 0px);
+}
 .ui-dialog::backdrop { background: var(--sesl-state-scrim-default); animation: ui-fade-in var(--sesl-duration-dialog-move) linear both; }
 .ui-dialog[data-closing="true"]::backdrop { animation: ui-fade-out var(--sesl-duration-dialog-fade-out) linear both; }
 .ui-dialog-title { margin: 0; padding: var(--sesl-space-md-200) var(--sesl-space-md-200) var(--sesl-space-sm-60); color: var(--sesl-text1); font: var(--sesl-type-dialog-title); overflow-wrap: anywhere; }

@@ -149,15 +149,16 @@ test.describe('iPhone wallpaper', () => {
     const bottom = page.locator('.progressive-blur-overlay--bottom');
     await expect(page.locator('.hero-backdrop canvas, .progressive-blur-overlay canvas')).toHaveCount(1);
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-    await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(0, 75, 128)');
-    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 75, 128)');
+    await expect.poll(() => chromeBlue(page)).toBe(128);
     await page.evaluate(() => window.scrollTo({ top: 170, behavior: 'instant' }));
     for (const height of [852, 704]) {
       await page.setViewportSize({ width: 393, height });
       await expect(bottom).toBeHidden();
-      const sky = (await canvas.boundingBox())!;
-      expect(sky.y).toBe(-170);
-      expect(sky.y + sky.height).toBeGreaterThan(height + 112);
+      await expect.poll(async () => {
+        const sky = (await canvas.boundingBox())!;
+        return sky.y + sky.height;
+      }).toBeGreaterThan(height + 112);
+      expect((await canvas.boundingBox())!.y).toBe(-170);
       // Check painted pixels too. A correct bounding box can hide a blank strip.
       const strip = await page.screenshot({ scale: 'css', clip: { x: 5, y: height - 140, width: 4, height: 140 } });
       const pixels = await sharp(strip).removeAlpha().raw().toBuffer();
@@ -185,4 +186,43 @@ test('the desktop sky blends from the toolbar without a dark band', async ({ pag
   const blue = [...pixels].filter((_, i) => i % 3 === 2);
   expect(blue[0]).toBeGreaterThan(120);
   expect(Math.min(...blue)).toBeGreaterThanOrEqual(Math.min(blue[0], blue[95]) - 5);
+});
+
+async function chromeBlue(page: import('@playwright/test').Page) {
+  return page.evaluate(() => {
+    const ctx = document.createElement('canvas').getContext('2d')!;
+    const colour = getComputedStyle(document.documentElement).backgroundColor;
+    if (colour !== getComputedStyle(document.body).backgroundColor) return -1;
+    ctx.fillStyle = colour;
+    ctx.fillRect(0, 0, 1, 1);
+    return ctx.getImageData(0, 0, 1, 1).data[2];
+  });
+}
+
+test('Safari chrome follows the wallpaper through scroll and card expansion', async ({ page, context, baseURL }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await context.addCookies([{ name: 'ff-home-activity-enabled', value: 'true', url: baseURL! }]);
+  await page.routeWebSocket(/lanyard/, () => {});
+  await page.route('**/api/home-activity*', route => route.fulfill({
+    json: route.request().url().includes('recent') ? null : [{ type: 0, name: 'Figma' }],
+  }));
+  await page.goto('/');
+  const card = page.locator('#hero-now-bar button[aria-hidden=false]');
+  await expect(card).toContainText('Figma');
+  await card.click();
+  const dialog = page.locator('#hero-now-bar dialog:modal');
+  await expect(dialog).toBeVisible();
+  await expect.poll(() => chromeBlue(page)).toBe(93);
+  for (const edge of ['top', 'bottom']) {
+    expect(await dialog.evaluate((el, side) =>
+      parseFloat(getComputedStyle(el, '::backdrop').getPropertyValue(side)), edge)).toBeLessThanOrEqual(-160);
+  }
+  await page.mouse.click(8, 100);
+  await expect(dialog).toHaveCount(0);
+  const height = await page.locator('.hero-section').evaluate(el => el.clientHeight);
+  for (const fraction of [0, .25, .5, .75, 1, .5, 0]) {
+    await page.evaluate(top => scrollTo({ top, behavior: 'instant' }), height * .85 * fraction);
+    const expected = 128 * (1 - fraction * fraction * (3 - 2 * fraction));
+    await expect.poll(async () => Math.abs(await chromeBlue(page) - expected)).toBeLessThan(2);
+  }
 });

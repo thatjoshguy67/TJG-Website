@@ -41,10 +41,16 @@ export default function ConfirmDialog({ title, text, children, cancelLabel = 'Ca
       dialog.style.setProperty('--dialog-viewport-top', (zoomed ? 0 : viewport.offsetTop) + 'px');
       dialog.style.setProperty('--dialog-viewport-bottom', (zoomed ? 0 : Math.max(0, innerHeight - viewport.height - viewport.offsetTop)) + 'px');
     }
+    function alignScrim() {
+      dialog?.style.setProperty('--scrim-scroll', window.scrollY + 'px');
+    }
+    alignScrim();
+    window.addEventListener('scroll', alignScrim, { passive: true });
     fit();
     viewport?.addEventListener('resize', fit);
     viewport?.addEventListener('scroll', fit);
     return () => {
+      window.removeEventListener('scroll', alignScrim);
       viewport?.removeEventListener('resize', fit);
       viewport?.removeEventListener('scroll', fit);
       document.fonts.removeEventListener('loadingdone', arrange);

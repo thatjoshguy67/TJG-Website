@@ -372,6 +372,24 @@ test('rapid presses, cancellation and reduced-motion dismissal release controls'
   await expect(show).toBeFocused();
 });
 
+test('dialog scrim covers the document behind Safari controls after scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 704 });
+  await page.goto('/playground');
+  const show = page.getByRole('button', { name: 'Show Dialog' });
+  await show.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await show.click();
+  const dialog = page.locator('dialog:modal');
+  await expect(dialog).toBeVisible();
+  await expect.poll(() => dialog.evaluate(el => {
+    const style = getComputedStyle(el, '::backdrop');
+    const y = parseFloat(style.translate.split(' ')[1]);
+    return style.position === 'absolute' && scrollY > innerHeight &&
+      Math.abs(y - scrollY) < 1 && parseFloat(style.height) >= innerHeight * 3 - 1;
+  })).toBe(true);
+  await page.mouse.click(10, 100);
+  await expect(dialog).toHaveCount(0);
+});
+
 test('tablet dialog exits with a fade even if closed during entry', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 800 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });

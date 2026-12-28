@@ -90,6 +90,8 @@ export default function AfternoonMesh() {
       const opacity = 1 - smooth(window.scrollY / (.85 * heroHeight));
       if (layer.style.opacity !== String(opacity)) {
         layer.style.opacity = String(opacity);
+        // Safari samples the document colour independently of the canvas.
+        document.documentElement.style.setProperty('--home-sky-weight', Math.round(opacity * 100) + '%');
         // The ordinary page fades can take over once the wallpaper is gone.
         layer.toggleAttribute('data-faded', opacity === 0);
       }
@@ -123,6 +125,7 @@ export default function AfternoonMesh() {
     refresh();
     return () => {
       cancelAnimationFrame(frame);
+      document.documentElement.style.removeProperty('--home-sky-weight');
       resize.disconnect();
       observer.disconnect();
       scheme.removeEventListener('change', refresh);
