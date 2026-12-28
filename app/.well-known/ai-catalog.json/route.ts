@@ -2,7 +2,7 @@ import { cardType } from '../../../lib/agentDiscovery';
 import { getSiteContext } from '../../../lib/siteEdition';
 
 export async function GET() {
-  const { canonicalOrigin: origin } = await getSiteContext();
+  const { origin } = await getSiteContext();
   const id = 'urn:air:' + new URL(origin).hostname + ':projects';
   return Response.json({
     specVersion: '0.9',

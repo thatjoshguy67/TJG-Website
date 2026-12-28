@@ -3,7 +3,7 @@ import { skill, skillMarkdown } from '../../../../lib/agentDiscovery';
 import { getSiteContext } from '../../../../lib/siteEdition';
 
 export async function GET() {
-  const { canonicalOrigin: origin } = await getSiteContext();
+  const { origin } = await getSiteContext();
   return Response.json({
     $schema: 'https://schemas.agentskills.io/discovery/0.2.0/schema.json',
     skills: [{

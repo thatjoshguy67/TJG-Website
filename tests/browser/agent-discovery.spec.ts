@@ -21,9 +21,11 @@ test('negotiates page content and keeps router cache keys', async ({ request }) 
   }
 });
 
-test('serves linked resources and the exact advertised skill digest', async ({ request }) => {
+test('serves linked resources and the exact advertised skill digest', async ({ request, baseURL }) => {
   const get = async (path: string, type: string) => {
-    const response = await request.get(new URL(path, 'https://tjg.gg').pathname);
+    const url = new URL(path, baseURL);
+    expect(url.origin).toBe(new URL(baseURL!).origin);
+    const response = await request.get(url.href);
     expect(response.status()).toBe(200);
     expect(response.headers()['content-type'].split(';')[0]).toBe(type);
     return response;
@@ -37,10 +39,11 @@ test('serves linked resources and the exact advertised skill digest', async ({ r
   const card = await get(entry.url, entry.type);
   expect(card.headers()['cache-control']).toBe('public, max-age=3600');
   expect(card.headers()['access-control-allow-origin']).toBe('*');
-  expect((await card.json()).remotes[0].url).toMatch(/\/mcp$/);
+  expect((await card.json()).remotes[0].url).toBe(new URL('/mcp', baseURL).href);
   const index = await get('/.well-known/agent-skills/index.json', 'application/json');
   const [skill] = (await index.json()).skills;
   const artifact = await get(skill.url, 'text/markdown');
+  expect(await artifact.text()).toContain(api.anchor);
   expect(skill.digest).toBe('sha256:' + createHash('sha256').update(await artifact.body()).digest('hex'));
 });
 

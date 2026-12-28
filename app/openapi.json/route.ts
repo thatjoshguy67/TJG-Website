@@ -5,7 +5,7 @@ export async function GET() {
   return Response.json({
     openapi: '3.1.0',
     info: { title: 'TJG Projects', version: '1.0.0' },
-    servers: [{ url: (await getSiteContext()).canonicalOrigin }],
+    servers: [{ url: (await getSiteContext()).origin }],
     paths: {
       '/projects.json': {
         get: {

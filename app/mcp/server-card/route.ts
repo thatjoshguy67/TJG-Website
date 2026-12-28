@@ -5,7 +5,7 @@ export async function GET() {
   return Response.json({
     $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
     ...serverInfo,
-    remotes: [{ type: 'streamable-http', url: (await getSiteContext()).canonicalOrigin + '/mcp' }],
+    remotes: [{ type: 'streamable-http', url: (await getSiteContext()).origin + '/mcp' }],
   }, { headers: {
     'Content-Type': cardType, 'Access-Control-Allow-Origin': '*', 'Cache-Control': 'public, max-age=3600',
   } });

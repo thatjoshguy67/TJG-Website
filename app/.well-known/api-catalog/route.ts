@@ -1,7 +1,7 @@
 import { getSiteContext } from '../../../lib/siteEdition';
 
 export async function GET() {
-  const { canonicalOrigin: origin } = await getSiteContext();
+  const { origin } = await getSiteContext();
   return Response.json({ linkset: [{
     anchor: origin + '/projects.json',
     'service-desc': [{ href: origin + '/openapi.json', type: 'application/json' }],

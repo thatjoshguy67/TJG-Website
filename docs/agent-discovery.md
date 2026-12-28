@@ -2,7 +2,7 @@
 
 The public project list powers GET /projects.json, the read-only MCP endpoint
 at /mcp and the browser search_projects tool. The catalogs and skill use the
-canonical origin for each edition. Markdown requests render public HTML without
+recognized request origin so beta links stay on beta. Markdown requests render public HTML without
 session cookies. Hosted builds fetch the canonical edition, including on previews.
 
 Run the agent-discovery Playwright suite against a running server with
