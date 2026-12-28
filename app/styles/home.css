@@ -1706,6 +1706,11 @@ html[data-theme="dark"] .hero-theme-asset-dark {
   padding-bottom: 18px;
 }
 
+/* Keep each project's artwork, labels and blurred panel together as it scrolls. */
+.projects-showcase-section .home-hover-card {
+  will-change: transform;
+}
+
 /* Keep the horizontal scrollport, but move its vertical clip edges far enough
    away that card shadows and the hover lift remain fully visible. */
 .projects-showcase-section .design-projects-scroll {

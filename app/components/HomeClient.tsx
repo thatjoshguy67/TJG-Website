@@ -467,6 +467,8 @@ function ProjectCard({ project, twidgetStoreButtonsEnabled = false }: {
           <Image
             src={project.thumbnail}
             unoptimized={/^https:\/\//i.test(project.thumbnail)}
+            loading={project.thumbnail.startsWith('/') ? 'eager' : 'lazy'}
+            fetchPriority="low"
             alt=""
             width={852}
             height={604}
