@@ -341,19 +341,17 @@ function StackMarquee({
 function EdgeMaskedCarousel({
   className,
   children,
-  syncWheel = false,
 }: {
   className: string;
   children: ReactNode;
-  syncWheel?: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const root = scroller.current;
-    if (!root || !syncWheel) return;
+    if (!root) return;
 
-    // Async wheel scrolling can outrun painting the layered project cards.
+    // Async wheel scrolling can outrun painting the layered cards.
     // Move the native scrollport on the main thread and snap once per gesture.
     let settle: number | undefined;
     const restoreSnap = () => {
@@ -377,7 +375,7 @@ function EdgeMaskedCarousel({
       root.removeEventListener("wheel", wheel);
       restoreSnap();
     };
-  }, [syncWheel]);
+  }, []);
 
   useEffect(() => {
     const root = scroller.current;
@@ -797,7 +795,7 @@ export default function HomeClient({
         <section className="design-projects-section projects-showcase-section" id="design-work">
           <h2 className="design-projects-headline">Projects</h2>
           <div className="design-projects-scroll-wrapper">
-            <EdgeMaskedCarousel className="design-projects-scroll" syncWheel>
+            <EdgeMaskedCarousel className="design-projects-scroll">
               <div className="design-projects-scroll-inner">
                 {projects.map((project, index) => (
                   <ProjectCard key={index} project={project} twidgetStoreButtonsEnabled={twidgetStoreButtonsEnabled} />
