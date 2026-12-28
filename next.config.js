@@ -56,6 +56,11 @@ const nextConfig = {
     },
   ],
   headers: async () => [
+    { source: '/', headers: [{ key: 'Vary', value: 'Accept' }] },
+    {
+      source: '/:page(blog|shop|contact|settings|playground)/:path*',
+      headers: [{ key: 'Vary', value: 'Accept' }],
+    },
     {
       source: '/fonts/flex-:subset(western|extended)-:hash([a-f0-9]{16}).woff2',
       headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],

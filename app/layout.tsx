@@ -1,3 +1,4 @@
+import WebMCP from './components/WebMCP';
 import {
   ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_DARK_CONTAINER_BACKGROUNDS,
   ACCENT_LIGHT_BACKGROUNDS, ACCENT_LIGHT_CONTAINER_BACKGROUNDS, LEGACY_ACCENTS, type AccentColor,
@@ -228,6 +229,7 @@ export default async function RootLayout({
         />
       </head>
       <body suppressHydrationWarning>
+        <WebMCP />
         <script
           dangerouslySetInnerHTML={{
             __html: `

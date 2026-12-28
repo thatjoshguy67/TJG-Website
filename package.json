@@ -22,6 +22,7 @@
   "dependencies": {
     "@flags-sdk/vercel": "^1.5.1",
     "@lisse/react": "^0.7.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@sanity/client": "^8.9.0",
     "@sanity/image-url": "^2.1.1",
     "@sanity/webhook": "^4.0.4",
@@ -37,7 +38,9 @@
     "flags": "^4.3.1",
     "htmlparser2": "^12.0.0",
     "katex": "^0.19.0",
+    "negotiator": "^1.1.0",
     "next": "16.5.1",
+    "on-headers": "^1.1.0",
     "radix-ui": "^1.8.4",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
@@ -46,7 +49,9 @@
     "sharp": "^0.35.5",
     "shiki": "^4.6.1",
     "tailwind-merge": "^3.7.3",
-    "use-lanyard": "^2.0.0"
+    "turndown": "^7.2.5",
+    "use-lanyard": "^2.0.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/compat": "^2.1.1",
@@ -54,10 +59,13 @@
     "@sanity/schema": "^6.18.0",
     "@tailwindcss/cli": "^4.3.5",
     "@types/jest": "^30.0.0",
+    "@types/negotiator": "^0.6.5",
     "@types/node": "^26.6.5",
+    "@types/on-headers": "^1.0.4",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@types/sanitize-html": "^2.16.2",
+    "@types/turndown": "^5.0.6",
     "@typescript/native": "npm:typescript@^7.0.2",
     "axe-core": "^4.14.0",
     "esbuild": "^0.28.2",
