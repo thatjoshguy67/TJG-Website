@@ -147,7 +147,7 @@ test.describe('iPhone wallpaper', () => {
   test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
     viewport: { width: 393, height: 704 }, isMobile: true, hasTouch: true });
 
-  test('the wallpaper covers both browser edges without scrolling the page', async ({ page }) => {
+  test('the wallpaper covers both edges at rest and during toolbar changes', async ({ page }) => {
     await page.goto('/');
     const viewport = page.locator('meta[name=viewport]');
     await expect(viewport).toHaveCount(1);
@@ -167,5 +167,22 @@ test.describe('iPhone wallpaper', () => {
     const initial = (await layer.boundingBox())!;
     await page.evaluate(() => window.scrollTo({ top: 130, behavior: 'instant' }));
     await expect.poll(async () => (await layer.boundingBox())!.y).toBeCloseTo(initial.y, 0);
+    const bottom = page.locator('.progressive-blur-overlay--bottom');
+    for (const height of [852, 704]) {
+      await page.setViewportSize({ width: 393, height });
+      await expect(bottom).toHaveCSS('position', 'absolute');
+      const sky = (await layer.boundingBox())!;
+      for (const side of ['top', 'bottom']) {
+        const copy = page.locator('.progressive-blur-overlay--' + side + ' .home-edge');
+        await expect.poll(async () => (await copy.boundingBox())!.y).toBeCloseTo(sky.y, 0);
+        expect((await copy.boundingBox())!.height).toBe(sky.height);
+      }
+      const fade = (await bottom.boundingBox())!;
+      expect(fade.y + fade.height).toBeGreaterThanOrEqual(height + 111);
+    }
+    await page.evaluate(() => window.scrollTo({ top: 1000, behavior: 'instant' }));
+    await expect(bottom).toHaveCSS('position', 'fixed');
+    await page.evaluate(() => window.scrollTo({ top: 130, behavior: 'instant' }));
+    await expect(bottom).toHaveCSS('position', 'absolute');
   });
 });

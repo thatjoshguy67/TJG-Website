@@ -115,9 +115,15 @@ export default function AfternoonMesh() {
         layer.style.opacity = String(opacity);
         for (const { edge } of edges) edge.style.opacity = String(opacity);
       }
-      // Counter the document scroll only while the iOS wallpaper is visible.
+      // Keep the edge copies in the same document coordinates as the sky.
+      // Safari can clip fixed overlays when its address bar collapses.
       if (ios && (opacity > 0 || visible)) {
-        layer.style.transform = opacity > 0 ? 'translateY(' + y + 'px)' : '';
+        const offset = opacity > 0 ? 'translateY(' + y + 'px)' : '';
+        layer.style.transform = offset;
+        for (const { overlay } of edges) {
+          overlay.style.position = opacity > 0 ? 'absolute' : '';
+          overlay.style.transform = offset;
+        }
       }
       const show = opacity > 0 && !document.hidden;
       if (show === visible) return;
@@ -151,6 +157,10 @@ export default function AfternoonMesh() {
       cancelAnimationFrame(frame);
       for (const { edge, overlay } of edges) {
         edge.remove();
+        if (ios) {
+          overlay.style.removeProperty('position');
+          overlay.style.removeProperty('transform');
+        }
         overlay.style.removeProperty('visibility');
       }
       resize.disconnect();
