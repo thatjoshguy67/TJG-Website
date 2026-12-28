@@ -354,9 +354,41 @@ function EdgeMaskedCarousel({
     // Async wheel scrolling can outrun painting the layered cards.
     // Move the native scrollport on the main thread and snap once per gesture.
     let settle: number | undefined;
-    const restoreSnap = () => {
+    let frame = 0;
+    const cancelSettle = () => {
       window.clearTimeout(settle);
+      window.cancelAnimationFrame(frame);
+    };
+    const restoreSnap = () => {
+      cancelSettle();
       root.style.removeProperty("scroll-snap-type");
+    };
+    const settleToCard = () => {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return restoreSnap();
+
+      // Match the CSS snap positions, including the inset behind the desktop fade.
+      const start = root.scrollLeft;
+      const max = root.scrollWidth - root.clientWidth;
+      const inset = parseFloat(getComputedStyle(root).scrollPaddingLeft) || 0;
+      const origin = root.getBoundingClientRect().left + inset;
+      let target = 0;
+      for (const card of root.querySelectorAll(".home-hover-card")) {
+        const left = start + card.getBoundingClientRect().left - origin;
+        const snap = Math.max(0, Math.min(max, left));
+        if (Math.abs(snap - start) < Math.abs(target - start)) target = snap;
+      }
+
+      const distance = target - start;
+      if (Math.abs(distance) < 1) return restoreSnap();
+      const duration = Math.min(300, 160 + Math.abs(distance) * 0.8);
+      const begin = performance.now();
+      const animate = (now: number) => {
+        const t = Math.min(1, Math.max(0, (now - begin) / duration));
+        root.scrollLeft = start + distance * t * t * (3 - 2 * t);
+        if (t < 1) frame = window.requestAnimationFrame(animate);
+        else restoreSnap();
+      };
+      frame = window.requestAnimationFrame(animate);
     };
     const wheel = (event: WheelEvent) => {
       if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.metaKey ||
@@ -365,14 +397,18 @@ function EdgeMaskedCarousel({
           root.scrollWidth <= root.clientWidth) return;
 
       event.preventDefault();
+      cancelSettle();
       root.style.scrollSnapType = "none";
       root.scrollLeft += event.deltaX;
-      window.clearTimeout(settle);
-      settle = window.setTimeout(restoreSnap, 120);
+      settle = window.setTimeout(settleToCard, 90);
     };
     root.addEventListener("wheel", wheel, { passive: false });
+    root.addEventListener("pointerdown", restoreSnap);
+    root.addEventListener("keydown", restoreSnap);
     return () => {
       root.removeEventListener("wheel", wheel);
+      root.removeEventListener("pointerdown", restoreSnap);
+      root.removeEventListener("keydown", restoreSnap);
       restoreSnap();
     };
   }, []);
