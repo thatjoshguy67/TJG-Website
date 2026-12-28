@@ -1,4 +1,3 @@
-import { homeScrollY } from './homeScroll';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 // A little travel filters out finger jitter. Reveal sooner than we hide.
@@ -15,7 +14,7 @@ export function useCompactMobileNav(ref: RefObject<HTMLDivElement | null>, enabl
 
     const mobile = window.matchMedia('(max-width: 699px)');
     // Clamp elastic overscroll so a bounce at the bottom doesn't reveal labels.
-    const position = () => Math.max(0, Math.min(homeScrollY(), document.documentElement.scrollHeight - window.innerHeight));
+    const position = () => Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight));
     let anchor = 0;
     let compact = false;
     const scroll = () => {
@@ -37,16 +36,14 @@ export function useCompactMobileNav(ref: RefObject<HTMLDivElement | null>, enabl
         return;
       }
       compact = Boolean(pathname && lastCompactPath.current === pathname &&
-        (homeScrollY() > 0 || document.documentElement.hasAttribute('data-restoring-history')));
+        (window.scrollY > 0 || document.documentElement.hasAttribute('data-restoring-history')));
       anchor = position();
       rail.dataset.scrollLabels = compact ? 'hidden' : 'shown';
       window.addEventListener('scroll', scroll, { passive: true });
     };
     reset();
-    window.addEventListener('homeoffsetchange', reset);
     mobile.addEventListener('change', reset);
     return () => {
-      window.removeEventListener('homeoffsetchange', reset);
       window.removeEventListener('scroll', scroll);
       mobile.removeEventListener('change', reset);
       delete rail.dataset.scrollLabels;

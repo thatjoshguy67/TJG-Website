@@ -1,5 +1,4 @@
 'use client';
-import { homeScrollY } from './homeScroll';
 import { useSesl } from './ThemeProvider';
 import { useEffect, useRef } from 'react';
 
@@ -41,7 +40,7 @@ export default function ProgressiveBlur({ position = 'top' }: ProgressiveBlurPro
 
     const FADE_DISTANCE = 4;
     const updateOpacity = () => {
-      const progress = Math.min(1, Math.max(0, homeScrollY() / FADE_DISTANCE));
+      const progress = Math.min(1, Math.max(0, window.scrollY / FADE_DISTANCE));
       if (overlay.current && overlay.current.style.opacity !== String(progress)) {
         overlay.current.style.opacity = String(progress);
         overlay.current.style.visibility = progress ? 'visible' : 'hidden';

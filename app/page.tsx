@@ -16,6 +16,7 @@ import HomeClient, { RecentPostsSection } from "./components/HomeClient";
 import HomeActivity, { DiscordActivity, SpotifyMusic } from "./components/HomeActivity";
 import { getSpotifyRankings } from "../lib/spotify-top";
 import { getHomeActivityEnabled, getHomeDebugMenuEnabled, getHomeNowBarEnabled, getHomeWallpaperEnabled } from "../lib/getHomeActivityFlag";
+import HomeMesh from "./components/HomeMesh";
 import HomeHero from "./components/HomeHero";
 import TopAppBar from "./components/TopAppBar";
 import { Suspense } from "react";
@@ -38,6 +39,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
   return (
     <PageTransition>
     <div className="page home-page">
+      {wallpaper && <HomeMesh />}
       <div className="page-body">
         <div className="main-content">
           <TopAppBar floatOnScroll mobileSettingsHref="/settings?from=%2F"

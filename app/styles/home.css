@@ -1,3 +1,8 @@
+.home-page {
+  --hero-reveal-duration: 950ms;
+  --hero-reveal-easing: cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
 /* ============================================
    HERO + ROLE WRAPPER (Desktop Layout)
    ============================================ */
@@ -8,8 +13,6 @@
   --hero-content-center-y: 46%;
   --hero-reveal-center-x: 50%;
   --hero-reveal-center-y: 46%;
-  --hero-reveal-duration: 950ms;
-  --hero-reveal-easing: cubic-bezier(0.25, 0.1, 0.25, 1);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -57,10 +60,51 @@
   -webkit-backdrop-filter: none !important;
 }
 
+/* Give browser-owned space a matching colour without changing the page fill. */
+html:has(.home-page > .hero-backdrop:not([data-faded])) {
+  background-color: #b5e5ff;
+}
+html[data-theme="dark"]:has(.home-page > .hero-backdrop:not([data-faded])) {
+  background-color: #004b80;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]):has(.home-page > .hero-backdrop:not([data-faded])) {
+    background-color: #004b80;
+  }
+}
+body:has(.home-page > .hero-backdrop) {
+  background-color: var(--background);
+}
+body:has(.home-page > .hero-backdrop)::after {
+  content: none;
+}
+
+/* One document layer behind the page, independent of the content column. */
+.home-page:has(> .hero-backdrop) {
+  isolation: isolate;
+}
 .hero-backdrop {
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 145vh;
+  height: 145lvh;
+  overflow: clip;
   pointer-events: none;
+  mask-image: linear-gradient(black 69%, transparent);
+}
+.home-page:has(> .hero-backdrop) .hero-section {
+  height: calc(min(100svh, var(--hero-viewport-height, 100svh)) - var(--hero-top-offset));
+}
+.home-page:has(> .hero-backdrop) .hero-role-wrapper {
+  min-height: calc(100lvh - var(--hero-top-offset));
+}
+.home-page:has(> .hero-backdrop) .hero-section::after {
+  position: absolute;
+  inset: calc(-1 * var(--hero-top-offset)) auto auto 50%;
+  width: 100vw;
+  height: 100lvh;
+  margin-left: -50vw;
 }
 
 .hero-mesh canvas {
@@ -95,7 +139,7 @@
   z-index: 0;
   overflow: visible;
   pointer-events: none;
-  transform-origin: var(--hero-center-x) var(--hero-content-center-y);
+  transform-origin: var(--hero-center-x, 50%) var(--hero-content-center-y, 32%);
 }
 
 @property --hero-reveal-inner {
@@ -2626,132 +2670,31 @@ html[data-theme="dark"] .home-fact-icon-f1 img {
   .publications-marquee, .stack-marquee { animation: none; }
 }
 
-/* Fade scrolling content into the same background as the rest of the page. */
-:root body:has(.home-page .hero-backdrop) .progressive-blur-overlay {
+/* Only the ordinary page surface needs fixed edge fades. */
+body:has(.home-page > .hero-backdrop) .progressive-blur-overlay {
   height: 48px;
-  overflow: hidden;
   background: var(--background);
-  mask-image: linear-gradient(var(--edge-direction, to bottom), black, #000b 30%, #0002 78%, transparent);
+  mask-image: linear-gradient(var(--edge-direction, to bottom), black, transparent);
 }
-body:has(.home-page .hero-backdrop) :is(.progressive-blur-gradient, .progressive-blur-layer) {
-  display: none;
+body:has(.home-page > .hero-backdrop) .progressive-blur-overlay > *,
+body:has(.home-page > .hero-backdrop:not([data-faded])) .progressive-blur-overlay {
+  display: none !important;
 }
-.home-edge {
-  position: absolute;
-  inset: 0 0 auto;
-  width: 100%;
-  height: 100dvh;
-  filter: var(--hero-accent-filter, none);
-}
-:root body:has(.home-page .hero-backdrop) .progressive-blur-overlay--bottom {
+body:has(.home-page > .hero-backdrop) .progressive-blur-overlay--bottom {
   --edge-direction: to top;
-  height: 40px;
 }
-.progressive-blur-overlay--bottom .home-edge { inset: auto 0 0; }
-/* Extend the wallpaper and its edge copies behind mobile browser controls. */
-@supports (height: 100lvh) {
-  /* Safari clips fixed layers at its toolbars. Paint the sky in document
-     space and reserve the obscured area before the next section. */
-  html[data-browser="ios"]:has(.home-page .hero-backdrop) {
-    background-color: #b5e5ff;
-  }
-  html[data-browser="ios"][data-theme="dark"]:has(.home-page .hero-backdrop) {
-    background-color: #004b80;
-  }
-  @media (prefers-color-scheme: dark) {
-    html[data-browser="ios"]:not([data-theme="light"]):has(.home-page .hero-backdrop) {
-      background-color: #004b80;
+
+/* Fade the incoming copy itself. Leave controls and artwork unmasked. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .home-page:has(> .hero-backdrop) .about-copy {
+      animation: about-enter linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
     }
-  }
-  /* Before the first scroll Samsung fills the status strip from the root
-     background colour. Keep the page itself on its normal surface. */
-  html[data-browser="samsung"]:has(.home-page .hero-backdrop) {
-    background-color: var(--status-sky, #b5e5ff);
-  }
-  /* Samsung Internet darkens the root colour behind the icons. Match the
-     shaded lower edge to the mesh without nudging the document scroll. */
-  html[data-browser="samsung"][data-theme="dark"] {
-    --status-sky: #00ccff;
-    --status-edge: #00487c;
-  }
-  @media (prefers-color-scheme: dark) {
-    html[data-browser="samsung"]:not([data-theme="light"]) {
-      --status-sky: #00ccff;
-      --status-edge: #00487c;
+    @keyframes about-enter {
+      from { opacity: 0; }
+      to { opacity: 1; }
     }
-  }
-  html[data-browser="samsung"]:not([data-home-offset]) .hero-backdrop::after {
-    content: "";
-    position: absolute;
-    inset: calc(var(--status-overscan) - 1px) 0 auto;
-    height: 64px;
-    background: linear-gradient(var(--status-edge, #b5e5ff), transparent);
-  }
-  html:is([data-browser="samsung"], [data-browser="ios"]) body:has(.home-page .hero-backdrop) {
-    background-color: var(--background);
-    --status-overscan: max(64px, env(safe-area-inset-top));
-    --gesture-overscan: max(48px, env(safe-area-inset-bottom));
-    --wallpaper-height: calc(100lvh + var(--status-overscan) + var(--gesture-overscan));
-  }
-  html:is([data-browser="samsung"], [data-browser="ios"]) .hero-backdrop,
-  html:is([data-browser="samsung"], [data-browser="ios"]) .hero-section:has(.hero-backdrop)::after {
-    top: calc(-1 * var(--status-overscan));
-    height: var(--wallpaper-height);
-  }
-  html:is([data-browser="samsung"], [data-browser="ios"]) .home-edge {
-    height: var(--wallpaper-height);
-  }
-  html:is([data-browser="samsung"], [data-browser="ios"]) body:has(.home-page .hero-backdrop) .progressive-blur-overlay {
-    /* Keep both overscan regions opaque so text cannot reappear beyond the fade. */
-    mask-image: linear-gradient(var(--fade-direction), transparent,
-      #0002 calc(var(--fade-height) * .22), #000b calc(var(--fade-height) * .7), black var(--fade-height));
-  }
-  html:is([data-browser="samsung"], [data-browser="ios"]) body:has(.home-page .hero-backdrop) .progressive-blur-overlay--top {
-    --fade-direction: to top;
-    --fade-height: 48px;
-    top: calc(-1 * var(--status-overscan));
-    height: calc(var(--fade-height) + var(--status-overscan));
-  }
-  html[data-browser="samsung"] .hero-role-wrapper {
-    min-height: calc(100lvh - var(--hero-top-offset));
-  }
-  html:is([data-browser="samsung"], [data-browser="ios"]) body:has(.home-page .hero-backdrop) .progressive-blur-overlay--bottom {
-    /* Finish at the bottom of the tabs and cover the remaining toolbar
-       and gesture area even as the URL bar retracts. */
-    --fade-direction: to bottom;
-    --fade-height: 84px;
-    top: calc(100dvh - 16px - var(--fade-height));
-    bottom: auto;
-    height: calc(var(--fade-height) + 16px + 100lvh - 100dvh + var(--gesture-overscan));
-  }
-  html[data-browser="ios"] body:has(.home-page .hero-backdrop) {
-    --gesture-overscan: max(112px, env(safe-area-inset-bottom));
-  }
-  html[data-browser="ios"] body:has(.home-page .hero-backdrop) .progressive-blur-overlay {
-    opacity: var(--ios-edge-opacity, 0) !important;
-  }
-  html[data-browser="ios"] .hero-section > .hero-backdrop,
-  html[data-browser="ios"] .hero-section:has(.hero-backdrop)::after {
-    position: absolute;
-    inset: calc(-1 * (var(--status-overscan) + var(--hero-top-offset))) auto auto 50%;
-    width: 100vw;
-    margin-left: -50vw;
-  }
-  html[data-browser="ios"] .hero-section > .hero-backdrop {
-    height: calc(2 * var(--wallpaper-height));
-  }
-  html[data-browser="ios"] .hero-role-wrapper:has(.hero-backdrop) {
-    min-height: calc(100lvh - var(--hero-top-offset) + var(--gesture-overscan));
-  }
-  /* Blend only the artwork into the system strip. The content mask above
-     stays opaque all the way through the gesture area. */
-  html[data-browser="samsung"] :is(.hero-mesh canvas, .home-edge) {
-    mask-image: linear-gradient(to top, transparent var(--gesture-overscan),
-      black calc(var(--gesture-overscan) + 24px));
-  }
-}
-@media (max-width: 699px) {
-  html:not([data-progressive-blur="false"]) body:has(.home-page .hero-backdrop) .progressive-blur-overlay--bottom {
-    display: block !important;
   }
 }

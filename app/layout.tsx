@@ -214,8 +214,6 @@ export default async function RootLayout({
                   // Samsung Internet draws scrolled content behind its own status-bar scrim.
                   if (/SamsungBrowser/.test(navigator.userAgent)) {
                     document.documentElement.dataset.browser = 'samsung';
-                  } else if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
-                    document.documentElement.dataset.browser = 'ios';
                   }
                   var progressiveBlur = localStorage.getItem('progressiveBlur');
                   if (progressiveBlur) {

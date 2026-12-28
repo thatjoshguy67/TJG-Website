@@ -22,6 +22,7 @@ test('launch text and gradient reveal progress gradually without hydration', asy
   await expect(page.locator('.hero-name')).toBeVisible();
   const sample = async (time: number) => page.evaluate(time => {
     for (const animation of document.getAnimations()) {
+      if (animation.timeline !== document.timeline) continue;
       animation.pause();
       animation.currentTime = time;
     }
@@ -64,7 +65,10 @@ test('reduced motion shows the complete intro immediately', async ({ page }) => 
 test('streamed cards hydrate cleanly with corner smoothing enabled', async ({ page, context, baseURL }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
-  await context.addCookies([{ name: 'ff-corner-smoothing-enabled', value: 'true', url: baseURL! }]);
+  await context.addCookies([
+    { name: 'ff-corner-smoothing-enabled', value: 'true', url: baseURL! },
+    { name: 'ff-home-activity-enabled', value: 'false', url: baseURL! },
+  ]);
   await page.addInitScript(() => localStorage.setItem('cornerSmoothing', 'true'));
   // Let the shared theme provider hydrate before the streamed cards' module.
   await page.route(/\/_next\/.*\.js/, async route => {
@@ -116,7 +120,8 @@ test('article images stay optimized after hydration and lightbox uses the origin
   expect(errors).toEqual([]);
 });
 
-test('streamed homepage still supports section links and mobile layout', async ({ page }) => {
+test('streamed homepage still supports section links and mobile layout', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-home-activity-enabled', value: 'false', url: baseURL! }]);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/#about');
   await expect(page.locator('#about')).toBeInViewport();

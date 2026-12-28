@@ -1,6 +1,5 @@
 "use client";
 
-import { homeScrollY } from './homeScroll';
 import { ActionLabel, FitTitle } from './FlexTypography';
 import Menu from './ui/Menu';
 import { Back, More, Settings } from "@thatjoshguy/oneui-icons";
@@ -354,7 +353,7 @@ export default function TopAppBar({
   // The two title copies fade over different parts of the same scroll.
   const titleCollapse = collapseTarget || seslHeader?.phase === 'floating' ? 1 : (1 - heroOpacity + titleOpacity) / 2;
   const scrolled = useSyncExternalStore(floatOnScroll ? subscribeScroll : subscribeNever,
-    () => floatOnScroll && homeScrollY() > 0, () => false);
+    () => floatOnScroll && window.scrollY > 0, () => false);
   const phase: AppBarPhase | undefined = floatOnScroll
     ? (scrolled ? 'floating' : 'expanded')
     : seslHeader?.phase ?? (sesl ? 'collapsed' : undefined);

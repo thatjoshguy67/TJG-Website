@@ -3,7 +3,6 @@ import Image from "next/image";
 import { Education } from "@thatjoshguy/oneui-icons";
 import HomeHeroMotion from './HomeHeroMotion';
 import LegacyHomeMesh from "./LegacyHomeMesh";
-import HomeMesh from "./HomeMesh";
 import AnimatedText from "./AnimatedText";
 
 export default function HomeHero({ environmentLabel, wallpaper, isCollege = false }: {
@@ -18,7 +17,7 @@ export default function HomeHero({ environmentLabel, wallpaper, isCollege = fals
       )}
       {/* Hero Section */}
       <div className="hero-section">
-        {wallpaper ? <HomeMesh /> : <LegacyHomeMesh />}
+        {!wallpaper && <LegacyHomeMesh />}
         <HomeHeroMotion />
         <div className="hero-intro">
           {isCollege && (

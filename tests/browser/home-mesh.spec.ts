@@ -18,7 +18,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.locator('.hero-mesh')).toHaveCSS('opacity', '1');
       // Finish finite entrance animations; checking opacity alone misses a failed canvas paint.
       await page.evaluate(() => document.getAnimations().forEach(animation => {
-        if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish();
+        if (animation.timeline === document.timeline && animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish();
       }));
       await expect.poll(() => page.locator('.hero-mesh canvas').evaluate(canvas =>
         (canvas as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 1, 1).data[3])).toBe(255);
@@ -30,7 +30,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
         if (data[i + 2] - data[i] > 10 || data[i + 1] - data[i] > 10) colored++;
       }
       const state = await page.locator('.hero-section').evaluate(el => ({
-        mesh: getComputedStyle(el.querySelector('.hero-mesh')!).opacity,
+        mesh: getComputedStyle(document.querySelector('.hero-mesh')!).opacity,
         reveal: getComputedStyle(el, '::after').backgroundImage,
         radius: getComputedStyle(el, '::after').getPropertyValue('--hero-reveal-inner'),
       }));
@@ -97,39 +97,20 @@ test.describe('Samsung Internet wallpaper', () => {
   test.use({ userAgent: 'Mozilla/5.0 (Linux; Android 17) SamsungBrowser/31.0 Mobile',
     viewport: { width: 476, height: 595 }, hasTouch: true, isMobile: true });
 
-  test('the compensated start reveals the wallpaper without moving the hero', async ({ page }) => {
+  test('starts at the real document origin without compensating scroll', async ({ page }) => {
     await page.goto('/');
-    const layer = page.locator('.hero-backdrop');
-    await expect(layer).toBeVisible();
     const atStart = async () => {
-      await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(48);
       await expect(page.locator('.top-app-bar')).toHaveAttribute('data-appbar-phase', 'expanded');
-      const hero = (await page.locator('.hero-section').boundingBox())!;
-      expect(Math.abs(hero.y + hero.height - 595)).toBeLessThan(1);
       await expect(page.locator('.mobile-nav-tabs')).toHaveAttribute('data-scroll-labels', 'shown');
-      expect(await layer.evaluate(el => getComputedStyle(el, '::after').content)).toBe('none');
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      const hero = (await page.locator('.hero-section').boundingBox())!;
+      expect(hero.y + hero.height).toBeCloseTo(595, 0);
+      await expect(page.locator('.hero-backdrop')).toHaveCSS('opacity', '1');
     };
     await atStart();
-    const box = (await layer.boundingBox())!;
-    expect(box.y).toBeLessThanOrEqual(-64);
-    expect(box.y + box.height).toBeGreaterThanOrEqual(595 + 48);
     await page.evaluate(() => window.scrollTo({ top: 101, behavior: 'instant' }));
-    const fade = page.locator('.progressive-blur-overlay--bottom');
-    await expect(fade).toBeVisible();
-    const strip = (await fade.boundingBox())!;
-    expect(strip.y).toBeCloseTo(595 - 16 - 84, 0);
-    expect(strip.y + strip.height).toBeCloseTo(box.y + box.height, 0);
-    const copy = (await fade.locator('.home-edge').boundingBox())!;
-    expect(copy.y).toBeCloseTo(box.y, 0);
-    expect(copy.height).toBeCloseTo(box.height, 0);
-    const top = page.locator('.progressive-blur-overlay--top');
-    await expect(top).toBeVisible();
-    const status = (await top.boundingBox())!;
-    expect(status.y).toBeCloseTo(box.y, 0);
-    expect(status.y + status.height).toBeCloseTo(48, 0);
-    const sky = (await top.locator('.home-edge').boundingBox())!;
-    expect(sky.y).toBeCloseTo(box.y, 0);
-    expect(sky.height).toBeCloseTo(box.height, 0);
+    await expect.poll(async () => (await page.locator('.hero-backdrop').boundingBox())!.y).toBe(-101);
+    await expect(page.locator('.progressive-blur-overlay canvas')).toHaveCount(0);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     await atStart();
     await page.reload();
@@ -158,7 +139,7 @@ test.describe('iPhone wallpaper', () => {
     for (const height of [704, 852, 704]) {
       await page.setViewportSize({ width: 393, height });
       const box = (await layer.boundingBox())!;
-      expect(box.y).toBeLessThanOrEqual(-64);
+      expect(box.y).toBe(0);
       expect(box.y + box.height).toBeGreaterThanOrEqual(height + 111);
       expect(box.x).toBeCloseTo(0, 0);
       expect(box.width).toBe(393);
@@ -166,13 +147,19 @@ test.describe('iPhone wallpaper', () => {
     }
     const canvas = layer.locator('canvas');
     const bottom = page.locator('.progressive-blur-overlay--bottom');
+    await expect(page.locator('.hero-backdrop canvas, .progressive-blur-overlay canvas')).toHaveCount(1);
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
     await page.evaluate(() => window.scrollTo({ top: 170, behavior: 'instant' }));
     for (const height of [852, 704]) {
       await page.setViewportSize({ width: 393, height });
-      await expect(bottom).toHaveCSS('opacity', '0');
+      await expect(bottom).toBeHidden();
       const sky = (await canvas.boundingBox())!;
-      expect(sky.y).toBeLessThan(-170);
+      expect(sky.y).toBe(-170);
       expect(sky.y + sky.height).toBeGreaterThan(height + 112);
+      // Check painted pixels too. A correct bounding box can hide a blank strip.
+      const strip = await page.screenshot({ scale: 'css', clip: { x: 5, y: height - 140, width: 4, height: 140 } });
+      const pixels = await sharp(strip).removeAlpha().raw().toBuffer();
+      for (let i = 2; i < pixels.length; i += 3) expect(pixels[i]).toBeGreaterThan(15);
       expect(await canvas.evaluate(el => {
         const c = el as HTMLCanvasElement;
         const pixels = c.getContext('2d')!.getImageData(0, 0, 1, c.height).data;
@@ -180,8 +167,8 @@ test.describe('iPhone wallpaper', () => {
       })).toBe(true);
     }
     await page.evaluate(() => window.scrollTo({ top: 1000, behavior: 'instant' }));
-    await expect(bottom).toHaveCSS('opacity', '1');
+    await expect(layer).toHaveCSS('opacity', '0');
     await page.evaluate(() => window.scrollTo({ top: 130, behavior: 'instant' }));
-    await expect(bottom).toHaveCSS('opacity', '0');
+    await expect(bottom).toBeHidden();
   });
 });
