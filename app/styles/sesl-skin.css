@@ -149,14 +149,14 @@
 :root[data-sesl-redesign] :is(.floating-search-bar, .mobile-nav-tabs) {
   box-shadow: var(--sesl-elevation-md) !important;
 }
-/* Toolbar controls are bare glyphs while the header is expanded; their 48dp
- * projection backgrounds appear once it has collapsed (80ms linear alpha). */
+/* Expanding bars keep bare controls until content passes the compact title. */
 :root[data-sesl-redesign] .top-app-bar :is(.top-app-bar-icon, .top-app-bar-action-group) {
   background: transparent !important; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
-  transition: background-color 80ms linear, box-shadow 80ms linear, transform 406ms var(--sesl-toolbar-release) !important;
+  transition: background-color var(--toolbar-fade, 80ms linear), box-shadow var(--toolbar-fade, 80ms linear),
+    backdrop-filter var(--toolbar-fade, 0s), transform 406ms var(--sesl-toolbar-release) !important;
 }
-:root[data-sesl-redesign] .top-app-bar:not([data-appbar-phase="collapsed"], [data-appbar-phase="floating"]) :is(.top-app-bar-container > .top-app-bar-icon, .top-app-bar-actions > .top-app-bar-icon, .top-app-bar-action-group)::after { opacity: 0; }
-:root[data-sesl-redesign] .top-app-bar:is([data-appbar-phase="collapsed"], [data-appbar-phase="floating"]) :is(.top-app-bar-container > .top-app-bar-icon, .top-app-bar-actions > .top-app-bar-icon, .top-app-bar-action-group) {
+:root[data-sesl-redesign] .top-app-bar:not([data-appbar-phase="collapsed"]:not([data-expandable]), [data-appbar-phase="floating"]) :is(.top-app-bar-container > .top-app-bar-icon, .top-app-bar-actions > .top-app-bar-icon, .top-app-bar-action-group)::after { opacity: 0; }
+:root[data-sesl-redesign] .top-app-bar:is([data-appbar-phase="collapsed"]:not([data-expandable]), [data-appbar-phase="floating"]) :is(.top-app-bar-container > .top-app-bar-icon, .top-app-bar-actions > .top-app-bar-icon, .top-app-bar-action-group) {
   box-shadow: var(--sesl-elevation-md) !important;
 }
 /* Icons inside a capsule share the capsule's surface rather than stacking their own. */
@@ -342,6 +342,15 @@
     :root[data-sesl-redesign] .mobile-nav-bar {
       --tab-resize: 450ms var(--sesl-spring-search-margin);
     }
+    :root[data-sesl-redesign] [data-scroll-labels="hidden"]:not(:has(:focus-visible)) .mobile-nav-tab::after {
+      transition: left var(--tab-resize), right var(--tab-resize),
+        background-color var(--tab-feedback, 350ms var(--sesl-ease-recoil-fade)),
+        scale var(--indicator-duration, 350ms) var(--sesl-ease-standard);
+    }
+    :root[data-sesl-redesign] [data-scroll-labels="hidden"]:not(:has(:focus-visible)) .mobile-nav-tab.is-pressed::after {
+      --indicator-duration: 250ms;
+      scale: .95;
+    }
     :root[data-sesl-redesign] .mobile-nav-tabs {
       transition: min-height var(--tab-resize), margin var(--tab-resize), padding var(--tab-resize);
     }
@@ -516,14 +525,14 @@
   transition: none !important;
 }
 :root[data-sesl-redesign] :is(.ui-surface-floating, .floating-search-bar, .post-search-bar, .post-search-results, .mobile-nav-tabs, .mobile-search-fab, .dialogue-sheet, .shortcut-popover-fill),
-:root[data-sesl-redesign] .top-app-bar:is([data-appbar-phase="collapsed"], [data-appbar-phase="floating"]) :is(.top-app-bar-container > .top-app-bar-icon, .top-app-bar-actions > .top-app-bar-icon, .top-app-bar-action-group) {
+:root[data-sesl-redesign] .top-app-bar:is([data-appbar-phase="collapsed"]:not([data-expandable]), [data-appbar-phase="floating"]) :is(.top-app-bar-container > .top-app-bar-icon, .top-app-bar-actions > .top-app-bar-icon, .top-app-bar-action-group) {
   background: var(--plate-solid, var(--sesl-sys-surface-bright)) !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   :root[data-sesl-redesign][data-progressive-blur="true"] :is(.ui-surface-floating, .floating-search-bar, .post-search-bar, .post-search-results, .mobile-nav-tabs, .mobile-search-fab, .dialogue-sheet, .shortcut-popover-fill),
-  :root[data-sesl-redesign][data-progressive-blur="true"] .top-app-bar:is([data-appbar-phase="collapsed"], [data-appbar-phase="floating"]) :is(.top-app-bar-container > .top-app-bar-icon, .top-app-bar-actions > .top-app-bar-icon, .top-app-bar-action-group) {
+  :root[data-sesl-redesign][data-progressive-blur="true"] .top-app-bar:is([data-appbar-phase="collapsed"]:not([data-expandable]), [data-appbar-phase="floating"]) :is(.top-app-bar-container > .top-app-bar-icon, .top-app-bar-actions > .top-app-bar-icon, .top-app-bar-action-group) {
     background: var(--plate-tint, var(--sesl-blur-component-tint)) !important;
     -webkit-backdrop-filter: var(--plate-blur) !important;
     backdrop-filter: var(--plate-blur) !important;
@@ -699,9 +708,22 @@
     background-color: color-mix(in srgb, var(--sesl-state-pressed-on-surface) 60%, transparent);
   }
 }
-/* Floating phase: the compact title hides (100ms) and returns (150ms) on its own timer. */
-:root[data-sesl-redesign] .top-app-bar[data-appbar-phase="collapsed"] .top-app-bar-title { transition: opacity 150ms linear; }
-:root[data-sesl-redesign] .top-app-bar[data-appbar-phase="floating"] .top-app-bar-title { opacity: 0 !important; transition: opacity 100ms linear; }
+/* Keep the scroll-linked heading handoff immediate. Ease only the switch
+ * between the resting toolbar and the floating controls. */
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-sesl-redesign] .top-app-bar[data-expandable] {
+    --toolbar-fade: 200ms cubic-bezier(.2, 0, 0, 1);
+  }
+  :root[data-sesl-redesign] .top-app-bar[data-expandable]:is([data-appbar-phase="collapsed"], [data-appbar-phase="floating"]) .top-app-bar-title {
+    transition: opacity var(--toolbar-fade), translate var(--toolbar-fade);
+  }
+  :root[data-sesl-redesign] .top-app-bar[data-expandable][data-appbar-phase="floating"] .top-app-bar-title {
+    translate: 0 -4px;
+  }
+  :root[data-sesl-redesign] .top-app-bar[data-expandable] :is(.top-app-bar-icon, .top-app-bar-action-group)::after {
+    transition: opacity var(--toolbar-fade);
+  }
+}
 
 /* Search FAB <-> plate: width spring (stiffness 439, damping .84) and margin
  * spring (361, 1) sampled as linear(); content fades out in 100ms and in over

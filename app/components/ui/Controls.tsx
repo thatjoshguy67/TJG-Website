@@ -108,12 +108,41 @@ export function ExpandableGroup({ label, children, onCollapse, leading, descript
 }) {
   const [expanded, setExpanded] = useState(false);
   const id = useId();
-  return <div className="ui-expand" data-smooth-corners>
-    <button type="button" className="ui-row ui-row-interactive" aria-expanded={expanded} aria-controls={id}
-      onClick={() => { if (expanded) onCollapse?.(); setExpanded(!expanded); }}>
+  const trigger = useRef<HTMLButtonElement>(null);
+  const icon = useRef<HTMLSpanElement>(null);
+  const fade = useRef<Animation | null>(null);
+  function toggle() {
+    if (expanded) onCollapse?.();
+    const node = icon.current;
+    if (node) {
+      fade.current?.cancel();
+      if (node.animate && window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        // Swap sides while the contact icon is invisible, without duplicating its SVG.
+        const start = expanded ? 'var(--action-icon-end)' : '0px';
+        const end = expanded ? '0px' : 'var(--action-icon-end)';
+        const hidden = { opacity: 0, scale: '.85', filter: 'blur(5px)' };
+        fade.current = node.animate([
+          { insetInlineStart: start, opacity: 1, scale: '1', filter: 'blur(0px)' },
+          { ...hidden, insetInlineStart: start, offset: .4 },
+          { ...hidden, insetInlineStart: end, offset: .5 },
+          { insetInlineStart: end, opacity: 1, scale: '1', filter: 'blur(0px)' },
+        ], 400);
+      }
+    }
+    setExpanded(!expanded);
+  }
+  return <div className="ui-expand" data-smooth-corners data-action-row={leading ? '' : undefined}
+    onKeyDown={event => {
+      if (!leading || !expanded || event.key !== 'Escape') return;
+      event.stopPropagation();
+      trigger.current?.focus();
+      toggle();
+    }}>
+    <button ref={trigger} type="button" className="ui-row ui-row-interactive" aria-expanded={expanded} aria-controls={id}
+      onClick={toggle}>
       <span className="ui-row-inner">
-        {leading && <span className="ui-row-leading" aria-hidden="true">{leading}</span>}
-        <span className="ui-row-content"><span className="ui-row-title">{label}</span>
+        {leading && <span ref={icon} className="ui-row-leading" aria-hidden="true">{leading}</span>}
+        <span className="ui-row-content"><span className="ui-row-title">{leading ? <span>{label}</span> : label}</span>
           {description && <span className="ui-row-summary">{description}</span>}
         </span>
         <svg data-icon-motion="down" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
@@ -121,6 +150,6 @@ export function ExpandableGroup({ label, children, onCollapse, leading, descript
         </svg>
       </span>
     </button>
-    <div id={id} inert={!expanded}><div>{children}</div></div>
+    <div id={id} inert={!expanded} aria-hidden={!expanded}><div>{children}</div></div>
   </div>;
 }

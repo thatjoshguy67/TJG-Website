@@ -423,6 +423,7 @@ export default function TopAppBar({
           role="navigation"
           aria-label="Page controls"
           data-appbar-phase={phase}
+          data-expandable={seslHeader?.height ? true : undefined}
           data-layout-ready={layoutReady || undefined}
           style={{
             "--title-collapse": titleCollapse,

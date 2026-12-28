@@ -182,3 +182,49 @@ test('smooth corners survive resizing and clean up when switched off', async ({p
  await expect(panel).not.toHaveCSS('clip-path', 'none');
  expect(errors).toEqual([]);
 });
+
+test('article lightbox filmstrip follows the opened image and scrubs without changing zoom controls', async ({ page }) => {
+ await page.setViewportSize({ width: 390, height: 760 });
+ await controls(page);
+ const article = page.locator('.body-text').first();
+ await article.evaluate(el => {
+   for (let i = 3; i <= 9; i++) {
+     const img = document.createElement('img');
+     img.src = '/images/preview.png';
+     img.alt = 'Photo ' + i;
+     el.append(img);
+   }
+ });
+ const opener = page.getByRole('button', { name: 'Expand image: Photo 6' });
+ await opener.press('Enter');
+ const viewer = page.getByRole('dialog', { name: 'Image viewer' });
+ const strip = viewer.getByRole('group', { name: 'Article images' });
+ const buttons = strip.getByRole('button');
+ await expect(buttons).toHaveCount(9);
+ await expect(buttons.nth(5)).toHaveAttribute('aria-current', 'true');
+ const rail = strip.locator('.oneui-film-rail');
+ await expect.poll(() => rail.evaluate(el => el.scrollLeft)).toBeCloseTo(220, 0);
+ await viewer.getByRole('button', { name: 'Zoom in' }).click();
+ await expect(viewer.getByRole('button', { name: 'Reset zoom' })).toHaveText('150%');
+ await buttons.nth(4).click();
+ await expect(viewer.getByRole('button', { name: 'Reset zoom' })).toHaveText('100%');
+ await buttons.nth(4).press('ArrowRight');
+ await expect(buttons.nth(5)).toBeFocused();
+ await expect(viewer.locator('.lightbox-navigation')).toContainText('6 / 9');
+ await page.keyboard.press('Tab');
+ await expect(viewer.getByRole('button', { name: 'Zoom out' })).toBeFocused();
+ const box = (await rail.boundingBox())!;
+ await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+ await page.mouse.down();
+ await page.mouse.move(box.x + box.width / 2 - 132, box.y + box.height / 2, { steps: 8 });
+ await expect(viewer.locator('.lightbox-caption')).toHaveText('Photo 9');
+ await page.mouse.up();
+ await viewer.getByRole('button', { name: 'Next image' }).click();
+ await expect(buttons.first()).toHaveAttribute('aria-current', 'true');
+ await page.keyboard.press('Escape');
+ await expect(opener).toBeFocused();
+ await article.evaluate(el => el.querySelectorAll('img').forEach((img, i) => { if (i) img.remove(); }));
+ await page.getByRole('button', { name: 'Expand image: Landscape preview' }).click();
+ await expect(viewer).toBeVisible();
+ await expect(strip).toHaveCount(0);
+});

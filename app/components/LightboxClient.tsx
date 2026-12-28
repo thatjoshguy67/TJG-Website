@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Add, ArrowLeft, ArrowRight, Close, Minus, Open } from '@thatjoshguy/oneui-icons';
 import { safeContentHref } from '../../lib/contentUrls';
+import { Filmstrip } from './ui/oneui/MediaControls';
+import './ui/oneui/media.css';
 import { useLightboxGestures } from './useLightboxGestures';
 import { usePathname } from 'next/navigation';
 
-type LightboxItem = { src: string; preview: string; alt: string; caption: string };
+type LightboxItem = { src: string; thumbnail: string; alt: string; caption: string };
 
 export default function LightboxClient() {
   const pathname = usePathname();
@@ -63,7 +65,7 @@ export default function LightboxClient() {
       event.preventDefault(); trigger.current = event.target;
       setItems(candidates.map(img => ({
         src: safeContentHref(img.getAttribute('data-full') || '', true) || img.currentSrc || img.src,
-        preview: img.currentSrc || img.src,
+        thumbnail: img.currentSrc || img.src,
         alt: previous.get(img)?.alt || '',
         caption: img.closest('figure')?.querySelector('figcaption')?.textContent?.trim() || previous.get(img)?.alt || '',
       })));
@@ -103,10 +105,10 @@ export default function LightboxClient() {
       onCancel={event => { event.preventDefault(); close(); }}
       onClick={event => { if (event.target === event.currentTarget) close(); }}
       onKeyDown={event => {
-        if (event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
         if (event.key === 'Tab') {
           // WebKit can skip buttons entirely during native Tab traversal.
-          const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:enabled,a[href],[tabindex="0"]'));
+          const controls = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:enabled:not([tabindex="-1"]),a[href],[tabindex="0"]'));
           const current = controls.indexOf(event.target as HTMLElement);
           const next = (current + (event.shiftKey ? -1 : 1) + controls.length) % controls.length;
           event.preventDefault();
@@ -150,12 +152,14 @@ export default function LightboxClient() {
             onLoad={() => setStatus('ready')}
             onError={event => {
               const img = event.currentTarget;
-              if (item.preview && img.src !== item.preview) img.src = item.preview;
+              if (item.thumbnail && img.src !== item.thumbnail) img.src = item.thumbnail;
               else setStatus('failed');
             }}/>
         </>}
       </div>
       {item?.caption && <div key={index} className={zoomed ? "lightbox-caption lightbox-glass" : "lightbox-caption"} tabIndex={0} aria-live="polite">{item.caption}</div>}
+      {item && multi && <Filmstrip railOnly label="Article images" items={items} value={index}
+        onChange={next => move(next - index)} />}
       <div className="lightbox-zoom lightbox-pill lightbox-glass ui-rim" role="group" aria-label="Image zoom">
         <button type="button" aria-label="Zoom out" title="Zoom out (−)" aria-disabled={!zoomed} onClick={() => zoom(-1)}><Minus data-icon-motion="minus" {...icon} /></button>
         <button type="button" aria-label="Reset zoom" title="Fit to screen (0)" onClick={reset}>{Math.round(view.scale * 100)}%</button>

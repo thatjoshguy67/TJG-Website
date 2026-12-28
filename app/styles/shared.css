@@ -2143,7 +2143,7 @@ bottom: 0;
   .progressive-blur-layer { display: none; }
 }
 /* Keep the group as a single solid capsule, including on hover. */
-html:root[data-progressive-blur="false"] .top-app-bar:is([data-appbar-phase="collapsed"], [data-appbar-phase="floating"], :not([data-appbar-phase])) :is(
+html:root[data-progressive-blur="false"] .top-app-bar:is([data-appbar-phase="collapsed"]:not([data-expandable]), [data-appbar-phase="floating"], :not([data-appbar-phase])) :is(
   .top-app-bar-container > .top-app-bar-icon,
   .top-app-bar-actions > .top-app-bar-icon,
   .top-app-bar-action-group

@@ -7,6 +7,9 @@ import AnimatedText from "../components/AnimatedText";
 import { LoadingDots } from "../components/LoadingAnim";
 import { DiscordSuggestion } from '../components/DiscordPopup';
 import Toast from "../components/Toast";
+import { Filmstrip, ExpandableActionRow, IconTabs } from '../components/ui/oneui/MediaControls';
+import '../components/ui/oneui/media.css';
+import { Home, Apps, Contact, Settings, Add, Open } from '@thatjoshguy/oneui-icons';
 import NativeSlideshow from "../blog/NativeSlideshow";
 import { useTheme, useSesl } from '../components/ThemeProvider';
 import { ACCENT_COLORS, ACCENT_DARK_BACKGROUNDS, ACCENT_LIGHT_BACKGROUNDS, ACCENT_DARK_CONTAINER_BACKGROUNDS, ACCENT_LIGHT_CONTAINER_BACKGROUNDS, type AccentColor } from '../../lib/themeColors';
@@ -263,6 +266,9 @@ function DemoColourPalette() {
 /*  Main playground content                                            */
 /* ------------------------------------------------------------------ */
 function PlaygroundContent() {
+  const [photo, setPhoto] = useState(0);
+  const [expandedContact, setExpandedContact] = useState<string | null>(null);
+  const [view, setView] = useState("Home");
   const { seslRedesign: sesl, customAccentAvailable, flexFont, flexEffects } = useTheme();
   const [previewColor, setPreviewColor] = useState<string | null>(null);
   const [toggleA, setToggleA] = useState(true);
@@ -446,6 +452,39 @@ function PlaygroundContent() {
             <Section title="Empty State" description="Shown when a list has nothing to display, as on the blog index" bare>
               <EmptyState label="No Posts Found" description="No articles found. Try different keywords or categories." />
             </Section>
+
+            <div className="playground-media">
+              <Section title="Icon-only tabs" description="Choose a view or use the arrow keys">
+                <IconTabs label="Preview view" value={view} onChange={setView}
+                  items={[Home, Apps, Contact, Settings].map((Icon, index) => {
+                    const label = ["Home", "Apps", "Contacts", "Settings"][index];
+                    return { label, value: label, icon: <Icon size={24} color="currentColor" /> };
+                  })} />
+                <div role="status">{view}</div>
+              </Section>
+              <Section title="Expandable action rows" description="Open a contact to try its actions. Actions are simulated." bare>
+                {["Alex Morgan", "Sam Lee"].map(name => (
+                  <ExpandableActionRow key={name} label={name} description="Mobile · Personal"
+                    avatar={<span className="playground-avatar">{name[0]}</span>}
+                    expanded={expandedContact === name} onChange={open => setExpandedContact(open ? name : null)}
+                    actions={[MessageOutline, NotificationOutline, Add, Open].map((Icon, index) => {
+                      const action = ["Message", "Notifications", "Add to group", "View profile"][index];
+                      return { label: action, icon: <Icon size={23} color="currentColor" />,
+                        onClick: () => fireToast(`${action} · ${name} (demo)`) };
+                    })} />
+                ))}
+              </Section>
+              <Section title="Filmstrip" description="Swipe the thumbnail strip to skim through pictures, or tap one to select it">
+                <Filmstrip label="Project images" value={photo} onChange={setPhoto} items={[
+                  ...demoSlides,
+                  { src: "/images/projects/oneuialt.png", alt: "One UI alternative design" },
+                  { src: "/images/projects/oneuicont.png", alt: "One UI components" },
+                  { src: "/images/projects/twitter-remake.png", alt: "Twitter redesign" },
+                  { src: "/images/projects/whatsapp.png", alt: "WhatsApp design" },
+                  { src: "/images/projects/youtube-music.png", alt: "YouTube Music design" },
+                ]} />
+              </Section>
+            </div>
 
             {/* ---- Slideshow ---- */}
             <Section title="Slideshow" description="Drag or use arrows to navigate between slides">

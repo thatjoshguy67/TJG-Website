@@ -12,11 +12,15 @@ describe('SESL app bar', () => {
     expect(appBarSnap(96, 100, false, 0)).toEqual({ target: 100, duration: 0 });
   });
 
+  it('settles fully expanded when the browser rounds the heading origin', () => {
+    expect(stateFor(.25, 300, 220)).toMatchObject({ phase: 'expanded', extendedAlpha: 1 });
+  });
+
   it('lets a short second scroll release the compact title regardless of fade height', () => {
     for (const range of [120, 170]) {
       expect(stateFor(range, 260, range)).toMatchObject({ phase: 'collapsed', compactAlpha: 1 });
-      expect(stateFor(range + 19, 260, range).phase).toBe('collapsed');
-      expect(stateFor(range + 20, 260, range)).toMatchObject({ phase: 'floating', compactAlpha: 0 });
+      expect(stateFor(range + .5, 260, range).phase).toBe('collapsed');
+      expect(stateFor(range + 1, 260, range)).toMatchObject({ phase: 'floating', compactAlpha: 0 });
     }
   });
 });

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { GoToTop as GoToTopIcon } from '@thatjoshguy/oneui-icons';
 import { useSesl } from '../ThemeProvider';
+import { compactScrollTop } from '../useSeslAppBar';
 import { canAnimateList } from './ListMotion';
 
 const IDLE_HIDE_MS = 1500;
@@ -29,7 +30,7 @@ export default function GoToTop() {
     function update() {
       clearTimeout(timer);
       const scrollable = document.documentElement.scrollHeight - window.innerHeight > MIN_SCROLLABLE;
-      const show = !frame && scrollable && window.scrollY > 0;
+      const show = !frame && scrollable && window.scrollY > compactScrollTop();
       setVisible(show);
       if (show && document.activeElement !== target) timer = setTimeout(() => setVisible(false), IDLE_HIDE_MS);
     }
@@ -39,14 +40,15 @@ export default function GoToTop() {
       clearTimeout(timer);
       setVisible(false);
       const from = window.scrollY;
+      const destination = Math.min(from, compactScrollTop());
       const start = performance.now();
       function step(now: number) {
         const progress = Math.min(1, Math.max(0, now - start) / 700);
-        window.scrollTo({ top: from * (1 - progress) ** 4, behavior: 'instant' });
+        window.scrollTo({ top: destination + (from - destination) * (1 - progress) ** 4, behavior: 'instant' });
         frame = progress < 1 ? requestAnimationFrame(step) : 0;
       }
       if (canAnimateList()) frame = requestAnimationFrame(step);
-      else window.scrollTo({ top: 0, behavior: 'instant' });
+      else window.scrollTo({ top: destination, behavior: 'instant' });
     }
     const controller = new AbortController();
     const options = { passive: true, signal: controller.signal };

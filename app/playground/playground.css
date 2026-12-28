@@ -351,3 +351,26 @@ html[data-corner-smoothing="true"] .playground-chip:focus-visible {
     transition: font-variation-settings 600ms ease;
   }
 }
+
+.playground-media {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  gap: 24px;
+  --oneui-bg: var(--sesl-sys-background);
+  --oneui-surface: var(--sesl-sys-surface);
+  --oneui-text: var(--sesl-text1);
+  --oneui-secondary: var(--sesl-text2);
+  --oneui-accent: var(--sesl-sys-primary);
+  --oneui-ripple: color-mix(in srgb, currentColor 10%, transparent);
+}
+.playground-media .oneui-action-card + .oneui-action-card { margin-top: 8px; }
+.playground-avatar {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  background: var(--oneui-bg);
+  color: var(--oneui-accent);
+}

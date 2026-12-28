@@ -117,12 +117,14 @@ test('the toolbar snaps above the first heading and lets content scroll past', a
   await page.goto('/settings');
   const bar = page.locator('.top-app-bar');
   await expect(bar).toHaveAttribute('data-appbar-phase', 'expanded');
-  await page.evaluate(() => window.scrollTo({ top: 130, behavior: 'instant' }));
+  await page.evaluate(() => window.scrollTo({ top: 175, behavior: 'instant' }));
   await expect(bar).toHaveAttribute('data-appbar-phase', 'collapsed');
   await expect(bar.locator('.top-app-bar-title')).toHaveCSS('opacity', '1');
-  const fade = await page.locator('.progressive-blur-overlay--top').boundingBox();
-  const label = await page.locator('.ui-subheader').first().boundingBox();
-  expect(label!.y).toBeGreaterThanOrEqual(fade!.y + fade!.height);
+  const back = bar.locator('.top-app-bar-icon').first();
+  await expect(back).toHaveCSS('box-shadow', 'none');
+  await expect(back).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const card = await page.locator('.settings-column .panel').first().boundingBox();
+  expect(Math.abs(card!.y - 124)).toBeLessThan(1);
   await page.evaluate(() => window.scrollTo({ top: 350, behavior: 'instant' }));
   await expect(bar).toHaveAttribute('data-appbar-phase', 'floating');
 });
@@ -816,12 +818,18 @@ test('the compact title releases after a short second scroll', async ({ page }) 
   await page.goto('/settings');
   const bar = page.locator('.top-app-bar');
   await expect(bar).toHaveAttribute('data-appbar-phase', 'expanded');
-  await page.evaluate(() => window.scrollTo({ top: 130, behavior: 'instant' }));
+  await page.evaluate(() => window.scrollTo({ top: 175, behavior: 'instant' }));
   await expect(bar).toHaveAttribute('data-appbar-phase', 'collapsed');
-  await page.evaluate(() => window.scrollBy({ top: 21, behavior: 'instant' }));
+  const rest = await page.evaluate(() => scrollY);
+  await page.evaluate(() => window.scrollBy({ top: 4, behavior: 'instant' }));
   await expect(bar).toHaveAttribute('data-appbar-phase', 'floating');
   await expect(bar.locator('.top-app-bar-title')).toHaveCSS('opacity', '0');
-  await expect(bar.locator('a[aria-label="Back"]')).toBeVisible();
+  const back = bar.locator('a[aria-label="Back"]');
+  await expect(back).not.toHaveCSS('box-shadow', 'none');
+  await page.evaluate(top => window.scrollTo({ top, behavior: 'instant' }), rest);
+  await expect(bar).toHaveAttribute('data-appbar-phase', 'collapsed');
+  await expect(bar.locator('.top-app-bar-title')).toHaveCSS('opacity', '1');
+  await expect(back).toHaveCSS('box-shadow', 'none');
 });
 
 test('keyboard search reveals the mobile field, preserves the query and hands back to the FAB', async ({ page }) => {
@@ -1051,6 +1059,37 @@ test('large text and rotation keep sheet body and actions reachable', async ({ p
     })).toBe(true);
   }
   await dialog.getByRole('button', { name: 'Cancel' }).click();
+});
+
+test('Back to top stops at the compact Feature flags title and permits further expansion', async ({ page, browserName }) => {
+  await page.setViewportSize({ width: 539, height: 1038 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/settings/feature-flags');
+  const bar = page.locator('.top-app-bar');
+  const top = page.locator('.ui-go-to-top');
+  await expect(bar).toHaveAttribute('data-appbar-phase', 'expanded');
+  await page.evaluate(() => window.scrollTo({ top: 1100, behavior: 'instant' }));
+  await expect(bar).toHaveAttribute('data-appbar-phase', 'floating');
+  await top.click();
+  await expect(bar).toHaveAttribute('data-appbar-phase', 'collapsed');
+  await expect(bar.locator('.top-app-bar-title')).toHaveCSS('opacity', '1');
+  await expect(top).toHaveAttribute('aria-hidden', 'true');
+  await expect.poll(() => page.locator('.top-app-bar-hero').evaluate(el =>
+    Math.round(el.getBoundingClientRect().bottom))).toBe(80);
+  if (browserName === 'chromium') {
+    const client = await page.context().newCDPSession(page);
+    const finger = (y: number) => [{ x: 255, y }];
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: finger(320) });
+    for (let y = 335; y <= 500; y += 15) {
+      await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: finger(y) });
+    }
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  } else {
+    // Mobile WebKit has no Playwright wheel or swipe input.
+    await page.evaluate(() => window.scrollBy({ top: -180, behavior: 'instant' }));
+  }
+  await expect(bar).toHaveAttribute('data-appbar-phase', 'expanded');
+  await expect(page.locator('.top-app-bar-hero-title')).toHaveCSS('opacity', '1');
 });
 
 test('Back to top follows the content and ignores inline search', async ({ page }) => {
@@ -1750,7 +1789,8 @@ test('Back to top pauses hiding on focus and returns keyboard navigation to main
   await expect(top).toHaveAttribute('data-visible', 'true');
   await top.press('Enter');
   await expect(page.locator('#main-content')).toBeFocused();
-  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
+  await expect(page.locator('.top-app-bar')).toHaveAttribute('data-appbar-phase', 'collapsed');
+  await expect(top).toHaveAttribute('aria-hidden', 'true');
 });
 
 test('desktop search keeps the compensated glass tone across themes', async ({ page }) => {
@@ -1893,4 +1933,31 @@ test('Spotify card stays mounted through pause and resume', async ({ page }) => 
     await expect(demo.getByRole('heading', { name: heading, exact: true })).toBeVisible();
     expect(await player.evaluate((element, previous) => element === previous, original)).toBe(true);
   }
+});
+
+test('playground media controls retain state and keep contact actions independent', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/playground');
+  const demos = page.locator('.playground-media');
+  const views = demos.getByRole('radiogroup', { name: 'Preview view' });
+  await views.getByLabel('Home').press('ArrowRight');
+  await expect(views.getByLabel('Apps')).toBeChecked();
+
+  const alex = demos.getByRole('button', { name: /Alex Morgan/ });
+  await alex.click();
+  await demos.getByRole('button', { name: 'Message', exact: true }).click();
+  await expect(alex).toHaveAttribute('aria-expanded', 'true');
+  await demos.getByRole('button', { name: /Sam Lee/ }).click();
+  await expect(alex).toHaveAttribute('aria-expanded', 'false');
+
+  const film = demos.getByRole('group', { name: 'Project images' });
+  const strip = film.locator('.oneui-film-rail');
+  await strip.evaluate(el => el.scrollBy({ left: 3 * el.firstElementChild!.clientWidth, behavior: 'instant' }));
+  await expect(film.getByRole('button').nth(3)).toHaveAttribute('aria-current', 'true');
+  await expect(film.getByRole('img')).toHaveAccessibleName('One UI alternative design');
+  await film.getByRole('button').nth(3).press('End');
+  await expect(film.getByRole('img')).toHaveAccessibleName('YouTube Music design');
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await expect(film.getByRole('button').last()).toHaveAttribute('aria-current', 'true');
+  await expect(views.getByLabel('Apps')).toBeChecked();
 });

@@ -34,15 +34,32 @@ export function expandedHeight(viewportHeight: number) {
   return Math.trunc(viewportHeight * proportion);
 }
 
-// A short second scroll clears the title. The full fade still determines
-// where the first section rests when the toolbar snaps.
-const COLLAPSED_TRAVEL = 20;
+// Keep the first section just below the existing 48px controls. The
+// decorative edge fade extends farther down than the toolbar itself.
+const COMPACT_EDGE = 80;
+const SNAP_TOLERANCE = .5;
+
+function heroOrigin(hero: HTMLElement | null) {
+  if (!hero) return 0;
+  // Ignore the temporary transform applied during page entry.
+  const parent = hero.offsetParent;
+  return parent ? parent.getBoundingClientRect().top + window.scrollY + parent.clientTop + hero.offsetTop : hero.offsetTop;
+}
+
+const collapseRange = (height: number) => Math.max(0, height - COMPACT_EDGE);
+
+/** The first content position, before pulling down to expand the heading. */
+export function compactScrollTop() {
+  const hero = document.querySelector<HTMLElement>('.top-app-bar-hero[data-expandable]');
+  const range = collapseRange(expandedHeight(window.innerHeight));
+  return hero && range ? Math.round(heroOrigin(hero) + range) : 0;
+}
 
 export function stateFor(scrollY: number, height: number, collapsedAt: number): SeslAppBarState {
   if (!height) return { height: 0, offset: 0, extendedAlpha: 0, compactAlpha: 1, phase: 'collapsed' };
-  const offset = Math.min(height, Math.max(0, scrollY));
-  if (scrollY >= collapsedAt + COLLAPSED_TRAVEL) return { height, offset: height, extendedAlpha: 0, compactAlpha: 0, phase: 'floating' };
-  if (offset >= collapsedAt - 0.5) return { height, offset, extendedAlpha: 0, compactAlpha: 1, phase: 'collapsed' };
+  const offset = scrollY <= SNAP_TOLERANCE ? 0 : Math.min(height, scrollY);
+  if (scrollY > collapsedAt + SNAP_TOLERANCE) return { height, offset: height, extendedAlpha: 0, compactAlpha: 0, phase: 'floating' };
+  if (offset >= collapsedAt - SNAP_TOLERANCE) return { height, offset, extendedAlpha: 0, compactAlpha: 1, phase: 'collapsed' };
   const fadeStart = COMPACT_FADE_START * height;
   const fadeEnd = Math.min(collapsedAt, fadeStart + COMPACT_FADE_RANGE * height);
   return {
@@ -66,22 +83,13 @@ export function useSeslAppBar(enabled: boolean, heroRef: RefObject<HTMLElement |
     let snapFrame = 0;
     let settleTimer: ReturnType<typeof setTimeout> | undefined;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    // The web toolbar's fade extends below its buttons. Use the same visible
-    // boundary for the title handoff and the resting scroll position.
     let lifted = false;
     let sampleY = window.scrollY;
     let sampledAt = 0;
     let velocity = 0;
     let height = 0;
     let range = 0;
-    const heroTop = () => {
-      const hero = heroRef.current;
-      if (!hero) return 0;
-      // The entrance translates the hero. Measure its layout position so an
-      // early scroll can't bake that transient translation into the snap.
-      const parent = hero.offsetParent;
-      return parent ? parent.getBoundingClientRect().top + window.scrollY + parent.clientTop + hero.offsetTop : hero.offsetTop;
-    };
+    const heroTop = () => heroOrigin(heroRef.current);
     const update = () => {
       const scroll = window.scrollY - heroTop();
       if (scroll <= 0 || scroll >= range) lifted = scroll > 0;
@@ -93,15 +101,13 @@ export function useSeslAppBar(enabled: boolean, heroRef: RefObject<HTMLElement |
       cancelSnap();
       clearTimeout(settleTimer);
       height = expandedHeight(window.innerHeight);
-      const fade = document.querySelector<HTMLElement>('.progressive-blur-overlay--top');
-      const clearance = Math.max(toolbarHeight(window.innerHeight), fade?.offsetHeight ?? 0);
-      range = Math.max(0, height - clearance);
+      range = collapseRange(height);
       update();
     };
     const snap = () => {
       const top = heroTop();
       const offset = window.scrollY - top;
-      if (snapFrame || range <= 0 || offset <= 0 || offset >= range) return;
+      if (snapFrame || range <= 0 || offset <= SNAP_TOLERANCE || offset >= range - SNAP_TOLERANCE) return;
       const plan = appBarSnap(offset, range, lifted, performance.now() - sampledAt < 180 ? velocity : 0);
       velocity = 0;
       sampledAt = 0;

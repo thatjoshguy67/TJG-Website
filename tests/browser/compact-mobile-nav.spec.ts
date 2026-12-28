@@ -174,3 +174,41 @@ test('four compact tabs stay centred with search and expand when it opens', asyn
   await expect(tabs).toHaveCSS('height', '56px');
   await expect(tabs.locator('.mobile-nav-label').first()).toHaveCSS('opacity', '1');
 });
+
+test('contact actions and compact navigation animate independently', async ({ page, context, baseURL }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await context.addCookies(['sesl-redesign', 'compact-mobile-nav'].map(flag => ({
+    name: 'ff-' + flag + '-enabled', value: 'true', url: baseURL!,
+  })));
+  await page.goto('/contact');
+  const toggle = page.getByRole('button', { name: /^Email/ });
+  const icon = toggle.locator('.ui-row-leading');
+  const title = toggle.locator('.ui-row-title > span');
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  const start = (await icon.boundingBox())!.x;
+  await toggle.click();
+  await expect(title).toHaveCSS('transform', 'matrix(1.24, 0, 0, 1.24, 0, 0)');
+  await expect.poll(async () => (await icon.boundingBox())!.x).toBeGreaterThan(start + 100);
+  const compose = page.getByRole('link', { name: 'Compose' });
+  await expect(compose).toHaveAttribute('href', /^mailto:/);
+  await compose.press('Escape');
+  await expect(toggle).toBeFocused();
+  await expect.poll(async () => (await icon.boundingBox())!.x).toBeCloseTo(start, 0);
+  await expect(compose).toHaveCount(0);
+
+  await page.addStyleTag({ content: '#main-content { min-height: 2400px !important }' });
+  await page.evaluate(() => { (document.activeElement as HTMLElement)?.blur(); window.scrollTo({ top: 600, behavior: 'instant' }); });
+  const tabs = page.locator('.mobile-nav-tabs');
+  await expect(tabs).toHaveAttribute('data-scroll-labels', 'hidden');
+  const link = tabs.getByRole('link', { name: 'Home' });
+  const scale = () => link.evaluate(el => getComputedStyle(el, '::after').scale);
+  const touch = { pointerType: 'touch', pointerId: 13, isPrimary: true, button: 0 };
+  await link.dispatchEvent('pointerdown', touch);
+  await expect.poll(scale).toBe('0.95');
+  await link.dispatchEvent('pointercancel', touch);
+  await expect.poll(scale).toBe('none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await link.dispatchEvent('pointerdown', touch);
+  expect(await scale()).toBe('none');
+  await link.dispatchEvent('pointercancel', touch);
+});
