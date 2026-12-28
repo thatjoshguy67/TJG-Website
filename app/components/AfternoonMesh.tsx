@@ -86,6 +86,7 @@ export default function AfternoonMesh() {
       overlay.append(edge);
       return { overlay: overlay as HTMLElement, edge, ctx: edge.getContext('2d') };
     });
+    const ios = document.documentElement.dataset.browser === 'ios';
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const scheme = matchMedia('(prefers-color-scheme: dark)');
     let frame = 0, wide = 0, night = false, visible = false;
@@ -113,6 +114,10 @@ export default function AfternoonMesh() {
       if (layer.style.opacity !== String(opacity)) {
         layer.style.opacity = String(opacity);
         for (const { edge } of edges) edge.style.opacity = String(opacity);
+      }
+      // Counter the document scroll only while the iOS wallpaper is visible.
+      if (ios && (opacity > 0 || visible)) {
+        layer.style.transform = opacity > 0 ? 'translateY(' + y + 'px)' : '';
       }
       const show = opacity > 0 && !document.hidden;
       if (show === visible) return;

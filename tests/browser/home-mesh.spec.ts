@@ -154,12 +154,18 @@ test.describe('iPhone wallpaper', () => {
     await expect(viewport).toHaveAttribute('content', /viewport-fit=cover/);
     const layer = page.locator('.hero-backdrop');
     await expect(layer).toBeVisible();
+    await expect(layer).toHaveCSS('position', 'absolute');
     for (const height of [704, 852, 704]) {
       await page.setViewportSize({ width: 393, height });
       const box = (await layer.boundingBox())!;
       expect(box.y).toBeLessThanOrEqual(-64);
-      expect(box.y + box.height).toBeGreaterThanOrEqual(height + 48);
+      expect(box.y + box.height).toBeGreaterThanOrEqual(height + 111);
+      expect(box.x).toBeCloseTo(0, 0);
+      expect(box.width).toBe(393);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
     }
+    const initial = (await layer.boundingBox())!;
+    await page.evaluate(() => window.scrollTo({ top: 130, behavior: 'instant' }));
+    await expect.poll(async () => (await layer.boundingBox())!.y).toBeCloseTo(initial.y, 0);
   });
 });

@@ -2650,6 +2650,19 @@ body:has(.home-page .hero-backdrop) :is(.progressive-blur-gradient, .progressive
 .progressive-blur-overlay--bottom .home-edge { inset: auto 0 0; }
 /* Extend the wallpaper and its edge copies behind mobile browser controls. */
 @supports (height: 100lvh) {
+  /* Safari clips fixed layers at its toolbars. Paint the sky in document
+     space and reserve the obscured area before the next section. */
+  html[data-browser="ios"]:has(.home-page .hero-backdrop) {
+    background-color: #b5e5ff;
+  }
+  html[data-browser="ios"][data-theme="dark"]:has(.home-page .hero-backdrop) {
+    background-color: #004b80;
+  }
+  @media (prefers-color-scheme: dark) {
+    html[data-browser="ios"]:not([data-theme="light"]):has(.home-page .hero-backdrop) {
+      background-color: #004b80;
+    }
+  }
   /* Before the first scroll Samsung fills the status strip from the root
      background colour. Keep the page itself on its normal surface. */
   html[data-browser="samsung"]:has(.home-page .hero-backdrop) {
@@ -2710,6 +2723,19 @@ body:has(.home-page .hero-backdrop) :is(.progressive-blur-gradient, .progressive
     top: calc(100dvh - 16px - var(--fade-height));
     bottom: auto;
     height: calc(var(--fade-height) + 16px + 100lvh - 100dvh + var(--gesture-overscan));
+  }
+  html[data-browser="ios"] body:has(.home-page .hero-backdrop) {
+    --gesture-overscan: max(112px, env(safe-area-inset-bottom));
+  }
+  html[data-browser="ios"] .hero-section > .hero-backdrop,
+  html[data-browser="ios"] .hero-section:has(.hero-backdrop)::after {
+    position: absolute;
+    inset: calc(-1 * (var(--status-overscan) + var(--hero-top-offset))) auto auto 50%;
+    width: 100vw;
+    margin-left: -50vw;
+  }
+  html[data-browser="ios"] .hero-role-wrapper:has(.hero-backdrop) {
+    min-height: calc(100lvh - var(--hero-top-offset) + var(--gesture-overscan));
   }
   /* Blend only the artwork into the system strip. The content mask above
      stays opaque all the way through the gesture area. */
