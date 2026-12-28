@@ -2737,6 +2737,9 @@ body:has(.home-page .hero-backdrop) :is(.progressive-blur-gradient, .progressive
     width: 100vw;
     margin-left: -50vw;
   }
+  html[data-browser="ios"] .hero-section > .hero-backdrop {
+    height: calc(2 * var(--wallpaper-height));
+  }
   html[data-browser="ios"] .hero-role-wrapper:has(.hero-backdrop) {
     min-height: calc(100lvh - var(--hero-top-offset) + var(--gesture-overscan));
   }

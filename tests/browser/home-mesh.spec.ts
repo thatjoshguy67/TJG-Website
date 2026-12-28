@@ -175,8 +175,9 @@ test.describe('iPhone wallpaper', () => {
       expect(sky.y + sky.height).toBeGreaterThan(height + 112);
       expect(await canvas.evaluate(el => {
         const c = el as HTMLCanvasElement;
-        return c.getContext('2d')!.getImageData(0, c.height - 1, 1, 1).data[3];
-      })).toBe(255);
+        const pixels = c.getContext('2d')!.getImageData(0, 0, 1, c.height).data;
+        return pixels.every((value, i) => i % 4 !== 3 || value === 255);
+      })).toBe(true);
     }
     await page.evaluate(() => window.scrollTo({ top: 1000, behavior: 'instant' }));
     await expect(bottom).toHaveCSS('opacity', '1');

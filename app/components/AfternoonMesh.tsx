@@ -62,9 +62,8 @@ export default function AfternoonMesh() {
     // the initial artwork or moving a layer in sync with Safari's toolbar.
     if (ios) {
       canvas.height = height * 2;
-      canvas.style.height = '200%';
     }
-    const image = context.createImageData(width, height);
+    const image = context.createImageData(width, canvas.height);
     // The field takes 18 seconds to cycle. Interpolate nearby samples rather
     // than repeating the trigonometry for every pixel on every frame.
     const interval = 250;
@@ -81,7 +80,7 @@ export default function AfternoonMesh() {
       }
       const mix = (time - sampleTime) / interval;
       const a = previous.data, b = next.data, result = image.data;
-      for (let i = 0; i < result.length; i++) result[i] = a[i] + (b[i] - a[i]) * mix;
+      for (let i = 0; i < a.length; i++) result[i] = a[i] + (b[i] - a[i]) * mix;
     }
     // Reuse the tiny mesh bitmap at the two viewport edges. Only the narrow
     // strips paint, and they fall back to the page colour when the mesh stops.
@@ -103,8 +102,14 @@ export default function AfternoonMesh() {
       if (!visible || !context) return;
       if (reduced.matches) paint(image, night, wide, 0);
       else interpolate(time);
+      if (ios) {
+        const stride = width * 4;
+        const last = (height - 1) * stride;
+        for (let i = last + stride; i < image.data.length; i += stride) {
+          image.data.copyWithin(i, last, last + stride);
+        }
+      }
       context.putImageData(image, 0, 0);
-      if (ios) context.drawImage(canvas, 0, height - 1, width, 1, 0, height, width, height);
       if (!atTop) for (const { ctx } of edges) ctx?.putImageData(image, 0, 0);
       if (!reduced.matches) frame = requestAnimationFrame(draw);
     }
