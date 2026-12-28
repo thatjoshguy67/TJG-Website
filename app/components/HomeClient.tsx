@@ -343,8 +343,30 @@ function EdgeMaskedCarousel({
   className: string;
   children: ReactNode;
 }) {
+  const scroller = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root || !("IntersectionObserver" in window)) return;
+
+    // Warm the first view and one swipe ahead, even before vertical scrolling.
+    // Keep the browser's responsive source selection and defer distant cards.
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || !(target instanceof HTMLImageElement)) continue;
+        observer.unobserve(target);
+        if (target.complete && target.naturalWidth) continue;
+        target.fetchPriority = "low";
+        target.loading = "eager";
+      }
+    }, { root, rootMargin: "0px 320px" });
+    root.querySelectorAll('img[loading="lazy"]').forEach(image => observer.observe(image));
+    return () => observer.disconnect();
+  }, [children]);
+
   return (
     <div
+      ref={scroller}
       className={className}
       onScroll={(event) => {
         event.currentTarget.classList.toggle(
