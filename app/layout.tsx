@@ -19,11 +19,17 @@ import { SpeedInsights } from "@vercel/speed-insights/next"
 import ProgressiveBlur from './components/ProgressiveBlur';
 import DiscordPopup from './components/DiscordPopup';
 import Navigation from './components/Navigation';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { getSiteContext } from '../lib/siteEdition';
 import { after } from 'next/server';
 import { flexFaces, revision } from '../lib/flexFonts';
 import { Google_Sans_Code } from 'next/font/google';
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
 
 // Generate both schemes from the same palette as Settings and Playground.
 // Selecting the accent in the head applies all surfaces before hydration.
@@ -124,7 +130,6 @@ export default async function RootLayout({
       data-flex-effects={flexEffects || undefined}
       suppressHydrationWarning>
       <head>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <style>{paletteStyles}</style>
         <script
           dangerouslySetInnerHTML={{
@@ -209,6 +214,8 @@ export default async function RootLayout({
                   // Samsung Internet draws scrolled content behind its own status-bar scrim.
                   if (/SamsungBrowser/.test(navigator.userAgent)) {
                     document.documentElement.dataset.browser = 'samsung';
+                  } else if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+                    document.documentElement.dataset.browser = 'ios';
                   }
                   var progressiveBlur = localStorage.getItem('progressiveBlur');
                   if (progressiveBlur) {

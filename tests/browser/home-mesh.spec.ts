@@ -142,3 +142,24 @@ test.describe('Samsung Internet wallpaper', () => {
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
   });
 });
+
+test.describe('iPhone wallpaper', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+    viewport: { width: 393, height: 704 }, isMobile: true, hasTouch: true });
+
+  test('the wallpaper covers both browser edges without scrolling the page', async ({ page }) => {
+    await page.goto('/');
+    const viewport = page.locator('meta[name=viewport]');
+    await expect(viewport).toHaveCount(1);
+    await expect(viewport).toHaveAttribute('content', /viewport-fit=cover/);
+    const layer = page.locator('.hero-backdrop');
+    await expect(layer).toBeVisible();
+    for (const height of [704, 852, 704]) {
+      await page.setViewportSize({ width: 393, height });
+      const box = (await layer.boundingBox())!;
+      expect(box.y).toBeLessThanOrEqual(-64);
+      expect(box.y + box.height).toBeGreaterThanOrEqual(height + 48);
+      expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    }
+  });
+});

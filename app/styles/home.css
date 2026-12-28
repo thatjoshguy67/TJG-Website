@@ -2648,9 +2648,7 @@ body:has(.home-page .hero-backdrop) :is(.progressive-blur-gradient, .progressive
   height: 40px;
 }
 .progressive-blur-overlay--bottom .home-edge { inset: auto 0 0; }
-/* Samsung Internet also paints below its visual viewport, behind the
-   floating URL bar. Keep the controls in reach and extend only the scenery
-   and the space before About. */
+/* Extend the wallpaper and its edge copies behind mobile browser controls. */
 @supports (height: 100lvh) {
   /* Before the first scroll Samsung fills the status strip from the root
      background colour. Keep the page itself on its normal surface. */
@@ -2676,27 +2674,26 @@ body:has(.home-page .hero-backdrop) :is(.progressive-blur-gradient, .progressive
     height: 64px;
     background: linear-gradient(var(--status-edge, #b5e5ff), transparent);
   }
-  /* Samsung exposes scrolled pixels beyond both ends of the large viewport. */
-  html[data-browser="samsung"] body:has(.home-page .hero-backdrop) {
+  html:is([data-browser="samsung"], [data-browser="ios"]) body:has(.home-page .hero-backdrop) {
     background-color: var(--background);
     --status-overscan: max(64px, env(safe-area-inset-top));
     --gesture-overscan: max(48px, env(safe-area-inset-bottom));
     --wallpaper-height: calc(100lvh + var(--status-overscan) + var(--gesture-overscan));
   }
-  html[data-browser="samsung"] .hero-backdrop,
-  html[data-browser="samsung"] .hero-section:has(.hero-backdrop)::after {
+  html:is([data-browser="samsung"], [data-browser="ios"]) .hero-backdrop,
+  html:is([data-browser="samsung"], [data-browser="ios"]) .hero-section:has(.hero-backdrop)::after {
     top: calc(-1 * var(--status-overscan));
     height: var(--wallpaper-height);
   }
-  html[data-browser="samsung"] .home-edge {
+  html:is([data-browser="samsung"], [data-browser="ios"]) .home-edge {
     height: var(--wallpaper-height);
   }
-  html[data-browser="samsung"] body:has(.home-page .hero-backdrop) .progressive-blur-overlay {
+  html:is([data-browser="samsung"], [data-browser="ios"]) body:has(.home-page .hero-backdrop) .progressive-blur-overlay {
     /* Keep both overscan regions opaque so text cannot reappear beyond the fade. */
     mask-image: linear-gradient(var(--fade-direction), transparent,
       #0002 calc(var(--fade-height) * .22), #000b calc(var(--fade-height) * .7), black var(--fade-height));
   }
-  html[data-browser="samsung"] body:has(.home-page .hero-backdrop) .progressive-blur-overlay--top {
+  html:is([data-browser="samsung"], [data-browser="ios"]) body:has(.home-page .hero-backdrop) .progressive-blur-overlay--top {
     --fade-direction: to top;
     --fade-height: 48px;
     top: calc(-1 * var(--status-overscan));
@@ -2705,7 +2702,7 @@ body:has(.home-page .hero-backdrop) :is(.progressive-blur-gradient, .progressive
   html[data-browser="samsung"] .hero-role-wrapper {
     min-height: calc(100lvh - var(--hero-top-offset));
   }
-  html[data-browser="samsung"] body:has(.home-page .hero-backdrop) .progressive-blur-overlay--bottom {
+  html:is([data-browser="samsung"], [data-browser="ios"]) body:has(.home-page .hero-backdrop) .progressive-blur-overlay--bottom {
     /* Finish at the bottom of the tabs and cover the remaining toolbar
        and gesture area even as the URL bar retracts. */
     --fade-direction: to bottom;
