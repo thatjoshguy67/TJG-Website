@@ -91,6 +91,12 @@
     },
     "@vercel/cli-config": {
       "zod": "^4.6.7"
+    },
+    "glob@>=9 <15": "^15.0.17",
+    "minimatch@>=7 <11": "^11.0.28",
+    "tar@7": "^8.2.3",
+    "@sanity/cli-build": {
+      "node-html-parser": "^9.0.24"
     }
   },
   "engines": {
