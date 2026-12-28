@@ -94,7 +94,7 @@ function FoldIcon({ size = 24, color = "currentColor" }: { size?: number; color?
   );
 }
 
-function StackIcon({ tool }: { tool: StackTool }) {
+function StackIcon({ tool, warm = false }: { tool: StackTool; warm?: boolean }) {
   return (
     <div
       className="stack-icon"
@@ -104,6 +104,8 @@ function StackIcon({ tool }: { tool: StackTool }) {
       <Image
         src={tool.icon}
         alt={tool.name}
+        loading={warm ? "eager" : "lazy"}
+        fetchPriority={warm ? "low" : "auto"}
         width={128}
         height={128}
         className="stack-icon-image"
@@ -327,7 +329,7 @@ function StackMarquee({
             aria-hidden={copyIndex > 0 ? "true" : undefined}
           >
             {tools.map((tool) => (
-              <StackIcon key={`${copyIndex}-${tool.name}`} tool={tool} />
+              <StackIcon key={`${copyIndex}-${tool.name}`} tool={tool} warm={copyIndex === 0} />
             ))}
           </div>
         ))}
