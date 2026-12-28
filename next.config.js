@@ -47,6 +47,11 @@ const nextConfig = {
     },
   ],
   headers: async () => [
+    { source: '/', headers: [{ key: 'Vary', value: 'Accept' }] },
+    {
+      source: '/:page(blog|shop|contact|settings|playground)/:path*',
+      headers: [{ key: 'Vary', value: 'Accept' }],
+    },
     {
       source: '/(.*)',
       headers: [

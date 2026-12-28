@@ -1,5 +1,5 @@
 import { headers, cookies } from 'next/headers';
-import robots from '../app/robots';
+import { GET as robots } from '../app/robots.txt/route';
 import sitemap from '../app/sitemap';
 import { routeMetadata } from '../lib/routeMetadata';
 import { fetchPublicSitemapPosts } from '../lib/blog';
@@ -30,14 +30,15 @@ it.each([
   const metadata = await routeMetadata('/blog', 'Blog', 'Blog description');
   expect(metadata.alternates?.canonical).toBe(`${canonical}/blog`);
   expect(metadata.robots).toEqual(indexable ? undefined : { index: false, follow: true });
-  const rules = await robots();
+  const rules = await (await robots()).text();
+  expect(rules).toContain('Content-Signal: ai-train=no, search=' + (indexable ? 'yes' : 'no') + ', ai-input=no');
   const urls = await sitemap();
   if (indexable) {
-    expect(rules.sitemap).toBe(`${canonical}/sitemap.xml`);
+    expect(rules).toContain(`${canonical}/sitemap.xml`);
     expect(fetchPublicSitemapPosts).toHaveBeenCalledWith(edition);
     expect(urls.at(-1)?.url).toBe(`${canonical}/blog/example`);
   } else {
-    expect(rules.rules).toEqual({ userAgent: '*', disallow: '/' });
+    expect(rules).toContain('Disallow: /');
     expect(urls).toEqual([]);
     expect(fetchPublicSitemapPosts).not.toHaveBeenCalled();
   }

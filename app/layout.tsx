@@ -1,3 +1,4 @@
+import WebMCP from './components/WebMCP';
 import { ThemeProvider } from './components/ThemeProvider';
 import { BlogFlagProvider } from './components/BlogFlagProvider';
 import { getBlogEnabled } from '../lib/getBlogFlag';
@@ -172,6 +173,7 @@ export default async function RootLayout({
         />
       </head>
       <body suppressHydrationWarning>
+        <WebMCP />
         <script
           dangerouslySetInnerHTML={{
             __html: `
