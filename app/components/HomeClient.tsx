@@ -341,11 +341,43 @@ function StackMarquee({
 function EdgeMaskedCarousel({
   className,
   children,
+  syncWheel = false,
 }: {
   className: string;
   children: ReactNode;
+  syncWheel?: boolean;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root || !syncWheel) return;
+
+    // Async wheel scrolling can outrun painting the layered project cards.
+    // Move the native scrollport on the main thread and snap once per gesture.
+    let settle: number | undefined;
+    const restoreSnap = () => {
+      window.clearTimeout(settle);
+      root.style.removeProperty("scroll-snap-type");
+    };
+    const wheel = (event: WheelEvent) => {
+      if (!event.cancelable || event.defaultPrevented || event.ctrlKey || event.metaKey ||
+          event.deltaMode !== WheelEvent.DOM_DELTA_PIXEL ||
+          Math.abs(event.deltaX) <= Math.abs(event.deltaY) ||
+          root.scrollWidth <= root.clientWidth) return;
+
+      event.preventDefault();
+      root.style.scrollSnapType = "none";
+      root.scrollLeft += event.deltaX;
+      window.clearTimeout(settle);
+      settle = window.setTimeout(restoreSnap, 120);
+    };
+    root.addEventListener("wheel", wheel, { passive: false });
+    return () => {
+      root.removeEventListener("wheel", wheel);
+      restoreSnap();
+    };
+  }, [syncWheel]);
 
   useEffect(() => {
     const root = scroller.current;
@@ -765,7 +797,7 @@ export default function HomeClient({
         <section className="design-projects-section projects-showcase-section" id="design-work">
           <h2 className="design-projects-headline">Projects</h2>
           <div className="design-projects-scroll-wrapper">
-            <EdgeMaskedCarousel className="design-projects-scroll">
+            <EdgeMaskedCarousel className="design-projects-scroll" syncWheel>
               <div className="design-projects-scroll-inner">
                 {projects.map((project, index) => (
                   <ProjectCard key={index} project={project} twidgetStoreButtonsEnabled={twidgetStoreButtonsEnabled} />
