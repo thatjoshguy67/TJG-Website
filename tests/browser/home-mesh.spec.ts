@@ -149,6 +149,8 @@ test.describe('iPhone wallpaper', () => {
     const bottom = page.locator('.progressive-blur-overlay--bottom');
     await expect(page.locator('.hero-backdrop canvas, .progressive-blur-overlay canvas')).toHaveCount(1);
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+    await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(0, 75, 128)');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 75, 128)');
     await page.evaluate(() => window.scrollTo({ top: 170, behavior: 'instant' }));
     for (const height of [852, 704]) {
       await page.setViewportSize({ width: 393, height });
@@ -171,4 +173,16 @@ test.describe('iPhone wallpaper', () => {
     await page.evaluate(() => window.scrollTo({ top: 130, behavior: 'instant' }));
     await expect(bottom).toBeHidden();
   });
+});
+
+test('the desktop sky blends from the toolbar without a dark band', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.goto('/');
+  await expect(page.locator('.hero-backdrop')).toHaveCSS('opacity', '1');
+  const strip = await page.screenshot({ scale: 'css', clip: { x: 720, y: 0, width: 1, height: 96 } });
+  const pixels = await sharp(strip).removeAlpha().raw().toBuffer();
+  const blue = [...pixels].filter((_, i) => i % 3 === 2);
+  expect(blue[0]).toBeGreaterThan(120);
+  expect(Math.min(...blue)).toBeGreaterThanOrEqual(Math.min(blue[0], blue[95]) - 5);
 });

@@ -60,20 +60,22 @@
   -webkit-backdrop-filter: none !important;
 }
 
-/* Give browser-owned space a matching colour without changing the page fill. */
+/* Browser chrome can sample either document surface. Match the top of
+   the artwork on both, then blend into the page colour below the sky. */
 html:has(.home-page > .hero-backdrop:not([data-faded])) {
-  background-color: #b5e5ff;
+  --home-sky: #b5e5ff;
+  background-color: var(--home-sky);
 }
 html[data-theme="dark"]:has(.home-page > .hero-backdrop:not([data-faded])) {
-  background-color: #004b80;
+  --home-sky: #004b80;
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]):has(.home-page > .hero-backdrop:not([data-faded])) {
-    background-color: #004b80;
+    --home-sky: #004b80;
   }
 }
 body:has(.home-page > .hero-backdrop) {
-  background-color: var(--background);
+  background-color: var(--home-sky, var(--background));
 }
 body:has(.home-page > .hero-backdrop)::after {
   content: none;
@@ -82,6 +84,7 @@ body:has(.home-page > .hero-backdrop)::after {
 /* One document layer behind the page, independent of the content column. */
 .home-page:has(> .hero-backdrop) {
   isolation: isolate;
+  background: linear-gradient(var(--home-sky, var(--background)) 80px, var(--background) 180px);
 }
 .hero-backdrop {
   position: absolute;
@@ -91,7 +94,7 @@ body:has(.home-page > .hero-backdrop)::after {
   height: 145lvh;
   overflow: clip;
   pointer-events: none;
-  mask-image: linear-gradient(black 69%, transparent);
+  mask-image: linear-gradient(transparent, black 72px, black 69%, transparent);
 }
 .home-page:has(> .hero-backdrop) .hero-section {
   height: calc(min(100svh, var(--hero-viewport-height, 100svh)) - var(--hero-top-offset));
