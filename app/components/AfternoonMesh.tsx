@@ -57,6 +57,13 @@ export default function AfternoonMesh() {
     const layer = canvas.closest<HTMLElement>('.hero-backdrop')!;
     const context = canvas.getContext('2d');
     if (!context) return;
+    const ios = document.documentElement.dataset.browser === 'ios';
+    // Extend the last scanline through the scroll distance without stretching
+    // the initial artwork or moving a layer in sync with Safari's toolbar.
+    if (ios) {
+      canvas.height = height * 2;
+      canvas.style.height = '200%';
+    }
     const image = context.createImageData(width, height);
     // The field takes 18 seconds to cycle. Interpolate nearby samples rather
     // than repeating the trigonometry for every pixel on every frame.
@@ -78,15 +85,15 @@ export default function AfternoonMesh() {
     }
     // Reuse the tiny mesh bitmap at the two viewport edges. Only the narrow
     // strips paint, and they fall back to the page colour when the mesh stops.
-    const edges = Array.from(document.querySelectorAll('.progressive-blur-overlay'), overlay => {
+    const overlays = Array.from(document.querySelectorAll<HTMLElement>('.progressive-blur-overlay'));
+    const edges = ios ? [] : overlays.map(overlay => {
       const edge = document.createElement('canvas');
       edge.width = width;
       edge.height = height;
       edge.className = 'home-edge';
       overlay.append(edge);
-      return { overlay: overlay as HTMLElement, edge, ctx: edge.getContext('2d') };
+      return { edge, ctx: edge.getContext('2d') };
     });
-    const ios = document.documentElement.dataset.browser === 'ios';
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const scheme = matchMedia('(prefers-color-scheme: dark)');
     let frame = 0, wide = 0, night = false, visible = false;
@@ -97,6 +104,7 @@ export default function AfternoonMesh() {
       if (reduced.matches) paint(image, night, wide, 0);
       else interpolate(time);
       context.putImageData(image, 0, 0);
+      if (ios) context.drawImage(canvas, 0, height - 1, width, 1, 0, height, width, height);
       if (!atTop) for (const { ctx } of edges) ctx?.putImageData(image, 0, 0);
       if (!reduced.matches) frame = requestAnimationFrame(draw);
     }
@@ -105,24 +113,17 @@ export default function AfternoonMesh() {
       // At rest there is no content to fade into the viewport edges.
       if (atTop !== (y <= 0)) {
         atTop = y <= 0;
-        for (const { overlay, ctx } of edges) {
-          overlay.style.visibility = atTop ? 'hidden' : '';
-          if (!atTop) ctx?.putImageData(image, 0, 0);
-        }
+        for (const overlay of overlays) overlay.style.visibility = atTop ? 'hidden' : '';
+        if (!atTop) for (const { ctx } of edges) ctx?.putImageData(image, 0, 0);
       }
       const opacity = 1 - smooth(y / (.85 * heroHeight));
       if (layer.style.opacity !== String(opacity)) {
         layer.style.opacity = String(opacity);
         for (const { edge } of edges) edge.style.opacity = String(opacity);
-      }
-      // Keep the edge copies in the same document coordinates as the sky.
-      // Safari can clip fixed overlays when its address bar collapses.
-      if (ios && (opacity > 0 || visible)) {
-        const offset = opacity > 0 ? 'translateY(' + y + 'px)' : '';
-        layer.style.transform = offset;
-        for (const { overlay } of edges) {
-          overlay.style.position = opacity > 0 ? 'absolute' : '';
-          overlay.style.transform = offset;
+        // Restore ordinary content fades as the sky disappears.
+        if (ios) {
+          const fade = String(1 - smooth(opacity * 5));
+          for (const overlay of overlays) overlay.style.setProperty('--ios-edge-opacity', fade);
         }
       }
       const show = opacity > 0 && !document.hidden;
@@ -155,12 +156,9 @@ export default function AfternoonMesh() {
     refresh();
     return () => {
       cancelAnimationFrame(frame);
-      for (const { edge, overlay } of edges) {
-        edge.remove();
-        if (ios) {
-          overlay.style.removeProperty('position');
-          overlay.style.removeProperty('transform');
-        }
+      for (const { edge } of edges) edge.remove();
+      for (const overlay of overlays) {
+        overlay.style.removeProperty('--ios-edge-opacity');
         overlay.style.removeProperty('visibility');
       }
       resize.disconnect();

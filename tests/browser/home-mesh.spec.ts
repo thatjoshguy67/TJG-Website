@@ -164,25 +164,23 @@ test.describe('iPhone wallpaper', () => {
       expect(box.width).toBe(393);
       expect(await page.evaluate(() => window.scrollY)).toBe(0);
     }
-    const initial = (await layer.boundingBox())!;
-    await page.evaluate(() => window.scrollTo({ top: 130, behavior: 'instant' }));
-    await expect.poll(async () => (await layer.boundingBox())!.y).toBeCloseTo(initial.y, 0);
+    const canvas = layer.locator('canvas');
     const bottom = page.locator('.progressive-blur-overlay--bottom');
+    await page.evaluate(() => window.scrollTo({ top: 170, behavior: 'instant' }));
     for (const height of [852, 704]) {
       await page.setViewportSize({ width: 393, height });
-      await expect(bottom).toHaveCSS('position', 'absolute');
-      const sky = (await layer.boundingBox())!;
-      for (const side of ['top', 'bottom']) {
-        const copy = page.locator('.progressive-blur-overlay--' + side + ' .home-edge');
-        await expect.poll(async () => (await copy.boundingBox())!.y).toBeCloseTo(sky.y, 0);
-        expect((await copy.boundingBox())!.height).toBe(sky.height);
-      }
-      const fade = (await bottom.boundingBox())!;
-      expect(fade.y + fade.height).toBeGreaterThanOrEqual(height + 111);
+      await expect(bottom).toHaveCSS('opacity', '0');
+      const sky = (await canvas.boundingBox())!;
+      expect(sky.y).toBeLessThan(-170);
+      expect(sky.y + sky.height).toBeGreaterThan(height + 112);
+      expect(await canvas.evaluate(el => {
+        const c = el as HTMLCanvasElement;
+        return c.getContext('2d')!.getImageData(0, c.height - 1, 1, 1).data[3];
+      })).toBe(255);
     }
     await page.evaluate(() => window.scrollTo({ top: 1000, behavior: 'instant' }));
-    await expect(bottom).toHaveCSS('position', 'fixed');
+    await expect(bottom).toHaveCSS('opacity', '1');
     await page.evaluate(() => window.scrollTo({ top: 130, behavior: 'instant' }));
-    await expect(bottom).toHaveCSS('position', 'absolute');
+    await expect(bottom).toHaveCSS('opacity', '0');
   });
 });

@@ -2727,6 +2727,9 @@ body:has(.home-page .hero-backdrop) :is(.progressive-blur-gradient, .progressive
   html[data-browser="ios"] body:has(.home-page .hero-backdrop) {
     --gesture-overscan: max(112px, env(safe-area-inset-bottom));
   }
+  html[data-browser="ios"] body:has(.home-page .hero-backdrop) .progressive-blur-overlay {
+    opacity: var(--ios-edge-opacity, 0) !important;
+  }
   html[data-browser="ios"] .hero-section > .hero-backdrop,
   html[data-browser="ios"] .hero-section:has(.hero-backdrop)::after {
     position: absolute;
