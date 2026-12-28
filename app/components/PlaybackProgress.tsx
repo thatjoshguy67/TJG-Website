@@ -19,30 +19,47 @@ const frequencies = [0.7, 0.9, 1.3, 1.7, 2];
 const offsets = [0, 1.26, 2.51, 3.77, 5.03];
 const blends: GlobalCompositeOperation[] = ['screen', 'lighter', 'overlay', 'source-over', 'screen'];
 
-export default function PlaybackProgress({ elapsed, total, artwork, paused }: {
-  paused: boolean;
-  elapsed: number;
-  total: number;
-  artwork?: string;
-}) {
+// Share sampled colours between the compact and expanded player. Keep only
+// small numeric palettes, never the source images or pixel buffers.
+type Palette = ReturnType<typeof artworkPalette>;
+const palettes = new Map<string, Palette>();
+
+export function useArtworkPalette(artwork?: string) {
   const [palette, setPalette] = useState<{ src: string } & ReturnType<typeof artworkPalette>>();
-  const colours = palette?.src === artwork ? palette : undefined;
+  const colours = palette?.src === artwork ? palette : artwork ? palettes.get(artwork) : undefined;
   useEffect(() => {
-    if (!artwork) return;
+    if (!artwork || palettes.has(artwork)) return;
     // A CORS failure here must never prevent the original album cover from loading.
     const image = new Image();
     image.crossOrigin = 'anonymous';
     image.onload = () => {
       const sample = sampleCover(image);
-      if (sample) setPalette({ src: artwork, ...sample });
+      if (!sample) return;
+      if (palettes.size >= 16) palettes.delete(palettes.keys().next().value!);
+      palettes.set(artwork, sample);
+      setPalette({ src: artwork, ...sample });
     };
     image.src = artwork;
     return () => { image.onload = null; };
   }, [artwork]);
 
+  return colours;
+}
+
+export function PlaybackWave({ colours, paused, elapsed, total, edge = false, inactive = false }: {
+  colours?: ReturnType<typeof artworkPalette>;
+  paused: boolean;
+  elapsed: number;
+  total: number;
+  edge?: boolean;
+  inactive?: boolean;
+}) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const value = Math.max(0, Math.min(elapsed, total));
+  const ratio = value / total;
+  const progress = useRef(ratio);
+  useEffect(() => { progress.current = ratio; }, [ratio]);
 
   useEffect(() => {
     if (paused) return;
@@ -56,14 +73,15 @@ export default function PlaybackProgress({ elapsed, total, artwork, paused }: {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
     let visible = false;
-    let fraction = 0;
-    let scale = 0;
+    let trackWidth = 0;
 
     // Draw in a fixed coordinate space. CSS scales the canvas with the played portion.
     const paint = (time: number) => {
       const width = surface.width;
       const height = surface.height;
       const phase = -4.5 * time / 1000;
+      const fraction = progress.current;
+      const scale = edge ? 1 : trackWidth * fraction < 7 ? 0.1 : fraction < 1 / 6 ? 0.3 : 1;
       ctx.clearRect(0, 0, width, height);
       waves.forEach((colour, layer) => {
         ctx.globalCompositeOperation = blends[layer];
@@ -82,9 +100,14 @@ export default function PlaybackProgress({ elapsed, total, artwork, paused }: {
         ctx.lineTo(width, height);
         ctx.fill();
       });
-      if (!reduced.matches) frame = requestAnimationFrame(paint);
+      if (!inactive && !reduced.matches) frame = requestAnimationFrame(paint);
     };
 
+    // A rear pill can peek through during a drag. Keep a single still frame.
+    if (inactive) {
+      paint(0);
+      return;
+    }
     function update() {
       cancelAnimationFrame(frame);
       if (visible) paint(reduced.matches ? 0 : performance.now());
@@ -93,35 +116,47 @@ export default function PlaybackProgress({ elapsed, total, artwork, paused }: {
       visible = entry.isIntersecting;
       update();
     });
-    const resize = new ResizeObserver(() => {
-      const played = surface.getBoundingClientRect().width;
-      const firstMeasurement = fraction === 0;
-      fraction = played / Math.max(1, track.getBoundingClientRect().width);
-      scale = played < 7 ? 0.1 : fraction < 1 / 6 ? 0.3 : 1;
-      // Keep the reduced-motion waveform still while the playback marker advances.
-      if (reduced.matches && firstMeasurement) update();
+    const resize = edge ? null : new ResizeObserver(([entry]) => {
+      trackWidth = entry.contentRect.width;
+      if (reduced.matches) update();
     });
-    resize.observe(surface);
-    resize.observe(track);
+    resize?.observe(track);
     observer.observe(track);
     reduced.addEventListener('change', update);
     return () => {
       observer.disconnect();
-      resize.disconnect();
+      resize?.disconnect();
       reduced.removeEventListener('change', update);
       cancelAnimationFrame(frame);
     };
-  }, [colours, paused]);
+  }, [colours, paused, inactive, edge]);
 
+  if (edge) {
+    return <div ref={root} aria-hidden="true">
+      <canvas className={styles.wave} data-paused={paused || undefined} ref={canvas} width={540} height={32} />
+    </div>;
+  }
+  const position = { transform: `translateX(${100 * ratio}%)` };
   return (
     <div ref={root} data-paused={paused || undefined} className={styles.track} style={!colours ? undefined : {
       color: `light-dark(hsl(${colours.hue} ${colours.saturation}% 35%), hsl(${colours.hue} ${colours.saturation}% ${82 - colours.saturation * 0.2}%))`,
     }}>
       <progress aria-label="Playback progress" value={value} max={total} />
-      <div className={styles.played} style={{ width: `${100 * value / total}%` }}>
-        {!paused && <canvas ref={canvas} width={1024} height={32} aria-hidden />}
+      <div className={styles.played} style={{ transform: `scaleX(${ratio})` }}>
+        <canvas className={styles.wave} data-paused={paused || undefined} ref={canvas} width={1024} height={32} aria-hidden />
       </div>
-      <div className={styles.remaining} />
+      <div className={styles.remaining}><div style={position} /></div>
+      <div className={styles.marker} style={position} />
     </div>
   );
+}
+
+export default function PlaybackProgress({ elapsed, total, artwork, paused }: {
+  paused: boolean;
+  elapsed: number;
+  total: number;
+  artwork?: string;
+}) {
+  const colours = useArtworkPalette(artwork);
+  return <PlaybackWave colours={colours} paused={paused} elapsed={elapsed} total={total} />;
 }

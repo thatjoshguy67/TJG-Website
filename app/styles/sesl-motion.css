@@ -87,3 +87,85 @@ html:active-view-transition-type(sesl-history) .site-main > .page {
     z-index: 3; animation-duration: var(--sesl-duration-fragment-open); animation-timing-function: var(--sesl-ease-open);
   }
 }
+
+@property --now-radius {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 32px;
+}
+@keyframes now-open-corners {
+  from { --now-radius: 32px; }
+  to { --now-radius: 28px; }
+}
+@keyframes now-close-corners {
+  from { --now-radius: 28px; }
+  to { --now-radius: 32px; }
+}
+/* Keep the hero live behind the Now Bar. Each line travels independently
+   so expanding the background never stretches the type or waveform. */
+html:active-view-transition-type(now-bar) {
+  /* Resolve names outside CSS Modules so both layouts share the same identifiers. */
+  --now-title: now-title;
+  --now-subtitle: now-subtitle;
+  --now-wave: now-wave;
+  --now-track: now-track;
+  --now-surface: now-surface;
+  --now-duration: 420ms;
+  --now-ease: cubic-bezier(.22,.8,.2,1);
+  /* Inherit the radius so the browser keeps its own group geometry animation. */
+  &::view-transition { animation: now-open-corners var(--now-duration) var(--now-ease) both; }
+  &::view-transition-old(root) { display: none; }
+  &::view-transition-new(root) { animation: none; }
+  &::view-transition-group(now-surface),
+  &::view-transition-group(now-title),
+  &::view-transition-group(now-subtitle),
+  &::view-transition-group(now-track),
+  &::view-transition-group(now-wave) {
+    z-index: 2;
+    animation-duration: var(--now-duration);
+    animation-timing-function: var(--now-ease);
+  }
+  /* Chromium moves the pill's backdrop filter onto the group. Clip there,
+     above both snapshots, while leaving its outer shadow visible. */
+  &::view-transition-group(now-surface) {
+    z-index: 1;
+    overflow: hidden;
+    border-radius: var(--now-radius);
+    box-shadow: 0 5px 16px #03082030;
+  }
+  &::view-transition-image-pair(now-surface) {
+    border-radius: inherit;
+    overflow: hidden;
+  }
+  /* Keep the wave's height tied to its moving bounds as it narrows to
+     the played fraction. Otherwise a short track scales it far below the pill. */
+  &::view-transition-group(now-wave) { z-index: 3; }
+  &::view-transition-old(now-wave), &::view-transition-new(now-wave),
+  &::view-transition-old(now-track), &::view-transition-new(now-track),
+  &::view-transition-old(now-surface),
+  &::view-transition-new(now-surface) {
+    height: 100%;
+  }
+  &::view-transition-old(now-title), &::view-transition-new(now-title),
+  &::view-transition-old(now-subtitle), &::view-transition-new(now-subtitle) {
+    height: 100%;
+    object-fit: contain;
+    object-position: left center;
+  }
+}
+html:active-view-transition-type(now-collapse) {
+  --now-duration: 330ms;
+  &::view-transition { animation-name: now-close-corners; }
+}
+
+/* A game swaps text for a logo. Clear the old lettering before the logo
+   becomes legible, and fade the stats before the pill closes around them. */
+html:active-view-transition-type(now-game) {
+  &::view-transition-old(now-title),
+  &::view-transition-old(now-subtitle) { animation: ui-fade-out 75ms ease-out both; }
+  &::view-transition-new(now-title),
+  &::view-transition-new(now-subtitle) { animation: ui-fade-in 130ms ease-out 50ms both; }
+}
+html:active-view-transition-type(now-game):active-view-transition-type(now-collapse)::view-transition-old(now-surface) {
+  animation: ui-fade-out 110ms ease-out both;
+}

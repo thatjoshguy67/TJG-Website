@@ -1,12 +1,12 @@
-import { parseRecentGame, recentStats } from '../lib/steam-activity';
+import { parseRecentGame, parseSteamRankings, recentStats } from '../lib/steam-activity';
 import { artworkPalette } from '../lib/artwork-palette';
 import { activityLabel, matchSteamGame, mediaTiming, mergeGameActivities, partyLabel, publicActivity } from '../lib/home-activity';
 import { GET } from '../app/api/home-activity/route';
-import { homeActivityEnabled } from '../flags';
+import { homeActivityEnabled, homeNowBarEnabled } from '../flags';
 
 const mockCookie = jest.fn();
 jest.mock('next/headers', () => ({ cookies: async () => ({ get: mockCookie }) }));
-jest.mock('../flags', () => ({ homeActivityEnabled: jest.fn() }));
+jest.mock('../flags', () => ({ homeActivityEnabled: jest.fn(), homeNowBarEnabled: jest.fn() }));
 jest.mock('../lib/spotify-access', () => ({ spotifyAccessToken: async () => 'test' }));
 
 const game = '<gameName><![CDATA[Portal & Friends]]></gameName><gameLink>https://steamcommunity.com/app/400</gameLink>';
@@ -45,6 +45,14 @@ test('local On and Off take precedence over the cloud setting', async () => {
   jest.mocked(homeActivityEnabled).mockResolvedValue(true);
   mockCookie.mockReturnValueOnce({ value: 'false' });
   expect((await GET()).status).toBe(404);
+});
+
+test('the Now Bar alone can fetch live activity but not the games list', async () => {
+  jest.mocked(homeActivityEnabled).mockResolvedValue(false);
+  jest.mocked(homeNowBarEnabled).mockResolvedValueOnce(true);
+  mockProviders(null, '');
+  expect((await GET()).status).toBe(200);
+  expect((await GET(new Request('http://localhost/api/home-activity?recent=games'))).status).toBe(404);
 });
 
 test('disabled flag blocks provider requests', async () => {
@@ -249,4 +257,16 @@ test('recent game prefers the Steam desktop icon and falls back to the community
   });
   expect((await (await GET(request)).json()).icon).toContain('/400/' + hash + '.jpg');
   expect(await (await GET(request)).json()).toEqual({ name: 'Portal', steamAppId: 400 });
+});
+
+test('Steam rankings distinguish record hours from fortnight hours and ignore private XML', () => {
+  const html = '<div class="recent_game"><div class="game_name"><a href="https://steamcommunity.com/app/400">Portal</a></div><div class="game_info_details">12 hrs on record</div></div>';
+  const xml = profile.replace('</profile>', `<mostPlayedGames><mostPlayedGame>${game}
+    <hoursPlayed>1.5</hoursPlayed><hoursOnRecord>12</hoursOnRecord><gameIcon>https://invalid.example/game.jpg</gameIcon>
+    </mostPlayedGame></mostPlayedGames></profile>`);
+  expect(parseSteamRankings(html, xml)).toEqual({
+    recent: [{ name: 'Portal', steamAppId: 400, playtime: '12h' }],
+    mostPlayed: [{ name: 'Portal & Friends', steamAppId: 400, playtime: '1.5h' }],
+  });
+  expect(parseSteamRankings('', xml.replace('public', 'private'))).toEqual({ recent: [], mostPlayed: [] });
 });

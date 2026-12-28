@@ -20,6 +20,15 @@ export type Activity = {
 };
 
 
+export function activityDuration(ms: number) {
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(seconds / 60);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return seconds >= 3600
+    ? `${Math.floor(minutes / 60)}:${pad(minutes % 60)}:${pad(seconds % 60)}`
+    : `${minutes}:${pad(seconds % 60)}`;
+}
+
 export function mediaTiming(activity: Activity, now: number) {
   const { start, end } = activity.timestamps ?? {};
   if ((activity.type !== 2 && activity.type !== 3) || start == null || end == null ||
@@ -182,4 +191,10 @@ export function publicActivity(activity: Activity): Activity {
     ...activity, details: safe(activity.details), state: safe(activity.state),
     artworkTitle: safe(activity.artworkTitle), secondaryTitle: safe(activity.secondaryTitle),
   };
+}
+
+export function activityKey(activity: Activity) {
+  // Discord and Spotify can format the same track's metadata differently.
+  if (activity.spotifyTrackId) return `spotify:${activity.spotifyTrackId}`;
+  return JSON.stringify([activity.type, activity.name, activity.details, activity.platform, activity.steamAppId]);
 }

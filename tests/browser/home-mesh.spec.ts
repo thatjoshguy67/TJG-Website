@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test';
+
 import sharp from 'sharp';
+
+test.beforeEach(async ({ context, baseURL }) => {
+  await context.addCookies(['home-wallpaper-enabled', 'home-now-bar-enabled'].map(key =>
+    ({ name: 'ff-' + key, value: 'true', url: baseURL! })));
+});
 
 for (const colorScheme of ['light', 'dark'] as const) {
   for (const reducedMotion of ['no-preference', 'reduce'] as const) {
@@ -10,11 +16,12 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(page.locator('.hero-name')).toHaveCount(1);
       await expect(page.locator('.hero-name')).toBeVisible();
       await expect(page.locator('.hero-mesh')).toHaveCSS('opacity', '1');
-      // Finish finite entrance animations; checking opacity alone misses a failed SVG paint.
+      // Finish finite entrance animations; checking opacity alone misses a failed canvas paint.
       await page.evaluate(() => document.getAnimations().forEach(animation => {
         if (animation.effect?.getComputedTiming().iterations !== Infinity) animation.finish();
       }));
-      await page.locator('.hero-mesh img').evaluateAll(images => Promise.all(images.map(image => (image as HTMLImageElement).decode())));
+      await expect.poll(() => page.locator('.hero-mesh canvas').evaluate(canvas =>
+        (canvas as HTMLCanvasElement).getContext('2d')!.getImageData(0, 0, 1, 1).data[3])).toBe(255);
       const screenshot = await page.screenshot({ clip: { x: 24, y: 170, width: 342, height: 140 } });
       await testInfo.attach('home-gradient', { body: screenshot, contentType: 'image/png' });
       const { data, info } = await sharp(screenshot).removeAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -26,7 +33,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
         mesh: getComputedStyle(el.querySelector('.hero-mesh')!).opacity,
         reveal: getComputedStyle(el, '::after').backgroundImage,
         radius: getComputedStyle(el, '::after').getPropertyValue('--hero-reveal-inner'),
-        layers: [...el.querySelectorAll('.hero-mesh-layer')].map(layer => ({ display: getComputedStyle(layer).display, src: layer.getAttribute('src')?.slice(0, 30) })),
       }));
       expect(colored / (info.width * info.height), JSON.stringify(state)).toBeGreaterThan(.1);
     });
@@ -60,4 +66,79 @@ test('dark mobile tabs have a continuous backdrop after resize and scroll', asyn
     }
   }
   expect(jump).toBeLessThan(6);
+});
+
+test.describe('collapsible mobile toolbar', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 476, height: 595 } });
+
+  test('the Now Bar tracks the visible bottom while the intro stays still', async ({ page, context, baseURL }) => {
+    await context.addCookies([{ name: 'ff-home-activity-enabled', value: 'true', url: baseURL! }]);
+    await page.routeWebSocket(/lanyard/, () => {});
+    await page.route('**/api/home-activity*', route => route.fulfill({
+      json: route.request().url().includes('recent') ? null : [{ type: 0, name: 'Figma' }],
+    }));
+    await page.goto('/');
+    const stack = page.locator('#hero-now-bar [data-stacked]');
+    await expect(stack).toBeVisible();
+    await stack.evaluate(el => el.getAnimations().forEach(animation => animation.finish()));
+    const intro = page.locator('.hero-intro');
+    const initialY = (await intro.boundingBox())!.y;
+    for (const height of [595, 696, 595]) {
+      await page.setViewportSize({ width: 476, height });
+      await expect.poll(() => stack.evaluate(el =>
+        Math.round(document.querySelector('.mobile-nav-tabs')!.getBoundingClientRect().top -
+          el.getBoundingClientRect().bottom))).toBe(16);
+      expect((await intro.boundingBox())!.y).toBeCloseTo(initialY, 0);
+    }
+  });
+});
+
+test.describe('Samsung Internet wallpaper', () => {
+  test.use({ userAgent: 'Mozilla/5.0 (Linux; Android 17) SamsungBrowser/31.0 Mobile',
+    viewport: { width: 476, height: 595 }, hasTouch: true, isMobile: true });
+
+  test('the compensated start reveals the wallpaper without moving the hero', async ({ page }) => {
+    await page.goto('/');
+    const layer = page.locator('.hero-backdrop');
+    await expect(layer).toBeVisible();
+    const atStart = async () => {
+      await expect.poll(() => page.evaluate(() => Math.round(window.scrollY))).toBe(48);
+      await expect(page.locator('.top-app-bar')).toHaveAttribute('data-appbar-phase', 'expanded');
+      const hero = (await page.locator('.hero-section').boundingBox())!;
+      expect(Math.abs(hero.y + hero.height - 595)).toBeLessThan(1);
+      await expect(page.locator('.mobile-nav-tabs')).toHaveAttribute('data-scroll-labels', 'shown');
+      expect(await layer.evaluate(el => getComputedStyle(el, '::after').content)).toBe('none');
+    };
+    await atStart();
+    const box = (await layer.boundingBox())!;
+    expect(box.y).toBeLessThanOrEqual(-64);
+    expect(box.y + box.height).toBeGreaterThanOrEqual(595 + 48);
+    await page.evaluate(() => window.scrollTo({ top: 101, behavior: 'instant' }));
+    const fade = page.locator('.progressive-blur-overlay--bottom');
+    await expect(fade).toBeVisible();
+    const strip = (await fade.boundingBox())!;
+    expect(strip.y).toBeCloseTo(595 - 16 - 84, 0);
+    expect(strip.y + strip.height).toBeCloseTo(box.y + box.height, 0);
+    const copy = (await fade.locator('.home-edge').boundingBox())!;
+    expect(copy.y).toBeCloseTo(box.y, 0);
+    expect(copy.height).toBeCloseTo(box.height, 0);
+    const top = page.locator('.progressive-blur-overlay--top');
+    await expect(top).toBeVisible();
+    const status = (await top.boundingBox())!;
+    expect(status.y).toBeCloseTo(box.y, 0);
+    expect(status.y + status.height).toBeCloseTo(48, 0);
+    const sky = (await top.locator('.home-edge').boundingBox())!;
+    expect(sky.y).toBeCloseTo(box.y, 0);
+    expect(sky.height).toBeCloseTo(box.height, 0);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    await atStart();
+    await page.reload();
+    await atStart();
+  });
+
+  test('a direct About link keeps its own destination', async ({ page }) => {
+    await page.goto('/#about');
+    await expect(page.locator('#about')).toBeInViewport();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  });
 });

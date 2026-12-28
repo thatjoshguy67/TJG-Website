@@ -15,7 +15,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
   });
 }
 
-test('launch text and gradient reveal progress gradually without hydration', async ({ page }) => {
+test('launch text and gradient reveal progress gradually without hydration', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-home-wallpaper-enabled', value: 'true', url: baseURL! }]);
   await page.route(/\/_next\/.*\.js/, route => route.abort());
   await page.goto('/');
   await expect(page.locator('.hero-name')).toBeVisible();
@@ -48,7 +49,7 @@ test('launch text and gradient reveal progress gradually without hydration', asy
   expect(textDone.text).toBe(1);
   expect(done.mesh).toBe(1);
   expect(done.radius).toBe(105);
-  await expect(page.locator('.hero-mesh img')).toHaveCount(6);
+  await expect(page.locator('.hero-mesh canvas')).toHaveCSS('background-image', /gradient/);
 });
 
 test('reduced motion shows the complete intro immediately', async ({ page }) => {

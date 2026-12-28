@@ -197,7 +197,7 @@ export const customAccentColorEnabled = flag<boolean>({
   ],
 });
 
-export const homeActivityEnabled = flag({
+export const homeActivityEnabled = flag<boolean>({
   key: 'home-activity-enabled',
   adapter: vercelAdapter(),
   defaultValue: false,
@@ -206,4 +206,25 @@ export const homeActivityEnabled = flag({
     { value: true, label: 'Enabled' },
     { value: false, label: 'Disabled' },
   ],
+});
+
+export const homeDebugMenuEnabled = flag<boolean>({
+  key: 'home-debug-menu-enabled',
+  adapter: vercelAdapter(),
+  defaultValue: environment === 'development',
+  description: 'Show the homepage debug menu on localhost in development',
+});
+
+export const homeWallpaperEnabled = flag<boolean>({
+  key: 'home-wallpaper-enabled',
+  adapter: vercelAdapter(),
+  defaultValue: environment === 'development',
+  description: 'Use the animated afternoon wallpaper on the homepage',
+});
+
+export const homeNowBarEnabled = flag<boolean>({
+  key: 'home-now-bar-enabled',
+  adapter: vercelAdapter(),
+  defaultValue: environment === 'development',
+  description: 'Show live activities and the Discord invite in the homepage Now Bar',
 });

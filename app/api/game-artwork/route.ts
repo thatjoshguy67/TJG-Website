@@ -1,4 +1,4 @@
-import { getHomeActivityEnabled } from '../../../lib/getHomeActivityFlag';
+import { getHomeActivityEnabled, getHomeNowBarEnabled } from '../../../lib/getHomeActivityFlag';
 import { gameKey } from '../../../lib/home-activity';
 
 type Product = { LocalizedProperties: { ProductTitle: string; Images: { ImagePurpose: string; Uri: string }[] }[] };
@@ -73,7 +73,7 @@ async function gridArtwork(title: string, steamId: string | null) {
 }
 
 export async function GET(request: Request) {
-  if (!(await getHomeActivityEnabled())) return new Response(null, { status: 404 });
+  if (!(await getHomeActivityEnabled()) && !(await getHomeNowBarEnabled())) return new Response(null, { status: 404 });
   const params = new URL(request.url).searchParams;
   const title = params.get('title')?.trim();
   const id = params.get('steamId');

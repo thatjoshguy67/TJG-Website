@@ -6,7 +6,7 @@ export default function HomeLoading() {
     <div className="page">
       <div className="page-body">
         <div className="main-content">
-          <TopAppBar mobileSettingsHref="/settings?from=%2F" />
+          <TopAppBar floatOnScroll mobileSettingsHref="/settings?from=%2F" />
           <div className="page-loading-spinner">
             <LoadingDots />
           </div>

@@ -87,6 +87,18 @@
 .clock:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .presence > .summary, .activityRow { padding: 20px; }
 .activity .activityGroup { overflow: hidden; background: var(--surface); border-radius: 28px; }
+/* Let the dialog alone clip full-bleed artwork. A second rounded clip
+   exposes the light group fill at the antialiased edges. */
+:global(#hero-now-bar) .activity .activityGroup:has([data-cover]) {
+  overflow: visible;
+  border-radius: 0;
+  background: transparent;
+}
+:global(#hero-now-bar) .activityGroup:has([data-generic]) {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px #ffffff20;
+}
+:global(#hero-now-bar) .richPresence small { color: color-mix(in srgb, currentColor 78%, transparent); }
 .activityRow { position: relative; min-width: 0; }
 .activityRow + .activityRow::before {
   content: '';
@@ -97,6 +109,8 @@
 }
 .activityRow[data-cover] {
   isolation: isolate;
+  /* Artwork always sits beneath a dark scrim, even in light mode. */
+  --sesl-rim-color: rgb(255 255 255 / 10%);
   background: #111;
   color: white;
   --primary: white;
@@ -146,6 +160,13 @@
   color: white;
   background: var(--ui-button-fill);
   backdrop-filter: blur(14px);
+}
+.brandArtwork[data-pending] { position: absolute; visibility: hidden; }
+/* Hold the title area at the logo height even on a cold first open. */
+:global(#hero-now-bar) .activityRow:has(.brandArtwork[data-pending]) .gameTitle {
+  min-height: 72px;
+  align-content: center;
+  margin-bottom: 6px;
 }
 .gameBrand {
   display: block;
@@ -266,7 +287,7 @@
   color-scheme: light dark;
   color: var(--accent);
   position: relative;
-  display: flex;
+  display: grid;
   align-items: center;
   grid-column: 1 / -1;
   height: 24px;
@@ -276,8 +297,9 @@
 :global(html[data-theme="light"]) .track { color-scheme: light; }
 .activity .activityRow[data-cover] .track { color-scheme: dark; color: #ddd; }
 .track progress { position: absolute; inset: 0; width: 100%; opacity: 0; }
-.played, .remaining { height: 4px; border-radius: 4px; }
-.played { position: relative; flex: none; background: currentColor; }
+/* Keep the layout fixed while the fill, gap and thumb advance together. */
+.played, .remaining, .marker { grid-area: 1 / 1; height: 4px; border-radius: 4px; }
+.played { position: relative; transform-origin: left; background: currentColor; }
 .played canvas {
   position: absolute;
   bottom: 100%;
@@ -285,12 +307,12 @@
   height: 12px;
   mask-image: linear-gradient(to right, transparent, black 6px, black calc(100% - 6px), transparent);
 }
-.played::after {
+.marker::after {
   content: '';
   position: absolute;
   top: 50%;
-  right: 0;
-  transform: translate(50%, -50%);
+  left: 0;
+  transform: translate(-50%, -50%);
   width: 14px;
   height: 14px;
   box-sizing: border-box;
@@ -299,10 +321,19 @@
   background: currentColor;
   box-shadow: 0 0 6px color-mix(in srgb, currentColor 65%, transparent);
 }
-.remaining { flex: 1; margin-left: 10px; background: color-mix(in srgb, var(--primary) 26%, transparent); }
+.wave[data-paused] { opacity: 0; }
+.remaining { overflow: clip; }
+.remaining > div {
+  height: 100%;
+  position: relative;
+  left: 10px;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--primary) 26%, transparent);
+}
 .activity .playback small { margin-top: -2px; font-size: 12px; }
 @media (prefers-reduced-motion: no-preference) {
-  .track:not([data-paused]) .played { transition: width 1s linear; }
+  .wave { transition: opacity 240ms ease-in-out; }
+  .track:not([data-paused]) :is(.played, .remaining > div, .marker) { transition: transform 1s linear; }
 }
 
 .artwork > img { border-radius: 14px; object-fit: contain; }
@@ -408,3 +439,18 @@
   to { opacity: 1; transform: none; }
 }
 @keyframes breathe { to { opacity: .45; } }
+
+:global(html:active-view-transition-type(now-bar)) :global(#hero-now-bar) .activityRow:not([data-game]) .details > :nth-child(1 of span.line) {
+  view-transition-name: var(--now-subtitle);
+}
+
+:global(html:active-view-transition-type(now-bar)) :global(#hero-now-bar) .track {
+  view-transition-name: var(--now-track);
+}
+
+:global(html:active-view-transition-type(now-bar)) :global(#hero-now-bar) .brandArtwork:not([data-pending]) {
+  view-transition-name: var(--now-title);
+}
+:global(html:active-view-transition-type(now-bar)) :global(#hero-now-bar) .activityRow[data-game] .details > small:first-of-type {
+  view-transition-name: var(--now-subtitle);
+}

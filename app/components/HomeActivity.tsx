@@ -7,12 +7,15 @@ import {
   ListIcMobile, Desktop, Tablet, Headphones, ListIcTrueWirelessEarbuds,
   ListIcAiSpeaker, ListIcGameDevice, Car, Watch,
 } from '@thatjoshguy/oneui-icons';
-import { activityLabel, matchSteamGame, mediaTiming, mergeGameActivities, needsSteamMatch, type RecentSteamGame, partyLabel, publicActivity, publicActivityText, type Activity } from '../../lib/home-activity';
+import { activityDuration as duration, activityKey, activityLabel, matchSteamGame, mediaTiming, mergeGameActivities, needsSteamMatch, type RecentSteamGame, partyLabel, publicActivity, type Activity } from '../../lib/home-activity';
+import type { SteamRankings } from '../../lib/steam-activity';
 import type { Rankings } from "../../lib/spotify-top";
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Spinner from './ui/Spinner';
 import { CategoryHeader, ItemGroup, NavigationRow } from './ui/Rows';
 import { IconAction, LinkButton } from './ui/Button';
+import ActivityLine from './ActivityLine';
+import HomeNowBar from './HomeNowBar';
 import PlaybackProgress from './PlaybackProgress';
 import styles from './HomeActivity.module.css';
 
@@ -224,15 +227,6 @@ function currentActivities(presence: Types.Presence | undefined, now: number): A
   return activities;
 }
 
-function duration(ms: number) {
-  const seconds = Math.max(0, Math.floor(ms / 1000));
-  const minutes = Math.floor(seconds / 60);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return seconds >= 3600
-    ? `${Math.floor(minutes / 60)}:${pad(minutes % 60)}:${pad(seconds % 60)}`
-    : `${minutes}:${pad(seconds % 60)}`;
-}
-
 function activityAction({ type, spotifyTrackId, steamAppId }: Activity) {
   if (type === 2 && spotifyTrackId && /^[A-Za-z0-9]{22}$/.test(spotifyTrackId)) {
     return { icon: styles.spotifyIcon, label: 'Listen on Spotify', url: `https://open.spotify.com/track/${spotifyTrackId}` };
@@ -264,26 +258,59 @@ export function ActivitySkeleton() {
   );
 }
 
-function IdleActivity({ presence, connected }: { presence?: Types.Presence; connected: boolean }) {
-  const [recent, setRecent] = useState<RecentGame | null>(null);
+function GameIcon({ src }: { src?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (!src || failed) return <GameOutline size={32} color="currentColor" aria-hidden />;
+  return <Image src={src} width={32} height={32} unoptimized alt="" onError={() => setFailed(true)} />;
+}
+
+function SteamGames({ connected, activities }: { connected: boolean; activities: Activity[] }) {
+  const [rankings, setRankings] = useState<SteamRankings>();
+  const [top, setTop] = useState(false);
   useEffect(() => {
     if (!connected) return;
     const controller = new AbortController();
-    fetch('/api/home-activity?recent=1', { signal: controller.signal })
+    fetch('/api/home-activity?recent=games', { signal: controller.signal })
       .then(response => response.ok ? response.json() : null)
-      .then(game => { if (game?.name && Number.isSafeInteger(game.steamAppId)) setRecent(game); })
-      .catch(() => {});
+      .then(data => setRankings(data ?? { recent: [], mostPlayed: [] }))
+      .catch(() => { if (!controller.signal.aborted) setRankings({ recent: [], mostPlayed: [] }); });
     return () => controller.abort();
   }, [connected]);
-  const user = presence?.discord_user;
-  const status = presence?.discord_status;
-  const custom = status !== 'offline' && presence?.activities.find(item => item.type === 4);
-  const message = custom ? [custom.emoji?.id ? undefined : custom.emoji?.name, publicActivityText(custom.state)].filter(Boolean).join(' ') : undefined;
+  if (!rankings) return connected ? <ActivitySkeleton /> : null;
+  const recent = rankings.recent.filter(game => !activities.some(item =>
+    item.steamAppId === game.steamAppId || (item.type === 0 && item.name.toLowerCase() === game.name.toLowerCase())));
+  const { mostPlayed } = rankings;
+  const showTop = !recent.length || (top && mostPlayed.length > 0);
+  const games = (showTop ? mostPlayed : recent).slice(0, 3);
+  if (!games.length) return null;
   return (
-    <DiscordStatus profile={{
-      name: user?.global_name || user?.username, status, custom: message,
-      avatar: user?.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.webp?size=128` : undefined,
-    }} recent={recent} />
+    <section className={styles.rankings} aria-label="My games">
+      <CategoryHeader as="h3">
+        <span className={styles.iconHeading}><span className={styles.steamIcon} role="img" aria-label="Steam" />My games</span>
+      </CategoryHeader>
+      <div className={styles.music}>
+        {recent.length && mostPlayed.length ? (
+          <div className={`ui-rim ${styles.tabs}`}>
+            <button type="button" aria-pressed={!showTop} onClick={() => setTop(false)}>Recently played</button>
+            <button type="button" aria-pressed={showTop} onClick={() => setTop(true)}>Most played</button>
+          </div>
+        ) : <strong>{showTop ? 'Most played' : 'Recently played'}</strong>}
+        <ol>
+          {games.map(({ steamAppId, icon, name, playtime }, rank) => (
+            <li key={steamAppId}>
+              <a href={`https://store.steampowered.com/app/${steamAppId}/`} target="_blank" rel="noopener noreferrer">
+                <span>{rank + 1}</span>
+                <GameIcon src={icon} />
+                <div className={styles.details}>
+                  <ActivityLine title>{name}</ActivityLine>
+                  {playtime && <span>{playtime} {showTop ? 'in the last 2 weeks' : 'total playtime'}</span>}
+                </div>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
   );
 }
 
@@ -336,83 +363,11 @@ export function DiscordStatus({ profile, recent }: { profile: Profile; recent?: 
   );
 }
 
-function ActivityLine({ children, title = false }: { children: string; title?: boolean }) {
-  const text = useRef<HTMLSpanElement>(null);
-  const Tag = title ? 'strong' : 'span';
-
-  useEffect(() => {
-    const line = text.current!;
-    const viewport = line.parentElement!;
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let visible = false;
-    let animations: Animation[] = [];
-
-    function stop() {
-      animations.forEach(animation => animation.cancel());
-      animations = [];
-    }
-
-    function update() {
-      stop();
-      if (!visible || reduced.matches) return;
-      const distance = Math.ceil(line.getBoundingClientRect().width - viewport.getBoundingClientRect().width);
-      if (distance <= 0) return;
-
-      // Hold each end for two seconds and travel at 32 CSS pixels per second.
-      const travel = Math.max(1000, distance / 32 * 1000);
-      const duration = travel + 2000;
-      // Each turn joins two one-second holds. Add the missing half on first view.
-      const timing: KeyframeAnimationOptions = {
-        duration, delay: 1000, fill: 'backwards', direction: 'alternate', iterations: Infinity,
-      };
-      const start = 1000 / duration;
-      const fade = 240 / duration;
-      const edges = (left: string, right: string) =>
-        `linear-gradient(to right, ${left}, black 14px, black calc(100% - 14px), ${right})`;
-      animations = [
-        line.animate([
-          { transform: 'translateX(0)', offset: 0 },
-          { transform: 'translateX(0)', offset: start },
-          { transform: `translateX(-${distance}px)`, offset: 1 - start },
-          { transform: `translateX(-${distance}px)`, offset: 1 },
-        ], timing),
-        viewport.animate([
-          { maskImage: edges('black', 'transparent'), offset: 0 },
-          { maskImage: edges('black', 'transparent'), offset: start },
-          { maskImage: edges('transparent', 'transparent'), offset: start + fade },
-          { maskImage: edges('transparent', 'transparent'), offset: 1 - start - fade },
-          { maskImage: edges('transparent', 'black'), offset: 1 - start },
-          { maskImage: edges('transparent', 'black'), offset: 1 },
-        ], timing),
-      ];
-    }
-
-    const resize = new ResizeObserver(update);
-    resize.observe(viewport);
-    resize.observe(line);
-    const visibility = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      update();
-    });
-    visibility.observe(viewport);
-    reduced.addEventListener('change', update);
-    return () => {
-      stop();
-      resize.disconnect();
-      visibility.disconnect();
-      reduced.removeEventListener('change', update);
-    };
-  }, [children]);
-
-  return <Tag className={styles.line}><span ref={text}>{children}</span></Tag>;
-}
-
 function useFallbackActivities(enabled: boolean, song: Types.Spotify | null) {
   // Discord drops its Spotify activity on pause. Hold the player until Spotify
   // confirms a paused position, a different track, or an ended session.
   const [previous, setPrevious] = useState(song);
   const [fallback, setFallback] = useState<Activity[]>([]);
-  const [loaded, setLoaded] = useState(false);
   if (previous !== song) {
     setPrevious(song);
     if (previous && !song) {
@@ -446,7 +401,6 @@ function useFallbackActivities(enabled: boolean, song: Types.Spotify | null) {
       } finally {
         checking = false;
         if (!controller.signal.aborted) {
-          setLoaded(true);
           timer = setTimeout(check, playing ? 5000 : 15_000);
         }
       }
@@ -465,7 +419,7 @@ function useFallbackActivities(enabled: boolean, song: Types.Spotify | null) {
       controller.abort();
     };
   }, [enabled, hasSong, trackId]);
-  return { fallback, loaded };
+  return fallback;
 }
 
 function useSteamMatch(activities: Activity[]) {
@@ -496,7 +450,7 @@ function useSteamMatch(activities: Activity[]) {
   return activities.map(item => matchSteamGame(item, recent));
 }
 
-function DiscordActivity() {
+export function DiscordActivity({ allowInvite, showNowBar, showGames = true }: { allowInvite: boolean; showNowBar: boolean; showGames?: boolean }) {
   const presence = useLanyard(discordUserId);
   const [connected, setConnected] = useState(true);
   useEffect(() => {
@@ -518,14 +472,7 @@ function DiscordActivity() {
 
   const discord = currentActivities(presence, now);
   const hasSpotify = discord.some(item => 'spotifyTrackId' in item);
-  const { fallback, loaded } = useFallbackActivities(connected, hasSpotify ? presence?.spotify ?? null : null);
-  const [timedOut, setTimedOut] = useState(false);
-  useEffect(() => {
-    if (presence || !connected) return;
-    const timeout = setTimeout(() => setTimedOut(true), 10000);
-    return () => clearTimeout(timeout);
-  }, [presence, connected]);
-
+  const fallback = useFallbackActivities(connected, hasSpotify ? presence?.spotify ?? null : null);
   const combined = [...discord];
   for (const item of fallback) {
     if (item.pausedAtMs === undefined && item.timestamps?.end && item.timestamps.end <= now) continue;
@@ -540,14 +487,31 @@ function DiscordActivity() {
     combined.push(item);
   }
   const activities = useSteamMatch(connected ? mergeGameActivities(combined) : []);
-  const loading = connected && !timedOut && (!loaded || !presence);
-  return <ActivityCards activities={activities} now={now} idle={loading
-    ? <ActivitySkeleton /> : <IdleActivity presence={connected ? presence : undefined} connected={connected} />} />;
+  return <>
+    {showNowBar && <HomeNowBar allowInvite={allowInvite} activities={activities} now={now}
+      renderRow={activity => <NowBarRow activity={activity} now={now} />} />}
+    {showGames && <ActivityFrame>
+      {!showNowBar && activities.length > 0 && <ActivityList activities={activities} now={now} />}
+      <SteamGames connected={connected} activities={activities} />
+    </ActivityFrame>}
+  </>;
+}
+
+export function NowBarRow({ activity, now }: { activity: Activity; now: number }) {
+  return <ActivityExamples>
+    <ItemGroup role="list" className={styles.activityGroup}>
+      <ActivityRow activity={activity} now={now} grouped={false} />
+    </ItemGroup>
+  </ActivityExamples>;
 }
 
 export function ActivityCards({ activities, now, idle }: {
   activities: Activity[]; now: number; idle?: ReactNode;
 }) {
+  return <ActivityFrame>{activities.length ? <ActivityList activities={activities} now={now} /> : idle}</ActivityFrame>;
+}
+
+function ActivityFrame({ children }: { children: ReactNode }) {
   const frame = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const container = frame.current!;
@@ -575,9 +539,7 @@ export function ActivityCards({ activities, now, idle }: {
 
   return (
     <div className={styles.activityFrame} ref={frame}>
-      <div className={styles.activityContent}>
-        {activities.length ? <ActivityList activities={activities} now={now} /> : idle}
-      </div>
+      <div className={styles.activityContent}>{children}</div>
     </div>
   );
 }
@@ -603,12 +565,6 @@ function ActivityList({ activities, now }: { activities: Activity[]; now: number
       })}
     </section>
   );
-}
-
-function activityKey(activity: Activity) {
-  // Discord and Spotify can format the same track's metadata differently.
-  if (activity.spotifyTrackId) return `spotify:${activity.spotifyTrackId}`;
-  return JSON.stringify([activity.type, activity.name, activity.details, activity.platform, activity.steamAppId]);
 }
 
 const deviceIcons: Record<string, typeof ListIcMobile> = {
@@ -705,7 +661,7 @@ function RichPresenceRow({ activity, now, grouped }: RowProps) {
   const details = [...new Set([activity.details, activity.state])]
     .filter((line): line is string => !!line?.trim() && line !== activity.name);
   return (
-    <div role="listitem" className={styles.activityRow}>
+    <div role="listitem" className={styles.activityRow} data-generic>
       {grouped && <div className={styles.activityHeader}><div className={styles.activityLabel}>{label}</div></div>}
       <div className={`${styles.summary} ${styles.richPresence}`}>
         {artwork ? (
@@ -770,9 +726,9 @@ function MediaRow({ activity, now, grouped, art }: RowProps & { art: ReturnType<
   );
 
   return (
-    <div role="listitem" className={styles.activityRow} data-cover={cover ? true : undefined}>
+    <div role="listitem" className={styles.activityRow} data-cover={cover ? true : undefined} data-game={activity.type === 0 || undefined}>
       {cover && (
-        <Image className={styles.albumCover} src={cover} unoptimized fill alt=""
+        <Image className={styles.albumCover} src={cover} unoptimized fill alt="" loading="eager"
           onError={() => hero ? fail(hero) : setFailedImage(cover)} />
       )}
       {grouped && (
@@ -782,7 +738,7 @@ function MediaRow({ activity, now, grouped, art }: RowProps & { art: ReturnType<
         </div>
       )}
       {logo && (
-        <div className={styles.brandArtwork} style={showLogo ? undefined : { position: 'absolute', visibility: 'hidden' }}>
+        <div className={styles.brandArtwork} data-pending={!showLogo || undefined}>
           <Image className={styles.gameBrand} src={logo} alt={activity.name} unoptimized width={128} height={72} loading="eager"
             onLoad={() => setLoadedLogo(logo)}
             onError={() => fail(logo)} />
@@ -839,11 +795,11 @@ export function ActivityExamples({ children }: { children: ReactNode }) {
   return <div className={`${styles.activity} ${styles.activityCards}`}>{children}</div>;
 }
 
-export default function HomeActivity({ children }: { children: ReactNode }) {
+export default function HomeActivity({ children, allowInvite, showNowBar = true }: { children: ReactNode; allowInvite: boolean; showNowBar?: boolean }) {
   return (
     <aside className={`about-aside ${styles.activity}`} aria-label="Profile details">
       <LocalTime />
-      <DiscordActivity />
+      <DiscordActivity allowInvite={allowInvite} showNowBar={showNowBar} />
       {children}
     </aside>
   );

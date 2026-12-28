@@ -3,7 +3,7 @@ import { homeActivityEnabled } from '../flags';
 
 const mockCookie = jest.fn();
 jest.mock('next/headers', () => ({ cookies: async () => ({ get: mockCookie }) }));
-jest.mock('../flags', () => ({ homeActivityEnabled: jest.fn() }));
+jest.mock('../flags', () => ({ homeActivityEnabled: jest.fn(), homeNowBarEnabled: jest.fn() }));
 
 const request = (query: string) => GET(new Request('http://localhost/api/game-artwork?' + query));
 

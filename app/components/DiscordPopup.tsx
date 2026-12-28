@@ -7,20 +7,25 @@ import { localPreferences } from '../../lib/browserStorage';
 import { useEffect, useState, useCallback } from "react";
 
 const STORAGE_KEY = "discordPopupDismissed";
-const DISCORD_URL = "https://discord.gg/dRhJ78YH6M";
+export const DISCORD_URL = "https://discord.gg/dRhJ78YH6M";
 // Keep this secondary prompt outside the critical first-load window. Showing it
 // while the page is settling creates a late visual update and interrupts readers.
 const SHOW_DELAY = 10000;
 
-export function DiscordSuggestion({ preview = false }: { preview?: boolean }) {
+export function useDiscordInvite(preview = false) {
   const { seslRedesign, hydrated } = useTheme();
   const [dismissed, setDismissed] = useState(false);
-  if (!seslRedesign || !hydrated || dismissed || (!preview && localPreferences.getItem(STORAGE_KEY))) return null;
+  const visible = seslRedesign && hydrated && !dismissed && (preview || !localPreferences.getItem(STORAGE_KEY));
   function dismiss() {
     if (!preview) localPreferences.setItem(STORAGE_KEY, '1');
     setDismissed(true);
   }
-  return <SuggestionCard label="Join the TJG Discord server" icon={<Discord size={28} color="currentColor" />}
+  return visible ? dismiss : null;
+}
+
+export function DiscordSuggestion({ preview = false }: { preview?: boolean }) {
+  const dismiss = useDiscordInvite(preview);
+  return dismiss && <SuggestionCard label="Join the TJG Discord server" icon={<Discord size={28} color="currentColor" />}
     action={<LinkButton href={DISCORD_URL} target="_blank" rel="noopener noreferrer" onClick={dismiss}>Join</LinkButton>}
     onDismiss={dismiss} />;
 }

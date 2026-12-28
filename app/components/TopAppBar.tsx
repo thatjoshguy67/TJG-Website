@@ -1,5 +1,6 @@
 "use client";
 
+import { homeScrollY } from './homeScroll';
 import { ActionLabel, FitTitle } from './FlexTypography';
 import Menu from './ui/Menu';
 import { Back, More, Settings } from "@thatjoshguy/oneui-icons";
@@ -18,6 +19,11 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+
+function subscribeScroll(change: () => void) {
+  window.addEventListener('scroll', change, { passive: true });
+  return () => window.removeEventListener('scroll', change);
+}
 
 const subscribeNever = () => () => {};
 
@@ -100,6 +106,7 @@ interface TopAppBarProps {
   hideBarTitleOnMobile?: boolean;
   /** Restore the mobile-only Settings entry point without adding an empty desktop action. */
   mobileSettingsHref?: string;
+  floatOnScroll?: boolean;
 }
 
 export function TopAppBarTextAction({ children, ...props }: Omit<ComponentPropsWithRef<'button'>, 'className'>) {
@@ -150,6 +157,7 @@ export default function TopAppBar({
   collapseTarget,
   hideBarTitleOnMobile = false,
   mobileSettingsHref,
+  floatOnScroll = false,
 }: TopAppBarProps) {
   const sesl = useSesl();
   const anchorRef = useRef<HTMLSpanElement>(null);
@@ -345,8 +353,11 @@ export default function TopAppBar({
   const titleOpacity = seslHeader ? seslHeader.compactAlpha : usesHeadingPosition ? headingReveal : Math.min(1, Math.max(0, (progress - 0.4) / 0.4));
   // The two title copies fade over different parts of the same scroll.
   const titleCollapse = collapseTarget || seslHeader?.phase === 'floating' ? 1 : (1 - heroOpacity + titleOpacity) / 2;
-  // Article heroes, title-less and collapsed presentations keep floating controls throughout.
-  const phase: AppBarPhase | undefined = seslHeader?.phase ?? (sesl ? 'collapsed' : undefined);
+  const scrolled = useSyncExternalStore(floatOnScroll ? subscribeScroll : subscribeNever,
+    () => floatOnScroll && homeScrollY() > 0, () => false);
+  const phase: AppBarPhase | undefined = floatOnScroll
+    ? (scrolled ? 'floating' : 'expanded')
+    : seslHeader?.phase ?? (sesl ? 'collapsed' : undefined);
   const titleHidden = titleOpacity < 0.1;
   const expandProgress = 1 - progress;
   const heroStyle: CSSProperties | undefined = seslHeader
@@ -373,6 +384,7 @@ export default function TopAppBar({
   const settingsAction = mobileSettingsHref && (
     <Link
       href={mobileSettingsHref}
+      data-float-on-scroll={floatOnScroll || undefined}
       transitionTypes={sesl ? OPEN_TRANSITION : undefined}
       className="top-app-bar-icon top-app-bar-settings"
       aria-label="Settings"

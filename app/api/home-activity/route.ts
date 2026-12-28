@@ -1,5 +1,5 @@
-import { getHomeActivityEnabled } from '../../../lib/getHomeActivityFlag';
-import { recentGame, steamActivity } from '../../../lib/steam-activity';
+import { getHomeActivityEnabled, getHomeNowBarEnabled } from '../../../lib/getHomeActivityFlag';
+import { recentGame, steamActivity, steamRankings } from '../../../lib/steam-activity';
 import { spotifyAccessToken } from '../../../lib/spotify-access';
 import { playbackDevice, type Activity } from '../../../lib/home-activity';
 
@@ -49,8 +49,14 @@ const discordPlayback = cachedProvider(spotifyPlayback, 4000);
 const steam = cachedProvider(steamActivity, 12_000);
 
 export async function GET(request?: Request) {
-  if (!(await getHomeActivityEnabled())) return new Response(null, { status: 404 });
   const params = request && new URL(request.url).searchParams;
+  const live = !params?.has('recent') || params.get('recent') === 'match';
+  if (!(await getHomeActivityEnabled()) && !(live && await getHomeNowBarEnabled())) {
+    return new Response(null, { status: 404 });
+  }
+  if (params?.get('recent') === 'games') {
+    return Response.json(await steamRankings(), { headers: { 'Cache-Control': 'private, max-age=300' } });
+  }
   if (params?.has('recent')) {
     const match = params.get('recent') === 'match';
     return Response.json(await recentGame(!match).catch(() => null), {

@@ -41,15 +41,19 @@ function byClass(node: AnyNode, name: string) {
     .filter(el => el.attribs.class?.split(/\s+/).includes(name));
 }
 
+function recordedTime(row: AnyNode) {
+  const time = DomUtils.innerText(byClass(row, 'game_info_details')).match(/([\d,.]+)\s+(hrs?|mins?) on record/i);
+  return time ? time[1] + time[2][0].toLowerCase() : undefined;
+}
+
 export function recentStats(html: string, appId: number) {
   const game = byClass(parseDocument(html), 'recent_game').find(row =>
     DomUtils.getElementsByTagName('a', row, true).some(link =>
       link.attribs.href === `https://steamcommunity.com/app/${appId}`));
   if (!game) return {};
-  const time = DomUtils.innerText(byClass(game, 'game_info_details')).match(/([\d,.]+)\s+(hrs?|mins?) on record/i);
   const count = DomUtils.innerText(byClass(game, 'game_info_achievement_summary')).match(/(\d+)\s*\/\s*(\d+)/);
   return {
-    playtime: time ? time[1] + (time[2].startsWith('h') ? 'h' : 'm') : undefined,
+    playtime: recordedTime(game),
     achievements: count && +count[2] > 0 ? { earned: +count[1], total: +count[2] } : undefined,
   };
 }
@@ -62,8 +66,7 @@ async function gameStats(appId: number) {
   return recentStats(await response.text(), appId);
 }
 
-export function parseRecentGame(html: string) {
-  const row = byClass(parseDocument(html), 'recent_game')[0];
+function recentTitle(row?: AnyNode) {
   if (!row) return null;
   const nameNode = byClass(row, 'game_name')[0];
   if (!nameNode) return null;
@@ -71,6 +74,53 @@ export function parseRecentGame(html: string) {
   const id = link?.attribs.href?.match(/^https:\/\/steamcommunity\.com\/app\/(\d+)\/?$/)?.[1];
   const name = DomUtils.innerText(nameNode).trim();
   return id && name ? { name, steamAppId: Number(id) } : null;
+}
+
+export function parseRecentGame(html: string) {
+  return recentTitle(byClass(parseDocument(html), 'recent_game')[0]);
+}
+
+type RankedGame = { steamAppId: number; name: string; icon?: string; playtime?: string };
+export type SteamRankings = { recent: RankedGame[]; mostPlayed: RankedGame[] };
+
+export function parseSteamRankings(html: string, xml: string): SteamRankings {
+  const profile = parseDocument(xml, { xmlMode: true });
+  const mostPlayed: RankedGame[] = [];
+  if (text(profile, 'steamID64') === steamId && text(profile, 'privacyState') === 'public') {
+    // Steam orders these by the last fortnight, not lifetime hoursOnRecord.
+    for (const row of DomUtils.getElementsByTagName('mostPlayedGame', profile, true)) {
+      const id = text(row, 'gameLink').match(/^https:\/\/steamcommunity\.com\/app\/(\d+)\/?$/)?.[1];
+      const name = text(row, 'gameName').replaceAll('&amp;', '&');
+      const hours = text(row, 'hoursPlayed');
+      if (!id || !name || !/^\d+(?:\.\d+)?$/.test(hours) || Number(hours) <= 0) continue;
+      const icon = text(row, 'gameIcon');
+      mostPlayed.push({ steamAppId: Number(id), name, playtime: hours + 'h',
+        icon: /^https:\/\/[\w.-]+\.steamstatic\.com\//.test(icon) ? icon : undefined });
+    }
+  }
+  const recent: RankedGame[] = [];
+  for (const row of byClass(parseDocument(html), 'recent_game')) {
+    const game = recentTitle(row);
+    if (!game) continue;
+    const match = mostPlayed.find(item => item.steamAppId === game.steamAppId);
+    recent.push({ ...game, icon: match?.icon, playtime: recordedTime(row) });
+  }
+  return { recent, mostPlayed };
+}
+
+export async function steamRankings() {
+  async function read(query: string) {
+    const response = await fetch(`https://steamcommunity.com/profiles/${steamId}/?${query}`, {
+      next: { revalidate: 300 }, signal: AbortSignal.timeout(5000),
+    });
+    return response.ok ? response.text() : '';
+  }
+  const [html, xml] = await Promise.all([read('l=english').catch(() => ''), read('xml=1').catch(() => '')]);
+  const rankings = parseSteamRankings(html, xml);
+  await Promise.all(rankings.recent.slice(0, 3).map(async game => {
+    if (!game.icon) game.icon = await communityIcon(game.steamAppId).catch(() => undefined);
+  }));
+  return rankings;
 }
 
 async function desktopIcon(appid: number) {

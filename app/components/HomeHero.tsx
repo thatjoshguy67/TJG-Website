@@ -2,10 +2,12 @@
 import Image from "next/image";
 import { Education } from "@thatjoshguy/oneui-icons";
 import HomeHeroMotion from './HomeHeroMotion';
+import LegacyHomeMesh from "./LegacyHomeMesh";
 import HomeMesh from "./HomeMesh";
 import AnimatedText from "./AnimatedText";
 
-export default function HomeHero({ environmentLabel, isCollege = false }: {
+export default function HomeHero({ environmentLabel, wallpaper, isCollege = false }: {
+  wallpaper: boolean;
   environmentLabel: "Beta" | "Dev" | null;
   isCollege?: boolean;
 }) {
@@ -16,7 +18,7 @@ export default function HomeHero({ environmentLabel, isCollege = false }: {
       )}
       {/* Hero Section */}
       <div className="hero-section">
-        <HomeMesh />
+        {wallpaper ? <HomeMesh /> : <LegacyHomeMesh />}
         <HomeHeroMotion />
         <div className="hero-intro">
           {isCollege && (
@@ -37,10 +39,7 @@ export default function HomeHero({ environmentLabel, isCollege = false }: {
             <span className="hero-alias">That Josh Guy</span>
           </div>
         </div>
-        <a href="#about" className="hero-scroll-indicator" aria-label="Scroll to About">
-          <Image src="/images/home/hero/arrow-light.svg" alt="" width={76} height={40} className="hero-scroll-arrow hero-theme-asset hero-theme-asset-light" />
-          <Image src="/images/home/hero/arrow-dark.svg" alt="" width={76} height={40} className="hero-scroll-arrow hero-theme-asset hero-theme-asset-dark" />
-        </a>
+        <div id="hero-now-bar" />
       </div>
     </div>
   );

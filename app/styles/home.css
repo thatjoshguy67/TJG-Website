@@ -3,8 +3,9 @@
    ============================================ */
 
 .hero-role-wrapper {
+  --hero-top-offset: 16px;
   --hero-center-x: 50%;
-  --hero-content-center-y: 40%;
+  --hero-content-center-y: 46%;
   --hero-reveal-center-x: 50%;
   --hero-reveal-center-y: 46%;
   --hero-reveal-duration: 950ms;
@@ -30,7 +31,7 @@
   position: relative;
   width: 100%;
   height: calc(100vh - 16px);
-  height: calc(var(--hero-viewport-height, 100svh) - 16px);
+  height: calc(var(--hero-viewport-height, 100svh) - var(--hero-top-offset));
   min-height: 0;
   min-width: 0;
   overflow: visible;
@@ -43,9 +44,49 @@
   position: absolute;
   top: 40px;
   left: var(--hero-center-x);
-  z-index: 10;
+  z-index: 3;
   margin-right: 0;
   transform: translate(-50%, -50%);
+}
+
+.top-app-bar[data-appbar-phase="expanded"] .top-app-bar-settings[data-float-on-scroll] {
+  background: transparent !important;
+  border-color: transparent;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.hero-backdrop {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hero-mesh canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: var(--hero-accent-filter, none);
+}
+
+.hero-section:has(#hero-now-bar:not(:empty)) {
+  --hero-min-height: 540px;
+  min-height: var(--hero-min-height);
+}
+
+/* Reserve the toolbar travel without moving the intro or the next section.
+   Only the stack follows the currently visible bottom edge. */
+@media (pointer: coarse) {
+  @supports (height: 100dvh) {
+    .hero-role-wrapper:has(#hero-now-bar:not(:empty)) {
+      min-height: calc(100lvh - var(--hero-top-offset));
+    }
+    .hero-section:has(#hero-now-bar:not(:empty)) {
+      --now-bar-offset: calc(100% - max(var(--hero-min-height), 100dvh - var(--hero-top-offset)));
+    }
+  }
 }
 
 .hero-mesh {
@@ -102,19 +143,27 @@
   pointer-events: none;
 }
 
-.hero-mesh-layer {
-  position: absolute;
-  display: block;
-  max-width: none;
-  user-select: none;
-  filter: var(--hero-accent-filter, none);
-  transition: filter 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+/* Paint immediately before hydration, without decoding a second mesh
+   behind the opaque animated canvas. */
+.hero-mesh canvas {
+  background:
+    radial-gradient(ellipse at 0 45%, #94f7eb, transparent 52%),
+    radial-gradient(ellipse at 100% 5%, #82cbff, transparent 64%),
+    linear-gradient(#daf6ff, #e2e5ff);
+}
+html[data-theme="dark"] .hero-mesh canvas {
+  background: var(--night-mesh);
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .hero-mesh canvas { background: var(--night-mesh); }
+}
+.hero-mesh {
+  --night-mesh:
+    radial-gradient(ellipse at 0 45%, #06647b, transparent 52%),
+    radial-gradient(ellipse at 100% 5%, #0068bc, transparent 64%),
+    linear-gradient(#00345e, #171c57);
 }
 
-/*
- * The mesh artwork is authored in blue. Recolouring the already-rasterized
- * layers keeps the soft SVG geometry intact and avoids animation-time paints.
- */
 html[data-accent="blue"] {
   --hero-accent-filter: none;
 }
@@ -133,6 +182,15 @@ html[data-accent="lilac"] {
 
 html[data-accent="mono"] {
   --hero-accent-filter: grayscale(1) saturate(0);
+}
+
+.hero-mesh-layer {
+  position: absolute;
+  display: block;
+  max-width: none;
+  user-select: none;
+  filter: var(--hero-accent-filter, none);
+  transition: filter 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -272,18 +330,6 @@ html[data-theme="dark"] .hero-theme-asset-dark {
   }
 }
 
-@keyframes hero-scroll-in {
-  from {
-    opacity: 0;
-    translate: 0 20px;
-  }
-
-  to {
-    opacity: 1;
-    translate: 0 0;
-  }
-}
-
 @media (prefers-reduced-motion: no-preference) {
   .home-page .hero-mesh {
     opacity: 0;
@@ -318,12 +364,6 @@ html[data-theme="dark"] .hero-theme-asset-dark {
   .home-page .hero-name { animation-delay: 40ms; }
   .home-page .hero-description { animation-delay: 80ms; }
 
-  .home-page .hero-environment-chip,
-  .home-page .hero-scroll-indicator {
-    opacity: 0;
-    translate: 0 20px;
-  }
-
   .home-page .hero-mesh {
     animation: hero-mesh-in var(--hero-reveal-duration) var(--hero-reveal-easing) both;
   }
@@ -334,10 +374,6 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 
   .home-page .hero-environment-chip {
     animation: hero-chip-in 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  }
-
-  .home-page .hero-scroll-indicator {
-    animation: hero-scroll-in 380ms cubic-bezier(0.16, 1, 0.3, 1) 260ms both;
   }
 }
 
@@ -400,42 +436,6 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 
 .hero-alias {
   font-weight: 700;
-}
-
-.hero-scroll-indicator:any-link {
-  position: absolute;
-  left: var(--hero-center-x);
-  bottom: 20%;
-  z-index: 2;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 50px;
-  height: 50px;
-  color: inherit;
-  transform: translateX(-50%);
-}
-
-.hero-scroll-indicator:hover {
-  transform: translateX(-50%) scale(1.02);
-}
-
-.hero-scroll-arrow {
-  position: absolute;
-  width: 40px;
-  height: auto;
-  animation: hero-arrow-bounce 1.6s cubic-bezier(0.45, 0, 0.25, 1) infinite;
-}
-
-@keyframes hero-arrow-bounce {
-  0%,
-  100% {
-    transform: translateY(-5px);
-  }
-
-  50% {
-    transform: translateY(7px);
-  }
 }
 
 /* ============================================
@@ -781,8 +781,8 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 
 @media screen and (max-width: 699px) {
   .hero-role-wrapper {
-    --mobile-hero-top-offset: calc(28px + 2vw);
-    --hero-content-center-y: 37%;
+    --hero-top-offset: calc(28px + 2vw);
+    --hero-content-center-y: 43%;
     --hero-reveal-center-y: 50%;
     display: flex;
     flex-direction: column;
@@ -790,7 +790,6 @@ html[data-theme="dark"] .hero-theme-asset-dark {
   }
 
   .hero-section {
-    height: calc(var(--hero-viewport-height, 100svh) - var(--mobile-hero-top-offset));
     min-height: 0;
     margin-bottom: 0;
   }
@@ -822,17 +821,6 @@ html[data-theme="dark"] .hero-theme-asset-dark {
   .hero-brand-mark .hero-theme-asset {
     width: 25px;
     height: 16.787px;
-  }
-
-  .hero-scroll-indicator:any-link {
-    bottom: 25%;
-    width: 50px;
-    height: 50px;
-  }
-
-  .hero-scroll-arrow {
-    width: 32px;
-    height: auto;
   }
 
   .role-cards {
@@ -955,8 +943,7 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-mesh,
-  .hero-scroll-arrow {
+  .hero-mesh {
     animation: none;
   }
 
@@ -2639,4 +2626,103 @@ html[data-theme="dark"] .home-fact-icon-f1 img {
   .publications-marquee, .stack-marquee { animation: none; }
 }
 
-.hero-section[data-offscreen] .hero-scroll-arrow { animation-play-state: paused; }
+/* Fade scrolling content into the same background as the rest of the page. */
+:root body:has(.home-page .hero-backdrop) .progressive-blur-overlay {
+  height: 48px;
+  overflow: hidden;
+  background: var(--background);
+  mask-image: linear-gradient(var(--edge-direction, to bottom), black, #000b 30%, #0002 78%, transparent);
+}
+body:has(.home-page .hero-backdrop) :is(.progressive-blur-gradient, .progressive-blur-layer) {
+  display: none;
+}
+.home-edge {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 100dvh;
+  filter: var(--hero-accent-filter, none);
+}
+:root body:has(.home-page .hero-backdrop) .progressive-blur-overlay--bottom {
+  --edge-direction: to top;
+  height: 40px;
+}
+.progressive-blur-overlay--bottom .home-edge { inset: auto 0 0; }
+/* Samsung Internet also paints below its visual viewport, behind the
+   floating URL bar. Keep the controls in reach and extend only the scenery
+   and the space before About. */
+@supports (height: 100lvh) {
+  /* Before the first scroll Samsung fills the status strip from the root
+     background colour. Keep the page itself on its normal surface. */
+  html[data-browser="samsung"]:has(.home-page .hero-backdrop) {
+    background-color: var(--status-sky, #b5e5ff);
+  }
+  /* Samsung Internet darkens the root colour behind the icons. Match the
+     shaded lower edge to the mesh without nudging the document scroll. */
+  html[data-browser="samsung"][data-theme="dark"] {
+    --status-sky: #00ccff;
+    --status-edge: #00487c;
+  }
+  @media (prefers-color-scheme: dark) {
+    html[data-browser="samsung"]:not([data-theme="light"]) {
+      --status-sky: #00ccff;
+      --status-edge: #00487c;
+    }
+  }
+  html[data-browser="samsung"]:not([data-home-offset]) .hero-backdrop::after {
+    content: "";
+    position: absolute;
+    inset: calc(var(--status-overscan) - 1px) 0 auto;
+    height: 64px;
+    background: linear-gradient(var(--status-edge, #b5e5ff), transparent);
+  }
+  /* Samsung exposes scrolled pixels beyond both ends of the large viewport. */
+  html[data-browser="samsung"] body:has(.home-page .hero-backdrop) {
+    background-color: var(--background);
+    --status-overscan: max(64px, env(safe-area-inset-top));
+    --gesture-overscan: max(48px, env(safe-area-inset-bottom));
+    --wallpaper-height: calc(100lvh + var(--status-overscan) + var(--gesture-overscan));
+  }
+  html[data-browser="samsung"] .hero-backdrop,
+  html[data-browser="samsung"] .hero-section:has(.hero-backdrop)::after {
+    top: calc(-1 * var(--status-overscan));
+    height: var(--wallpaper-height);
+  }
+  html[data-browser="samsung"] .home-edge {
+    height: var(--wallpaper-height);
+  }
+  html[data-browser="samsung"] body:has(.home-page .hero-backdrop) .progressive-blur-overlay {
+    /* Keep both overscan regions opaque so text cannot reappear beyond the fade. */
+    mask-image: linear-gradient(var(--fade-direction), transparent,
+      #0002 calc(var(--fade-height) * .22), #000b calc(var(--fade-height) * .7), black var(--fade-height));
+  }
+  html[data-browser="samsung"] body:has(.home-page .hero-backdrop) .progressive-blur-overlay--top {
+    --fade-direction: to top;
+    --fade-height: 48px;
+    top: calc(-1 * var(--status-overscan));
+    height: calc(var(--fade-height) + var(--status-overscan));
+  }
+  html[data-browser="samsung"] .hero-role-wrapper {
+    min-height: calc(100lvh - var(--hero-top-offset));
+  }
+  html[data-browser="samsung"] body:has(.home-page .hero-backdrop) .progressive-blur-overlay--bottom {
+    /* Finish at the bottom of the tabs and cover the remaining toolbar
+       and gesture area even as the URL bar retracts. */
+    --fade-direction: to bottom;
+    --fade-height: 84px;
+    top: calc(100dvh - 16px - var(--fade-height));
+    bottom: auto;
+    height: calc(var(--fade-height) + 16px + 100lvh - 100dvh + var(--gesture-overscan));
+  }
+  /* Blend only the artwork into the system strip. The content mask above
+     stays opaque all the way through the gesture area. */
+  html[data-browser="samsung"] :is(.hero-mesh canvas, .home-edge) {
+    mask-image: linear-gradient(to top, transparent var(--gesture-overscan),
+      black calc(var(--gesture-overscan) + 24px));
+  }
+}
+@media (max-width: 699px) {
+  html:not([data-progressive-blur="false"]) body:has(.home-page .hero-backdrop) .progressive-blur-overlay--bottom {
+    display: block !important;
+  }
+}
