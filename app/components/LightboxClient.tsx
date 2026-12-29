@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Add, ArrowLeft, ArrowRight, Close, Minus, Open } from '@thatjoshguy/oneui-icons';
+import { isArticleImage as eligible } from '../../lib/articleImages';
 import { safeContentHref } from '../../lib/contentUrls';
 import { Filmstrip } from './ui/oneui/MediaControls';
 import './ui/oneui/media.css';
@@ -33,14 +34,12 @@ export default function LightboxClient() {
   useEffect(() => {
     const scope = document.getElementById('main-content');
     if (!scope) return;
-    const eligible = (img: HTMLImageElement) => img.matches('.body-text img') &&
-      !img.closest('.ko-compare, .rich-blog-compare, .wp-block-jetpack-image-compare, button, a');
     const images = () => Array.from(scope.querySelectorAll<HTMLImageElement>('.body-text img')).filter(eligible);
     const previous = new Map<HTMLImageElement, { role: string | null; tab: string | null; label: string | null; alt: string | null }>();
     const prepare = (root: Element) => {
       const added = root instanceof HTMLImageElement ? [root] : root.querySelectorAll('img');
       for (const img of added) {
-        if (previous.has(img) || !eligible(img)) continue;
+        if (previous.has(img) || !eligible(img) || img.matches('.native-slideshow__img')) continue;
         previous.set(img, { role: img.getAttribute('role'), tab: img.getAttribute('tabindex'), label: img.getAttribute('aria-label'), alt: img.getAttribute('alt') });
         img.setAttribute('role', 'button'); img.tabIndex = 0;
         img.setAttribute('aria-label', `Expand image${img.alt ? `: ${img.alt}` : ''}`);
@@ -59,15 +58,20 @@ export default function LightboxClient() {
     observer.observe(scope, { childList: true, subtree: true });
     const activate = (event: MouseEvent | KeyboardEvent) => {
       if (event instanceof KeyboardEvent && !['Enter', ' '].includes(event.key)) return;
-      if (!(event.target instanceof HTMLImageElement)) return;
-      const candidates = images(); const selected = candidates.indexOf(event.target);
-      if (selected < 0) return;
-      event.preventDefault(); trigger.current = event.target;
+      if (!(event.target instanceof Element)) return;
+      const thumb = event.target.closest<HTMLButtonElement>('button[data-reader-image]');
+      if (thumb && event instanceof KeyboardEvent) return; // Native button activation dispatches click.
+      if (!thumb && !(event.target instanceof HTMLImageElement)) return;
+      const candidates = images();
+      const selected = thumb ? Number(thumb.dataset.readerImage) : candidates.indexOf(event.target as HTMLImageElement);
+      if (!candidates[selected]) return;
+      event.preventDefault();
+      trigger.current = thumb || candidates[selected].closest<HTMLElement>('.native-slideshow__viewport') || candidates[selected];
       setItems(candidates.map(img => ({
         src: safeContentHref(img.getAttribute('data-full') || '', true) || img.currentSrc || img.src,
         thumbnail: img.currentSrc || img.src,
-        alt: previous.get(img)?.alt || '',
-        caption: img.closest('figure')?.querySelector('figcaption')?.textContent?.trim() || previous.get(img)?.alt || '',
+        alt: previous.get(img)?.alt ?? img.alt,
+        caption: img.dataset.caption || img.closest('figure')?.querySelector('figcaption')?.textContent?.trim() || (previous.get(img)?.alt ?? img.alt),
       })));
       setStatus('loading');
       setIndex(selected); setOpen(true);

@@ -11,6 +11,29 @@ import { enhanceBlogMedia } from '../../../app/blog/enhanceBlogMedia';
 function Fixture() {
   const body = useRef<HTMLDivElement>(null);
   useEffect(() => { if (body.current) return enhanceBlogMedia(body.current).cleanup; }, []);
+  if (location.search.includes('wide-gallery')) return <main className="main-content post-reader">
+    <div className="body-text">
+      <NativeSlideshow slides={Array.from({ length: 6 }, (_, index) => ({
+        src: '/images/preview.png', alt: `Photo ${index + 1}`,
+      }))} />
+    </div>
+  </main>;
+  if (location.search.includes('lookahead')) return <main className="main-content post-reader">
+    <BlogContent content={['near', 'far'].map(name =>
+      `<div style="height:4000px"></div><img loading="lazy" width="800" height="400" sizes="auto, 100vw" data-article-preview="UklGRjYAAABXRUJQVlA4ICoAAACwAQCdASoCAAIAAUAmJaACdLoABGaAAP7cUf+drYYgqX/8pX7svSTo8AA=" src="/lookahead/${name}.svg" alt="${name}">`
+    ).join('')} />
+  </main>;
+  if (location.search.includes('long-post')) return <main className="main-content post-reader">
+    <div className="post-reading-content">
+      <div className="panel settings" style={{ borderRadius: 28, padding: 0 }}>
+        <div className="body-text">
+          {Array.from({ length: 250 }, (_, i) => <p key={i} style={{ minHeight: 240 }}>Paragraph {i}</p>)}
+          <button className="blog-button" style={{ width: 160, height: 60, borderRadius: 12 }}>Read more</button>
+        </div>
+      </div>
+    </div>
+    <CornerSmoothingManager enabled />
+  </main>;
   return <>
     <main className="main-content">
       <div ref={body} className="body-text">

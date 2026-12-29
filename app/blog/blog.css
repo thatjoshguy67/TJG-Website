@@ -137,6 +137,7 @@ html[data-progressive-blur="false"] body:has(.post-reader) .top-app-bar:has(.top
 
 /* --- Blog Post Body Text --- */
 
+.body-text { --article-gap: 15px; }
 .body-text p {
   margin: 0 10px 12px 10px !important;
 }
@@ -147,7 +148,7 @@ html[data-progressive-blur="false"] body:has(.post-reader) .top-app-bar:has(.top
   margin: 0 !important;
   padding: 0 !important;
 }
-.body-text *:not(.rb-shadcn *):not(figcaption) {
+.body-text *:not(.rb-shadcn *):not(figcaption, .native-slideshow__range) {
   max-width: 100% !important;
   word-wrap: break-word !important;
   overflow-wrap: break-word !important;
@@ -223,7 +224,7 @@ html[data-progressive-blur="false"] body:has(.post-reader) .top-app-bar:has(.top
 /* --- Jetpack Image Compare Slider --- */
 
 .body-text .ko-compare {
-  margin: 24px 0 !important;
+  margin: var(--article-gap) 0 !important;
 }
 .body-text .ko-compare__viewport {
   --_radius: var(--br-9xl);
@@ -325,8 +326,8 @@ html[data-progressive-blur="false"] body:has(.post-reader) .top-app-bar:has(.top
 
 /* --- Lists --- */
 
-.body-text ul, .body-text ol { margin: 6px 0 8px 20px !important; }
-.body-text li { margin: 4px 0 !important; }
+.body-text ul, .body-text ol { margin-block: 6px 8px !important; }
+.body-text li { margin: 3px 0 !important; }
 
 /* --- Gutenberg Gallery --- */
 
@@ -372,57 +373,16 @@ html[data-progressive-blur="false"] body:has(.post-reader) .top-app-bar:has(.top
 .body-text .wp-block-gallery.columns-8,
 .body-text .blocks-gallery-grid.columns-8 { grid-template-columns: repeat(8, 1fr) !important; }
 
-.body-text .native-slideshow {
-  --native-slideshow-height: clamp(116px, 36vw, 180px);
-  --native-slideshow-left-bleed: 20px;
-  --native-slideshow-right-bleed: 20px;
-  width: calc(100% + 40px);
-  margin: 24px 0 24px -20px;
-}
-
-.body-text .native-slideshow,
-.body-text .native-slideshow__viewport,
-.body-text .native-slideshow__track,
-.body-text .native-slideshow__slide {
-  max-width: none !important;
-}
-
-@media (min-width: 700px) {
-  .body-text .native-slideshow {
-    --native-slideshow-page-gutter: max(0px, calc((100vw - 1600px) / 2));
-    --native-slideshow-left-bleed: calc(
-      var(--native-slideshow-page-gutter) + min(34vw, 396px) + 20px
-    );
-    --native-slideshow-height: clamp(280px, 38vw, 420px);
-    width: calc(100% + var(--native-slideshow-left-bleed) + 20px);
-    margin-left: calc(-1 * var(--native-slideshow-left-bleed));
-  }
-
-  body.sidebar-custom-width:not(.nav-collapsed) .body-text .native-slideshow {
-    --native-slideshow-left-bleed: calc(
-      var(--native-slideshow-page-gutter) + var(--sidebar-content-offset) + 20px
-    );
-  }
-
-  body.nav-collapsed .body-text .native-slideshow {
-    --native-slideshow-left-bleed: calc(
-      var(--native-slideshow-page-gutter) + clamp(88px, 8vw, 128px) + 10px
-    );
-  }
-
-}
 @media (min-width: 768px) {
   .body-text .wp-block-gallery,
   .body-text .blocks-gallery-grid {
     grid-template-columns: repeat(3, 1fr) !important;
-    gap: 10px !important;
   }
 }
 @media (min-width: 1024px) {
   .body-text .wp-block-gallery,
   .body-text .blocks-gallery-grid {
     grid-template-columns: repeat(4, 1fr) !important;
-    gap: 12px !important;
   }
 }
 .body-text .wp-block-gallery .blocks-gallery-item,
@@ -490,10 +450,55 @@ html[data-progressive-blur="false"] body:has(.post-reader) .top-app-bar:has(.top
 .body-text .gallery.gallery-columns-8 { grid-template-columns: repeat(8, 1fr) !important; }
 .body-text .gallery.gallery-columns-9 { grid-template-columns: repeat(9, 1fr) !important; }
 
-.body-text .wp-block-gallery img,
-.body-text .blocks-gallery-item img,
-.body-text .gallery .gallery-item img {
+/* Older articles also use inline-styled sections for rows of standalone images.
+   Leave mixed-content sections and single illustrations alone. */
+.post-reader .body-text section:has(> figure + figure):has(> figure > img):not(:has(> :not(figure), > figure > :not(img, figcaption))) {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 8px !important;
+  padding: 0 !important;
+  margin: 0;
+  & > figure { min-width: 0; margin: 0 !important; }
+  & > figure > img:not(.ko-compare__img):not(.native-slideshow__img) {
+    margin: 0 !important;
+    border-radius: var(--br-md) !important;
+    aspect-ratio: 3 / 2 !important;
+    object-fit: cover !important;
+    max-height: none !important;
+    max-width: 100% !important;
+  }
+  @media (max-width: 699px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    & > figure:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+  }
+}
+
+/* Keep nested Gutenberg figures on one baseline. */
+.body-text .wp-block-gallery > .wp-block-image,
+.body-text .wp-block-gallery > .blocks-gallery-grid {
+  min-width: 0;
   margin: 0 !important;
+}
+.body-text .wp-block-gallery > :is(figcaption, .blocks-gallery-grid) { grid-column: 1 / -1; }
+.body-text .wp-block-gallery > .blocks-gallery-grid { grid-template-columns: inherit !important; }
+.post-reader .body-text :is(.wp-block-gallery, .blocks-gallery-grid, .gallery) figure img:not(.ko-compare__img),
+.post-reader .body-text .gallery .gallery-item img {
+  margin: 0 !important;
+  border-radius: 16px !important;
+}
+.post-reader .body-text .wp-block-gallery.is-cropped figure img {
+  aspect-ratio: 3 / 2 !important;
+  object-fit: cover !important;
+  max-height: none !important;
+  max-width: 100% !important;
+}
+@media (max-width: 699px) {
+  .post-reader .body-text .wp-block-gallery.has-nested-images:not(.columns-1, .has-1-columns) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .body-text .wp-block-gallery.has-nested-images > .wp-block-image:first-child:nth-last-of-type(odd) {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Fit between the controls at 100%. Only the dialog clips zoomed images. */
@@ -746,8 +751,8 @@ dialog.lightbox-overlay .lightbox-glass {
 
 .body-text .wp-block-quote {
   position: relative !important;
-  margin: 20px 10px !important;
-  padding: 20px 50px 20px 50px !important;
+  margin: var(--article-gap) 10px !important;
+  padding: 16px clamp(20px, 10vw - 50px, 50px) !important;
   border-left: none !important;
   font-style: italic !important;
   color: var(--primary) !important;
@@ -815,8 +820,8 @@ dialog.lightbox-overlay .lightbox-glass {
 
 .body-text.portable-text blockquote {
   position: relative !important;
-  margin: 20px 10px !important;
-  padding: 20px 50px !important;
+  margin: var(--article-gap) 10px !important;
+  padding: 16px clamp(20px, 10vw - 50px, 50px) !important;
   border-left: none !important;
   font-style: italic !important;
   color: var(--primary) !important;
@@ -853,14 +858,16 @@ dialog.lightbox-overlay .lightbox-glass {
 }
 
 @media screen and (max-width: 699px) {
-  .body-text.portable-text blockquote {
-    margin: 20px 10px !important;
-    padding: 18px 36px !important;
+  /* Stack the corner marks outside the text lines on narrow screens. */
+  body .post-reader .body-text :is(.wp-block-quote, blockquote) {
+    box-sizing: border-box;
+    margin-inline: 0 !important;
+    padding: 20px clamp(12px, 3.5vw, 20px) !important;
     font-size: 1rem !important;
   }
 
-  .body-text.portable-text blockquote::before,
-  .body-text.portable-text blockquote::after {
+  .post-reader .body-text blockquote::before,
+  .post-reader .body-text blockquote::after {
     width: 24px !important;
     height: 24px !important;
   }
@@ -872,7 +879,7 @@ dialog.lightbox-overlay .lightbox-glass {
 .body-text .wp-block-table {
   width: 100% !important;
   max-width: 100% !important;
-  margin: 20px 0 !important;
+  margin: var(--article-gap) 0 !important;
   border-collapse: collapse !important;
   border-radius: var(--br-sm) !important;
   overflow: hidden !important;
@@ -887,7 +894,7 @@ dialog.lightbox-overlay .lightbox-glass {
 }
 .body-text table:not(.rb-shadcn table) th,
 .body-text .wp-block-table th {
-  padding: 12px 16px !important;
+  padding: 9px 16px !important;
   text-align: left !important;
   font-weight: 600 !important;
   font-size: 0.95rem !important;
@@ -897,7 +904,7 @@ dialog.lightbox-overlay .lightbox-glass {
 }
 .body-text table:not(.rb-shadcn table) td,
 .body-text .wp-block-table td {
-  padding: 12px 16px !important;
+  padding: 9px 16px !important;
   border-bottom: 1px solid rgba(127, 127, 127, 0.1) !important;
   color: var(--primary) !important;
   font-size: 0.9rem !important;
@@ -922,7 +929,7 @@ dialog.lightbox-overlay .lightbox-glass {
 .body-text .wp-block-table__wrapper {
   overflow-x: auto !important;
   overflow-y: hidden !important;
-  margin: 20px 0 !important;
+  margin: var(--article-gap) 0 !important;
   -webkit-overflow-scrolling: touch !important;
   max-width: 100% !important;
   width: 100% !important;
@@ -948,7 +955,7 @@ dialog.lightbox-overlay .lightbox-glass {
 .body-text figure.wp-block-table {
   overflow-x: auto !important;
   -webkit-overflow-scrolling: touch !important;
-  margin: 20px 0 !important;
+  margin: var(--article-gap) 0 !important;
   max-width: 100% !important;
   display: block !important;
 }
@@ -1410,15 +1417,9 @@ mark.post-search-hl {
 
 
 body.post-reading-hide-search .post-search-anchor { display: none; }
-body.post-reading-active:not(.post-reading-compact) .body-text p,
-body.post-reading-active:not(.post-reading-compact) .body-text li { font-size: 18px !important; line-height: 1.65 !important; }
-body.post-reading-active:not(.post-reading-compact) .body-text p:where(:not(.blog-callout p)) { margin-bottom: 18px !important; }
-body.post-reading-compact .body-text li { font-size: 16px !important; line-height: 1.5 !important; }
-body.post-reading-compact .body-text { font-size: 16px; line-height: 1.5; }
-body.post-reading-compact .body-text p { font-size: 16px !important; line-height: 1.5 !important; margin-top: 8px !important; margin-bottom: 8px !important; }
-body.post-reading-compact .body-text figure { margin-top: 12px; margin-bottom: 12px; }
-body.post-reading-compact .body-text img:not(.ko-compare__img):not(.native-slideshow__img):not(.rich-blog img) { max-height: 360px !important; width: auto !important; max-width: 100%; object-fit: contain; margin-inline: auto !important; }
-body.post-reading-compact .post-hero-card { height: clamp(180px, 26vh, 280px); }
+body.post-reading-active .body-text p,
+body.post-reading-active .body-text li { font-size: 18px !important; line-height: 1.55 !important; }
+body.post-reading-active .body-text p:where(:not(.blog-callout p)) { margin-bottom: var(--article-gap) !important; }
 body.post-reading-focus .post-search-anchor { display: none; }
 body.post-reading-focus .desktop-nav,
 body.post-reading-focus .mobile-nav-bar {
@@ -1510,8 +1511,7 @@ body:has(.floating-search-input:focus, .post-search-input:focus) .progressive-bl
 
 /* Let mobile hero copy grow below the toolbar instead of underneath it. */
 @media (max-width: 699px) {
-  .post-hero-card,
-  body.post-reading-compact .post-hero-card {
+  .post-hero-card {
     display: grid;
     align-items: end;
     height: auto;
@@ -1543,98 +1543,54 @@ body:has(.floating-search-input:focus, .post-search-input:focus) .progressive-bl
   .post-hero-card .post-hero-chip { font-size: 0.7rem; padding: 4px 9px; line-height: 1.3; }
 }
 
-/* Compact reading density applies to article content, including normalized headings. */
-body.post-reading-compact .body-text,
-body.post-reading-compact .body-text :is(p, li, td, th, blockquote) {
-  font-size: 15px !important;
-  line-height: 1.45 !important;
-}
-body.post-reading-compact .body-text p { margin-block: 6px !important; }
-body.post-reading-compact .body-text :is(ul, ol) { margin-block: 6px !important; }
-body.post-reading-compact .body-text li { margin-block: 2px !important; }
-body.post-reading-compact .body-text :is(h1, h2, h3, h4, h5, h6):where(:not(.ui-subheader):not(.rich-blog-accordion .title)) {
-  line-height: 1.2 !important;
-  margin-block: 10px 5px !important;
-}
-body.post-reading-compact .body-text h1 { font-size: 25px !important; }
-body.post-reading-compact .body-text h2:where(:not(.ui-subheader):not(.rich-blog-accordion .title)) { font-size: 22px !important; }
-body.post-reading-compact .body-text h3:where(:not(.ui-subheader):not(.rich-blog-accordion .title)) { font-size: 20px !important; }
-body.post-reading-compact .body-text h4 { font-size: 18px !important; }
-body.post-reading-compact .body-text h5 { font-size: 16px !important; }
-body.post-reading-compact .body-text h6 { font-size: 15px !important; }
-body.post-reading-compact .body-text :is(figure, .portable-image, .ko-compare, .native-slideshow, .wp-block-gallery, .gallery, .wp-block-embed, .embed-wrapper, .figma-wrapper) {
-  margin-block: 10px !important;
-}
-body.post-reading-compact .body-text img:not(.ko-compare__img):not(.native-slideshow__img) {
-  width: auto !important;
-  max-width: 85% !important;
-  max-height: min(280px, 40vh) !important;
-  margin: 8px auto !important;
-  border-radius: var(--br-9xl) !important;
-}
-body.post-reading-compact .body-text .portable-image-frame { width: fit-content; max-width: 85% !important; }
-body.post-reading-compact .body-text .portable-image-frame img:not(.ko-compare__img):not(.native-slideshow__img) { max-width: 100% !important; margin: 0 !important; }
-body.post-reading-compact .body-text .native-slideshow { --native-slideshow-height: clamp(100px, 24vw, 140px); }
-body.post-reading-compact .body-text .ko-compare { width: 85%; margin-inline: 0 auto !important; }
-body.post-reading-compact .body-text :is(.wp-block-gallery, .gallery) { gap: 8px !important; }
-body.post-reading-compact .body-text :is(blockquote, .wp-block-quote) { margin-block: 10px !important; padding-block: 12px !important; }
-body.post-reading-compact .body-text :is(hr, .wp-block-separator) { margin-block: 12px !important; }
-body.post-reading-compact .body-text :is(td, th) { padding-block: 6px !important; }
-
-body.post-reading-compact .body-text .content-heading-h1 { font-size: 25px !important; }
-body.post-reading-compact .body-text .content-heading-h2 { font-size: 22px !important; }
-body.post-reading-compact .body-text .content-heading-h3 { font-size: 20px !important; }
-
-/* Native Studio callouts and existing Admin HTML use the same presentation. */
+/* Use the same text column with or without an icon or title. */
 .body-text .blog-callout {
   --callout-color: #5188c9;
+  box-sizing: border-box;
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0.5em 0.65em;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 4px 12px;
   border: 0 !important;
-  background: color-mix(in srgb, var(--callout-color) 10%, transparent);
-  border-radius: 8px;
-  padding: 1.25rem;
-  margin: 1.5rem 0;
+  background: color-mix(in srgb, var(--callout-color) 10%, var(--container-background));
+  border-radius: var(--br-lg);
+  padding: 16px;
+  margin: var(--article-gap) 0;
   font-size: 16px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
-/* The Portable Text wrapper already participates in the article row gap. */
 .body-text.portable-text > div > .blog-callout:only-child { margin-block: 0; }
 .body-text .blog-callout--tip { --callout-color: #36966b; }
 .body-text .blog-callout--warning { --callout-color: #bd8529; }
+.body-text .blog-callout:has(> span > svg) { grid-template-columns: 24px minmax(0, 1fr); }
 .body-text .blog-callout > span:has(> svg) {
-  display: inline-flex;
-  align-items: center;
+  display: grid;
+  place-items: center;
   grid-column: 1;
   grid-row: 1;
+  height: 1lh;
+  color: color-mix(in srgb, var(--callout-color) 75%, var(--primary));
   margin: 0 !important;
 }
-.body-text .blog-callout svg {
-  width: 1.5em;
-  height: 1.5em;
-  flex: none;
-}
+.body-text .blog-callout > span > svg { width: 24px; height: 24px; }
 .body-text .blog-callout > strong {
-  grid-column: 2;
-  grid-row: 1;
-  font-size: 1em;
+  grid-column: -2 / -1;
+  font-size: inherit;
   line-height: inherit;
   font-weight: 700;
 }
-.body-text .blog-callout:not(:has(> span > svg)) > strong { grid-column: 1 / -1; }
-/* Override article paragraph offsets so the header and body share a left edge. */
 body .body-text .blog-callout :is(p, .blog-callout-body) {
-  grid-column: 1 / -1;
+  grid-column: -2 / -1;
   margin: 0 !important;
   font-size: inherit !important;
   line-height: inherit !important;
   white-space: pre-wrap;
 }
-body.post-reading-active:not(.post-reading-compact) .body-text .blog-callout { font-size: 18px; line-height: 1.65; }
-body.post-reading-compact .body-text .blog-callout { font-size: 15px; }
+body.post-reading-active .body-text .blog-callout { font-size: 18px; line-height: 1.55; }
+@media (min-width: 1030px) {
+  body.post-reading-active .post-reading-content .body-text .blog-callout { font-size: 19px; line-height: 1.5; }
+}
 
 .body-text .blog-button-group{display:flex;gap:12px;align-items:stretch;margin:20px 10px}
 .body-text .blog-button-group .blog-button-wrapper{display:flex;flex:1;min-width:0;margin:0;padding:0}
@@ -1645,19 +1601,16 @@ body.post-reading-compact .body-text .blog-callout { font-size: 15px; }
 .body-text.portable-text {
   display: flex;
   flex-direction: column;
-  row-gap: 18px;
+  row-gap: var(--article-gap);
 }
 body .body-text.portable-text > *,
-body.post-reading-active .body-text.portable-text > p,
-body.post-reading-compact .body-text.portable-text > * {
+body.post-reading-active .body-text.portable-text > p {
   margin-block: 0 !important;
 }
-body .body-text.portable-text > :is(h2, h3, h4, h5, h6),
-body.post-reading-compact .body-text.portable-text > :is(h2, h3, h4, h5, h6) {
+body .body-text.portable-text > :is(h2, h3, h4, h5, h6) {
   margin-top: 6px !important;
 }
-body .body-text.portable-text > :first-child,
-body.post-reading-compact .body-text.portable-text > :first-child {
+body .body-text.portable-text > :first-child {
   margin-top: 0 !important;
 }
 /* CategoryHeader keeps its native typography and inset; the article gap
@@ -1665,7 +1618,6 @@ body.post-reading-compact .body-text.portable-text > :first-child {
 .body-text.portable-text > :is(.rich-blog, .rich-blog-accordion) > .ui-subheader {
   padding-top: 0;
 }
-body.post-reading-compact .body-text.portable-text { row-gap: 12px; }
 
 /* Desktop article outline. Keep the compact rail clear of the reading column. */
 .post-outline { display: none; }
@@ -1801,10 +1753,11 @@ body.post-reading-compact .body-text.portable-text { row-gap: 12px; }
 
 .post-reader .body-text :is(h1,h2,h3,h4,h5,h6)[class*="content-heading-"] { position: relative; padding-inline-end: 36px; }
 .post-heading-link {
-  position: absolute;
-  inset-inline-end: 0;
-  top: calc((1lh - 28px) / 2);
+  /* Follow the last word, using the reserved 36px without changing line breaks. */
   display: inline-flex;
+  vertical-align: middle;
+  margin-inline: 8px -36px;
+  margin-block: -5px;
   align-items: center;
   justify-content: center;
   width: 28px;
@@ -1829,22 +1782,50 @@ body.post-reading-compact .body-text.portable-text { row-gap: 12px; }
 @media (prefers-reduced-motion: reduce) { .post-heading-link { transition: none; } .post-reader .post-linkable-heading:target { animation: none; background: color-mix(in srgb, var(--accent-control) 10%, transparent); } }
 @media print { .post-heading-link { display: none; } }
 
-/* Use the same inset at every font size. Media keeps the full column width. */
-.post-reader .body-text { --article-gap:18px; }
-body.post-reading-compact .post-reader .body-text { --article-gap:12px; }
-.post-reader .body-text > :is(p,blockquote,ul,ol,[class*="content-heading-"]):not(:has(img,video,iframe)) {
-  box-sizing:border-box;
-  width:calc(100% - 20px);
-  margin-inline:10px !important;
+/* Keep both legacy fragments and Portable Text on the same reading measure. */
+.post-reader :is(.body-text, .article-fragment) > :is(p,blockquote,ul,ol,figure,[class*="content-heading-"]) {
+  box-sizing: border-box;
+  margin-inline: 0 !important;
 }
-.post-reader .body-text:not(.portable-text) > :is(p,blockquote,ul,ol,figure,[class*="content-heading-"]) {
-  margin-block:0 var(--article-gap) !important;
+/* Keep markers inside the column and align wrapped lines with the item text. */
+.post-reader :is(.body-text, .article-fragment, li) > :is(ul,ol) {
+  margin-inline: 0 !important;
+  padding-inline: 1.2em 0;
+  list-style-position: outside;
 }
-.post-reader .body-text:not(.portable-text) > [class*="content-heading-"]:not(:first-child) {
-  padding-block-start:6px;
+.post-reader :is(.body-text, .article-fragment, li) > ol { padding-inline-start: 1.8em; }
+.post-reader .body-text li > :is(ul,ol) { margin-block: .35em !important; }
+.post-reader .body-text li > p:only-child { margin-block: 0 !important; }
+.post-reader :is(.body-text, .article-fragment) > p { text-wrap: pretty; }
+.post-reader :is(.body-text:not(.portable-text), .article-fragment) > :is(p,ul,ol,figure,[class*="content-heading-"]) {
+  margin-block: 0 var(--article-gap) !important;
 }
-.post-reader .body-text:not(.portable-text) > :last-child {margin-bottom:0 !important}
-.post-reader .body-text figcaption {margin-block:8px 0 !important;text-align:center}
+.post-reader :is(.body-text, .article-fragment) > [class*="content-heading-"] {
+  line-height: 1.2;
+  text-wrap: balance;
+}
+body .post-reader :is(.body-text, .article-fragment) > [class*="content-heading-"]:not(:first-child) {
+  --heading-inset: 8px;
+  padding-block-start: var(--heading-inset);
+}
+body .post-reader .post-reading-content > .panel >
+  :is(.body-text:first-child, .body-text:first-child > div:first-child > .article-fragment:first-child)
+  > p:first-child:not(:has(img,video,iframe)) {
+  font-size: 1.25rem !important;
+  font-weight: 430;
+  line-height: 1.5 !important;
+}
+.post-reader .body-text:not(.portable-text) > :last-child { margin-bottom: 0 !important; }
+.post-reader .body-text figcaption:not(.rich-blog-caption) {
+  font-size: .875rem;
+  line-height: 1.45;
+  margin: 8px 0 0 !important;
+  max-width: 100% !important;
+}
+.post-reader .body-text figure:not(.rich-blog, .native-slideshow__slide) > img:not(.ko-compare__img) {
+  margin-block: 0 !important;
+}
+
 
 /* Keep the chart's active-series indicator, grid and keyboard focus visible. */
 .post-reader .rich-blog--chart { --background: var(--container-background); }
@@ -1857,12 +1838,7 @@ body.post-reading-compact .post-reader .body-text { --article-gap:12px; }
 .blog-filter-summary button {background:none;color:var(--sesl-sys-primary-high, var(--accent));border:0;padding:8px;cursor:pointer;font:inherit}
 
 .post-gallery { margin: 0; }
-.post-gallery > div {
-  display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr));
-  gap: 12px;
-  align-items: center;
-}
+.post-gallery > .native-slideshow { margin-block: 0; }
 .post-reader .post-gallery .portable-image { margin: 0 !important; }
 .post-reader .article-notes { font-size: 0.9em; }
 .post-reader :is([id^="cite-"],[id^="note-"]) { scroll-margin-block-start: 120px; }
@@ -1904,3 +1880,204 @@ body.post-reading-compact .post-reader .body-text { --article-gap:12px; }
 }
 
 .blog-feed {display:block; margin:16px auto; text-align:center;}
+
+/* The hero spans the reading column and the desktop outline. */
+.post-reading-layout { width: 100%; min-width: 0; }
+@media screen and (min-width: 1030px) {
+  .post-reader .post-hero-card, .post-reader .post-reading-layout {
+    max-width: 760px;
+    margin-inline: auto;
+  }
+  .post-reader:has(.reader-sidebar) {
+    /* Leave 8px beyond the rail's 14px icon padding. The page already
+       contributes 20px on each side, and the rail begins 10px from the left. */
+    --desktop-rail-offset: calc(var(--sesl-rail-width, 72px) - 2px);
+    --reader-gap: 44px;
+    /* Grow the outline after the prose hits 760px, then centre both columns. */
+    --reader-sidebar-width: clamp(296px,
+      100vw - var(--desktop-rail-offset) - 40px - 760px - var(--reader-gap), 320px);
+    --post-outline-gutter: calc(var(--reader-sidebar-width) + var(--reader-gap));
+  }
+  .post-reader:has(.reader-sidebar) :is(.post-hero-card,.post-reading-layout) {
+    max-width: min(760px + var(--post-outline-gutter), 100% - 20px);
+  }
+  .post-reading-layout:has(.reader-sidebar) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--reader-sidebar-width);
+    gap: var(--reader-gap);
+    align-items: start;
+  }
+  .post-reader:has(.reader-sidebar) .post-reading-content { width: 100%; margin: 0; }
+  body.post-reading-active .post-reading-content .body-text :is(p,li) {
+    font-size: 19px !important;
+    line-height: 1.5 !important;
+  }
+  .reader-sidebar {
+    position: sticky;
+    top: 112px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+    max-height: max(132px, 100dvh - 144px);
+    overflow-y: auto;
+    scrollbar-width: none;
+    font: 400 15px/1.4 var(--one-ui-sans), sans-serif;
+    color: var(--primary);
+  }
+  .reader-section {
+    display: flex;
+    flex-direction: column;
+    min-height: 56px;
+    min-width: 0;
+    background: var(--container-background);
+    border-radius: 26px;
+    overflow: hidden;
+  }
+  .reader-section[data-open] { min-height: 116px; }
+  .reader-section[data-open]:is(.reader-resources,.reader-media,.reader-sources) { max-height: max(160px, 45dvh); }
+  .reader-section > button {
+    flex: none;
+    width: 100%;
+    font: inherit;
+    border: 0;
+    background: none;
+    color: inherit;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 56px;
+    padding-inline: 20px;
+    font-size: 18px;
+    font-weight: 650;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .reader-section > button::after {
+    content: "";
+    width: 8px;
+    height: 8px;
+    margin-inline-start: auto;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  .reader-section[data-open] > button::after { transform: rotate(225deg); }
+  .reader-sidebar .post-outline-panel {
+    position: static;
+    width: auto;
+    max-height: none;
+    transform: none;
+    background: none;
+    box-shadow: none;
+    border-radius: 0;
+    font-size: inherit;
+    transition: none;
+  }
+  .reader-sidebar .post-outline-scroll, .reader-sources ol, .reader-resources ul, .reader-thumbnails {
+    box-sizing: border-box;
+    max-height: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    padding: 0 10px 10px;
+    margin: 0;
+  }
+  .reader-fold { min-height: 0; }
+  .reader-section small { color: var(--secondary); font-size: 14px; font-weight: 400; }
+  .reader-resources ul { list-style: none; }
+  .reader-resources a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px;
+    border-radius: 16px;
+    color: inherit;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+  .reader-resource-label { flex: 1; min-width: 0; }
+  .reader-resources svg { flex: none; color: var(--secondary); }
+  .reader-favicon {
+    display: grid;
+    place-items: center;
+    flex: 0 0 28px;
+    height: 28px;
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
+    font-weight: 600;
+    font-size: 14px;
+  }
+  .reader-favicon img { border-radius: 4px; object-fit: contain; }
+  .reader-resources a:hover { background: color-mix(in srgb,var(--primary) 10%,transparent); }
+  .reader-resources small { display: block; font-size: 13px; }
+  .reader-sidebar .reader-thumbnails {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    grid-auto-rows: max-content;
+    align-content: start;
+    margin: 0 12px 12px;
+    padding: 0;
+    max-height: calc(100% - 12px);
+    border-radius: 14px;
+    clip-path: inset(0 round 14px);
+    scrollbar-width: none;
+  }
+  .reader-thumbnails button {
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    position: relative;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: none;
+    border-radius: 14px;
+    padding: 0;
+    cursor: pointer;
+    background: transparent;
+  }
+  .reader-thumbnails img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .reader-thumbnails button:is(:hover, :focus-visible) img { filter: brightness(1.12); }
+  .reader-sidebar .reader-thumbnails button:focus-visible { outline: 3px solid var(--accent-control); }
+  @media (prefers-reduced-motion: no-preference) {
+    .reader-thumbnails img { transition: transform 240ms ease, filter 180ms ease; }
+    .reader-thumbnails button:is(:hover, :focus-visible) img { transform: scale(1.06); }
+    .reader-thumbnails button:active img { transform: scale(1.02); }
+  }
+  .reader-thumbnails span {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: white;
+    background: #0008;
+    font: 600 18px var(--one-ui-sans), sans-serif;
+  }
+  .reader-sidebar .post-outline-row { min-height: 42px; border-radius: 16px; }
+  .reader-fold, .reader-branch { display: grid; grid-template-rows: 1fr; }
+  .reader-fold[inert], .reader-branch[inert] { grid-template-rows: 0fr; opacity: 0; }
+  .reader-fold > *, .reader-branch > ol { min-height: 0; overflow: hidden; }
+  @media (prefers-reduced-motion: no-preference) {
+    .reader-sidebar { --reader-motion: 320ms cubic-bezier(.22, 1, .36, 1); }
+    .reader-sidebar .post-outline-row, .reader-sources li {
+      transition: background-color 240ms ease, color 240ms ease, font-weight 240ms ease;
+    }
+    .reader-section > button::after, .reader-sidebar .post-outline-expand svg {
+      transition: transform var(--reader-motion);
+    }
+    .reader-branch, .reader-fold { transition: grid-template-rows var(--reader-motion), opacity 220ms ease; }
+    .reader-sidebar .post-outline-scroll, .reader-sources ol { transition: max-height var(--reader-motion); }
+  }
+  .reader-sidebar :focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+  .reader-sources ol { list-style: decimal inside; }
+  .reader-sources li { padding: 10px; border-radius: 16px; overflow-wrap: anywhere; }
+  .reader-sources li:is(:hover,[data-selected]) { background: color-mix(in srgb,var(--primary) 10%,transparent); }
+  .reader-sources a { color: inherit; text-decoration: none; }
+  .reader-sources a:hover { text-decoration: underline; }
+  .reader-sources small { color: var(--secondary); font-size: 13px; font-weight: 400; }
+  .reader-sources a small { display: block; margin-top: 3px; }
+}
+@media print { .reader-sidebar { display: none; } }

@@ -56,6 +56,10 @@ const nextConfig = {
     },
   ],
   headers: async () => [
+    {
+      source: '/blog-media/:hash([a-f0-9]{24}).webp',
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+    },
     { source: '/', headers: [{ key: 'Vary', value: 'Accept' }] },
     {
       source: '/:page(blog|shop|contact|settings|playground)/:path*',

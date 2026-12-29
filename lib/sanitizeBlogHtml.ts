@@ -2,7 +2,7 @@ import { opensExternally } from './contentUrls';
 import 'server-only';
 import sanitizeHtml from 'sanitize-html';
 import { iconTags, iconAttributes, filterIconAttributes } from './calloutSvg';
-import { optimizedBlogImageAttributes, LEADING_IMAGE_TEXT_LIMIT } from './blogImages';
+import { preparedBlogImageAttributes, optimizedBlogImageAttributes, LEADING_IMAGE_TEXT_LIMIT } from './blogImages';
 import { safeContentHref, safeEmbedHref, embedTitle } from './contentUrls';
 /** Normalize rich content before SSR, preserving permitted media and layout. */
 export function sanitizeBlogHtml(html: string, { prioritizeLeadingImage = true }: { prioritizeLeadingImage?: boolean } = {}): string {
@@ -28,7 +28,7 @@ export function sanitizeBlogHtml(html: string, { prioritizeLeadingImage = true }
       aside: ['aria-label'],
       '*': ['class', 'id', 'style', 'title', 'lang', 'dir'],
       a: ['href', 'target', 'rel', 'data-src', 'data-iframe-src'],
-      img: ['src', 'alt', 'width', 'height', 'loading', 'decoding', 'fetchpriority', 'data-full', 'srcset', 'sizes'],
+      img: ['src', 'alt', 'width', 'height', 'loading', 'decoding', 'fetchpriority', 'data-full', 'data-article-preview', 'srcset', 'sizes'],
       iframe: ['src', 'title', 'width', 'height', 'loading', 'allow', 'allowfullscreen', 'referrerpolicy'],
       video: ['src', 'width', 'height', 'controls', 'preload', 'poster', 'playsinline', 'loop', 'muted'],
       audio: ['src', 'controls', 'preload'], source: ['src', 'type', 'media'],
@@ -67,16 +67,18 @@ export function sanitizeBlogHtml(html: string, { prioritizeLeadingImage = true }
         a.src = safeContentHref(a.src || '', true);
         if (a['data-full']) a['data-full'] = safeContentHref(a['data-full'], true);
         // Never forward arbitrary srcset candidates from CMS HTML. Generate our own
-        // for supported sources; leave galleries to their dedicated renderer.
+        // for supported sources, including prepared slideshow frames.
+        delete a['data-article-preview'];
         delete a.srcset;
         delete a.sizes;
         const grouped = groupedMedia.at(-1) === true;
         const smallImage = Number(a.width) > 0 && Number(a.width) < 200;
         const leading = prioritizeLeadingImage && Boolean(a.src) && !precedingMedia && !grouped && !smallImage
           && precedingTextLength <= LEADING_IMAGE_TEXT_LIMIT;
-        if (!grouped) {
+        const prepared = preparedBlogImageAttributes(a.src, !leading);
+        if (prepared || !grouped) {
           const full = a['data-full'];
-          Object.assign(a, optimizedBlogImageAttributes(a.src, !leading));
+          Object.assign(a, prepared ?? optimizedBlogImageAttributes(a.src, !leading));
           if (full) a['data-full'] = full;
         }
         if (a.src) precedingMedia = true;

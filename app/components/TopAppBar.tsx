@@ -199,21 +199,25 @@ export default function TopAppBar({
     const mainContent = anchorRef.current?.closest<HTMLElement>(".main-content");
     if (!mainContent) return;
 
+    // The centred article cover can be narrower than the page, even after hydration.
+    const cover = collapseTarget === ".post-hero-card"
+      ? mainContent.querySelector<HTMLElement>(collapseTarget)
+      : null;
     let frame = 0;
     const applyInsets = () => {
-      const rect = mainContent.getBoundingClientRect();
+      const rect = (cover ?? mainContent).getBoundingClientRect();
       const styles = window.getComputedStyle(mainContent);
       const paddingLeft = Number.parseFloat(styles.paddingLeft) || 0;
       const paddingRight = Number.parseFloat(styles.paddingRight) || 0;
-      const left = rect.left + (overlaysPageHero ? paddingLeft : 0);
-      const right = window.innerWidth - rect.right + (overlaysPageHero ? paddingRight : 0);
+      const left = rect.left + (overlaysPageHero && !cover ? paddingLeft : 0);
+      const right = window.innerWidth - rect.right + (overlaysPageHero && !cover ? paddingRight : 0);
 
       const nextLayout = {
         width: innerWidth,
         left: Math.max(0, left),
         right: Math.max(0, right),
-        paddingLeft: overlaysPageHero ? 10 : paddingLeft,
-        paddingRight: overlaysPageHero ? 10 : paddingRight,
+        paddingLeft: overlaysPageHero ? 10 : cover ? 0 : paddingLeft,
+        paddingRight: overlaysPageHero ? 10 : cover ? 0 : paddingRight,
       };
       setBarLayout((current) => (
         nextLayout.width === current.width &&
@@ -237,6 +241,7 @@ export default function TopAppBar({
     const resizeObserver = new ResizeObserver(updateInsets);
     const bodyObserver = new MutationObserver(updateInsets);
     resizeObserver.observe(mainContent);
+    if (cover) resizeObserver.observe(cover);
     bodyObserver.observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
     window.addEventListener("resize", updateInsets, { passive: true });
     updateInsets();
@@ -248,7 +253,7 @@ export default function TopAppBar({
       bodyObserver.disconnect();
       window.removeEventListener("resize", updateInsets);
     };
-  }, [overlaysPageHero]);
+  }, [collapseTarget, overlaysPageHero]);
 
   useEffect(() => {
     if (seslStandard || (!title && !collapseTarget && !defaultCollapsed)) return;

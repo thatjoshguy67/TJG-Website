@@ -61,6 +61,12 @@ function LongArticle() {
 
 function Fixture() {
   const [saved, setSaved] = useState('');
+  if (location.pathname === '/embed-scroll') return <main>
+    <h1>Scroll past a player</h1>
+    <div style={{height: 1600}} />
+    <BlogContent content='<a class="blog-embed-link" href="https://www.youtube.com/embed/test" data-iframe-src="https://www.youtube.com/embed/test">Player preview</a>' />
+    <div style={{height: 1600}} />
+  </main>;
   if (location.pathname === '/stress') return <LongArticle />;
   if (location.pathname === '/list') return <BlogSearchProvider initialPage={{posts:[],hasMore:true}}>
     <h1>List</h1><ListProbe/>

@@ -211,6 +211,7 @@ function BlogPostBody({ content, slug }: { content: BlogPost; slug: string }) {
         )}
       </div>
 
+      <div className="post-reading-layout">
       <div className="post-reading-content">
       {slug === FMP_SLUG ? (
         <FmpViewWrapper
@@ -233,6 +234,7 @@ function BlogPostBody({ content, slug }: { content: BlogPost; slug: string }) {
       <Suspense fallback={null}><ReadingLinks post={content}/></Suspense>
       </div>
       <PostOutline />
+      </div>
     </>
   );
 }

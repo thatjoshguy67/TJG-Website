@@ -15,3 +15,7 @@ node_modules
 /playwright-report/
 /sanity/.sanity/
 /sanity/dist/
+
+# Responsive assets generated before Next builds
+/public/blog-media/
+/lib/blog-media.generated.json

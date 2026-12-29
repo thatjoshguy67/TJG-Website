@@ -26,6 +26,7 @@ async function fixture(page: Page, mode = 'post') {
   }
   await page.addStyleTag({ content: styles });
   await page.addScriptTag({ content: script });
+  if (mode === 'long-post' || mode === 'lookahead' || mode === 'wide-gallery') return;
   await expect(page.locator('.native-slideshow__img')).toHaveCount(3);
   await expect.poll(() => page.locator('.native-slideshow__img').evaluateAll(images =>
     images.every(image => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
@@ -238,46 +239,50 @@ test('[ and ] step between the article\'s H1 sections', async ({ page }) => {
 });
 
 for (const width of [390, 1440]) {
-  test(`slideshow has no blank slide space and scrolls at ${width}px`, async ({ page }) => {
+  test(`multi-browse masks, focus and navigation at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await fixture(page);
-    for (const compact of [false, true]) {
-      await page.evaluate(compact => document.body.classList.toggle('post-reading-compact', compact), compact);
-      const sizes = await page.locator('.native-slideshow__slide').evaluateAll(slides => slides.map(slide => ({
-        slide: slide.getBoundingClientRect().width,
-        image: slide.querySelector('img')!.getBoundingClientRect().width,
-        contained: getComputedStyle(slide).contentVisibility,
-        gap: slide.nextElementSibling ? slide.nextElementSibling.getBoundingClientRect().left - slide.getBoundingClientRect().right : 12,
-      })));
-      for (const size of sizes) {
-        expect(size.slide).toBeCloseTo(size.image, 0);
-        expect(size.gap).toBeCloseTo(12, 0);
-        expect(size.contained).toBe('visible');
-      }
-    }
-    await page.evaluate(() => document.body.classList.remove('post-reading-compact'));
     const viewport = page.getByRole('region', { name: 'Image slideshow' });
-    await expect(page.locator('.native-slideshow__dot')).toHaveCount(3);
-    await expect(page.locator('.native-slideshow__indicators')).toHaveAttribute('aria-label', 'Image 1 of 3');
-    await expect(page.locator('.native-slideshow__dot[data-active="true"]')).toHaveCount(1);
-    await expect(viewport).not.toHaveAttribute('data-overflow-start');
-    await expect(viewport).toHaveAttribute('data-overflow-end');
-    await expect(viewport).not.toHaveCSS('mask-image', 'none');
+    const controls = page.locator('.native-slideshow__indicators');
+    await expect(controls).toHaveAttribute('aria-label', 'Image 1 of 3');
+    await expect(controls).toBeVisible({ visible: width >= 700 });
+    if (width >= 700) {
+      const row = (await controls.boundingBox())!;
+      const dots = (await controls.locator('.native-slideshow__dots').boundingBox())!;
+      const previous = (await controls.getByRole('button', { name: 'Previous image' }).boundingBox())!;
+      const next = (await controls.getByRole('button', { name: 'Next image' }).boundingBox())!;
+      expect(dots.x + dots.width / 2).toBeCloseTo(row.x + row.width / 2, 0);
+      expect(dots.x - previous.x - previous.width).toBeCloseTo(8, 0);
+      expect(next.x - dots.x - dots.width).toBeCloseTo(8, 0);
+    }
+    const masks = await viewport.locator('.native-slideshow__slide').evaluateAll(slides => slides.map(slide => {
+      const rect = slide.getBoundingClientRect();
+      const mask = getComputedStyle(slide).clipPath;
+      const cut = Number(mask.match(/inset\(0px ([\d.]+)px/)?.[1] ?? 0);
+      return { left: rect.left + cut, right: rect.right - cut, width: rect.width - 2 * cut, mask };
+    }));
+    const bounds = (await viewport.boundingBox())!;
+    const column = (await page.locator('main > .body-text').boundingBox())!;
+    expect(bounds.x).toBeCloseTo(column.x, 0);
+    expect(bounds.width).toBeCloseTo(column.width, 0);
+    expect(masks[2].width).toBeGreaterThanOrEqual(39.95);
+    expect(masks[2].width).toBeLessThanOrEqual(56.05);
+    expect(masks[0].left).toBeCloseTo(bounds.x, 0);
+    expect(masks[2].right).toBeCloseTo(bounds.x + bounds.width, 0);
+    for (let i = 1; i < masks.length; i++) {
+      expect(masks[i].width).toBeLessThan(masks[i - 1].width);
+      expect(masks[i].left - masks[i - 1].right).toBeCloseTo(8, 0);
+      expect(masks[i].mask).toContain('round 28px');
+    }
     await viewport.focus();
+    await expect(viewport).toHaveCSS('outline-style', 'solid');
     await page.keyboard.press('ArrowRight');
-    await expect.poll(() => viewport.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
-    await expect(page.locator('.native-slideshow__indicators')).not.toHaveAttribute('aria-label', 'Image 1 of 3');
-    await expect(viewport).toHaveAttribute('data-overflow-start');
+    await expect(controls).toHaveAttribute('aria-label', 'Image 2 of 3');
     await page.keyboard.press('ArrowLeft');
     await expect.poll(() => viewport.evaluate(el => el.scrollLeft)).toBe(0);
-    await expect(page.locator('.native-slideshow__indicators')).toHaveAttribute('aria-label', 'Image 1 of 3');
-    await expect(viewport).not.toHaveAttribute('data-overflow-start');
-    await viewport.evaluate(el => { el.scrollLeft = el.scrollWidth; });
-    await expect(viewport).not.toHaveAttribute('data-overflow-end');
-    await expect(page.locator('.native-slideshow__indicators')).toHaveAttribute('aria-label', 'Image 3 of 3');
-    await expect(page.locator('.native-slideshow__count')).toHaveCount(0);
-    await expect(page.locator('.native-slideshow__indicators')).toHaveCSS('padding-left', '20px');
-    expect(await page.locator('.native-slideshow__dot[data-active="true"]').evaluate(el => getComputedStyle(el).backgroundColor === getComputedStyle(el.parentElement!.parentElement!).color)).toBe(true);
+    if (width >= 700) await controls.getByRole('button', { name: 'Show image 3' }).click();
+    else await viewport.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+    await expect(controls).toHaveAttribute('aria-label', 'Image 3 of 3');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
 }
@@ -304,12 +309,7 @@ test('height-capped article images keep their visible corners inside the rounded
   expect(gutters.left).toBeCloseTo(gutters.right, 0);
   await expect(picture).toHaveCSS('border-top-left-radius', '28px');
   await expect(page.locator('.wp-block-video video')).toHaveCSS('border-top-left-radius', '28px');
-  for (const compact of [false, true]) {
-    await page.evaluate(compact => document.body.classList.toggle('post-reading-compact', compact), compact);
-    await expect(picture).toHaveCSS('border-top-left-radius', '28px');
-    await expect(page.locator('.native-slideshow__img').first()).toHaveCSS('border-top-left-radius', '28px');
-    await expect(page.locator('.native-slideshow__slide').first()).toHaveCSS('border-top-left-radius', '28px');
-  }
+  await expect(page.locator('.native-slideshow__slide').first()).toHaveCSS('clip-path', /round/);
 });
 
 for (const mode of ['index', 'post']) {
@@ -374,4 +374,135 @@ test('turning blur off gives the back button and action group solid surfaces', a
   await expect(page.locator('.top-app-bar-action-group .top-app-bar-icon')).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   await page.evaluate(() => { document.documentElement.dataset.progressiveBlur = 'true'; });
   await expect(page.locator('.top-app-bar-action-group')).toHaveCSS('backdrop-filter', /blur/);
+});
+
+test('long articles stay unclipped while nested controls retain smooth corners', async ({ page }) => {
+  await fixture(page, 'long-post');
+  await expect(page.locator('.blog-button')).toHaveCSS('clip-path', /^path/);
+  const panel = page.locator('.post-reading-content > .panel');
+  await expect(panel).toHaveCSS('clip-path', 'none');
+  for (const index of [180, 248, 25]) {
+    const paragraph = panel.locator('p').nth(index);
+    await paragraph.evaluate(node => node.scrollIntoView({ behavior: 'instant', block: 'center' }));
+    await expect(paragraph).toBeInViewport();
+    expect(await paragraph.evaluate(node => document.elementFromPoint(innerWidth / 2, innerHeight / 2) === node)).toBe(true);
+  }
+});
+
+for (const saveData of [false, true]) {
+  test(`article image lookahead respects distance and Save-Data (${saveData})`, async ({ page }) => {
+    await page.addInitScript(value => Object.defineProperty(navigator, 'connection', { value: { saveData: value } }), saveData);
+    const requests: string[] = [];
+    await page.route('**/lookahead/*.svg', route => {
+      requests.push(path.basename(route.request().url()));
+      return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="400"/>' });
+    });
+    await fixture(page, 'lookahead');
+    const near = page.getByAltText('near');
+    const far = page.getByAltText('far');
+    await expect(near).toHaveAttribute('decoding', 'async');
+    if (saveData) {
+      await near.scrollIntoViewIfNeeded();
+      await expect.poll(() => requests).toEqual(['near.svg']);
+      await expect(near).toHaveAttribute('loading', 'lazy');
+    } else {
+      await expect.poll(() => requests).toEqual(['near.svg']);
+      await expect(near).not.toBeInViewport();
+      await expect(near).toHaveAttribute('loading', 'eager');
+      await page.setViewportSize({width: 390, height: 844});
+      await expect.poll(() => near.evaluate(img => parseInt((img as HTMLImageElement).sizes) - Math.ceil(img.getBoundingClientRect().width))).toBe(0);
+    }
+    await expect(far).toHaveAttribute('loading', 'lazy');
+    await expect(far).toHaveCSS('background-image', /data:image\/webp/);
+    await expect(near).toHaveCSS('background-image', 'none');
+    if (!saveData) {
+      await near.scrollIntoViewIfNeeded();
+      await expect.poll(() => requests).toEqual(['near.svg', 'far.svg']);
+      await expect(far).not.toBeInViewport();
+    }
+  });
+}
+
+test('quotes and list markers keep usable space on narrow screens', async ({ page }) => {
+  await fixture(page);
+  await page.locator('main').evaluate(main => {
+    main.classList.add('post-reader');
+    main.querySelector('.body-text')!.insertAdjacentHTML('beforeend',
+      '<div class="article-fragment"><ul class="wp-block-list"><li>List item with wrapping text<ul><li>Nested</li></ul></li></ul>' +
+      '<blockquote class="wp-block-quote"><p>Quotation</p><cite>Author</cite></blockquote></div>');
+  });
+  for (const width of [320, 390, 577, 1075]) {
+    await page.setViewportSize({ width, height: 850 });
+    const quote = page.locator('.wp-block-quote');
+    const inset = width >= 700 ? 50 : Math.max(12, Math.min(20, width * .035));
+    const box = (await quote.boundingBox())!;
+    for (const part of ['p', 'cite']) {
+      const text = (await quote.locator(part).boundingBox())!;
+      expect(text.x - box.x).toBeCloseTo(inset, 0);
+      expect(box.width - text.width).toBeCloseTo(2 * inset, 0);
+    }
+    for (const list of await page.locator('.article-fragment ul').all()) {
+      const delta = (await list.locator(':scope > li').boundingBox())!.x - (await list.boundingBox())!.x;
+      expect(delta).toBeGreaterThanOrEqual(16);
+      expect(delta).toBeLessThan(25);
+    }
+  }
+});
+
+test('multi-browse keeps every photo accessible when resizing the reader', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await fixture(page, 'wide-gallery');
+  const viewport = page.getByRole('region', { name: 'Image slideshow' });
+  const large = viewport.locator('[data-large]:visible');
+  await expect(large).toHaveCount(2);
+  const items = viewport.locator('[data-slide-index]:visible');
+  await expect(items).toHaveCount(4);
+  const widths = await items.evaluateAll(elements => elements.map(element => {
+    const cut = Number(getComputedStyle(element).clipPath.match(/inset\(0px ([\d.]+)px/)?.[1] ?? 0);
+    return element.getBoundingClientRect().width - 2 * cut;
+  }));
+  expect(widths[0]).toBeCloseTo(widths[1], 1);
+  expect(widths[1]).toBeGreaterThan(widths[2]);
+  expect(widths[2]).toBeGreaterThan(widths[3]);
+  expect(widths[3]).toBeCloseTo(56, 0);
+  await page.getByRole('button', { name: 'Show image 6' }).click();
+  await expect(large.last()).toHaveAttribute('aria-current', 'true');
+  await page.setViewportSize({ width: 390, height: 850 });
+  await expect(large).toHaveCount(1);
+  await expect(large).toHaveAttribute('aria-label', 'Slide 6 of 6');
+  await viewport.press('ArrowLeft');
+  await expect(large).toHaveAttribute('aria-label', 'Slide 5 of 6');
+  await page.setViewportSize({ width: 1440, height: 850 });
+  await expect(viewport.locator('[data-large][aria-current=true]')).toHaveAttribute('aria-label', 'Slide 5 of 6');
+});
+
+test('legacy image rows crop uniformly and callout icons align with the first line', async ({ page }) => {
+  await fixture(page);
+  await page.locator('main').evaluate(main => {
+    main.classList.add('post-reader');
+    const icon = '<span><svg viewBox="0 0 24 24"></svg></span>';
+    main.querySelector('.body-text')!.insertAdjacentHTML('beforeend',
+      '<section id="photos" style="display:flex;gap:1rem;padding:0.5rem 0 1rem">' +
+      [150, 90, 120].map(height => `<figure><img width="200" height="${height}" alt=""></figure>`).join('') +
+      '</section><aside class="blog-callout">' + icon + '<p>Body only</p></aside>' +
+      '<aside class="blog-callout">' + icon + '<strong>Title</strong><p>Details</p></aside>');
+  });
+  for (const width of [1090, 390]) {
+    await page.setViewportSize({ width, height: 850 });
+    const photos = page.locator('#photos img');
+    const [first, second, third] = await photos.evaluateAll(items => items.map(item => item.getBoundingClientRect()));
+    expect(second.x - (width === 390 ? first.x : first.right)).toBeCloseTo(width === 390 ? 0 : 8, 0);
+    expect(third.x - second.right).toBeCloseTo(8, 0);
+    expect(third.height).toBeCloseTo(second.height, 0);
+    expect(second.top - first.top).toBeCloseTo(width === 390 ? first.height + 8 : 0, 0);
+    await expect(photos.nth(1)).toHaveCSS('object-fit', 'cover');
+    await expect(photos.nth(1)).toHaveCSS('border-radius', '16px');
+    for (const card of await page.locator('.blog-callout').all()) {
+      const [icon, label, body] = await card.locator(':scope > *').evaluateAll(items => items.map(item => item.getBoundingClientRect()));
+      expect(label.y).toBeCloseTo(icon.y, 0);
+      expect(label.x - icon.right).toBeCloseTo(12, 0);
+      if (body) expect(body.x).toBeCloseTo(label.x, 0);
+    }
+  }
 });

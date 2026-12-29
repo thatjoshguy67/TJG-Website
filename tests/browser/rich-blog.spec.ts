@@ -228,25 +228,23 @@ test('admin authors code blocks with keyboard tabs and preserves them on save', 
 
 test('article spacing does not stack prose margins, block margins and category padding', async ({ page }) => {
   await page.setViewportSize({ width: 539, height: 1038 }); await fixture(page, 'article-spacing');
-  for (const compact of [false, true]) {
-    await page.locator('body').evaluate((element, enabled) => { element.classList.add('post-reading-active'); element.classList.toggle('post-reading-compact', enabled); }, compact);
-    for (const width of [1440, 390, 539]) {
-      await page.setViewportSize({ width, height:1038 });
-      const insets = await page.locator('.portable-text').evaluate(root => {
-        const rect = root.getBoundingClientRect();
-        return Array.from(root.querySelectorAll(':scope > :is(p,h3)'), node => {
-          const text = node.getBoundingClientRect();
-          return [Math.round(text.left - rect.left), Math.round(rect.right - text.right)];
-        });
+  await page.locator('body').evaluate(element => element.classList.add('post-reading-active'));
+  for (const width of [1440, 390, 539]) {
+    await page.setViewportSize({ width, height:1038 });
+    const insets = await page.locator('.portable-text').evaluate(root => {
+      const rect = root.getBoundingClientRect();
+      return Array.from(root.querySelectorAll(':scope > :is(p,h3)'), node => {
+        const text = node.getBoundingClientRect();
+        return [Math.round(text.left - rect.left), Math.round(rect.right - text.right)];
       });
-      expect(insets).toEqual([[10,10],[10,10],[10,10]]);
-    }
-    await expect.poll(() => page.locator('.portable-text').evaluate(root => [...root.children].slice(1).map(element => element.getBoundingClientRect().top - element.previousElementSibling!.getBoundingClientRect().bottom))).toEqual(compact ? [12, 18, 12, 12] : [18, 24, 18, 18]);
-    for (const heading of await page.locator('.portable-text .ui-subheader').all()) await expect(heading).toHaveCSS('padding-top', '0px');
-    const table = page.locator('[data-rich-block=dataTable]');
-    const caption = table.locator('figcaption');
-    expect((await caption.boundingBox())!.y - ((await table.locator('[data-slot=table-container]').boundingBox())!.y + (await table.locator('[data-slot=table-container]').boundingBox())!.height)).toBe(8);
+    });
+    expect(insets).toEqual([[0,0],[0,0],[0,0]]);
   }
+  await expect.poll(() => page.locator('.portable-text').evaluate(root => [...root.children].slice(1).map(element => element.getBoundingClientRect().top - element.previousElementSibling!.getBoundingClientRect().bottom))).toEqual([15, 21, 15, 15]);
+  for (const heading of await page.locator('.portable-text .ui-subheader').all()) await expect(heading).toHaveCSS('padding-top', '0px');
+  const table = page.locator('[data-rich-block=dataTable]');
+  const caption = table.locator('figcaption');
+  expect((await caption.boundingBox())!.y - ((await table.locator('[data-slot=table-container]').boundingBox())!.y + (await table.locator('[data-slot=table-container]').boundingBox())!.height)).toBe(8);
 });
 
 test('site accordions reuse SESL rows and support keyboard focus and expansion', async ({ page }) => {
@@ -254,9 +252,6 @@ test('site accordions reuse SESL rows and support keyboard focus and expansion',
   const heading = page.getByRole('heading', { name: 'How this works', level: 2 });
   const reference = page.getByRole('heading', { name: 'Reference category', level: 2 });
   for (const property of ['font', 'padding', 'margin']) await expect(heading).toHaveCSS(property, await reference.evaluate((element, key) => getComputedStyle(element).getPropertyValue(key), property));
-  await page.locator('body').evaluate(element => element.classList.add('post-reading-compact'));
-  for (const property of ['font', 'padding', 'margin']) await expect(heading).toHaveCSS(property, await reference.evaluate((element, key) => getComputedStyle(element).getPropertyValue(key), property));
-  await page.locator('body').evaluate(element => element.classList.remove('post-reading-compact'));
   const first = page.getByRole('button', { name: 'Methodology' }), second = page.getByRole('button', { name: 'Additional detail' });
   await expect(first).toHaveClass(/ui-row-interactive/); await expect(first).toHaveAttribute('data-row-kind', 'action');
   await first.focus(); await page.keyboard.press('Enter'); await expect(first).toHaveAttribute('aria-expanded', 'true');
@@ -496,6 +491,34 @@ test('shared draft preview keeps media within the canvas and isolates legacy mar
   }
 });
 
+test('reader skips fly-by embeds and preserves a player after stopping', async ({ page }) => {
+  let starts = 0;
+  await page.route('https://www.youtube.com/embed/test', route => {
+    starts++;
+    return route.fulfill({ contentType: 'text/html', body: '<p>Ready</p>' });
+  });
+  await page.setViewportSize({ width: 1066, height: 800 });
+  await fixture(page, 'embed-scroll');
+  const link = page.getByText('Player preview');
+  await link.evaluate(async element => {
+    const frame = () => new Promise(requestAnimationFrame);
+    for (let i = 0; i < 4; i++) await frame();
+    element.scrollIntoView({ block: 'center', behavior: 'instant' });
+    await frame();
+    await frame();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  });
+  // Allow the cancelled activation timer to expire.
+  await page.waitForTimeout(300);
+  expect(starts).toBe(0);
+  await link.scrollIntoViewIfNeeded();
+  await expect(page.frameLocator('.blog-embed-slot iframe').getByText('Ready')).toBeVisible();
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+  await page.locator('.blog-embed-slot').scrollIntoViewIfNeeded();
+  await expect(page.frameLocator('.blog-embed-slot iframe').getByText('Ready')).toBeVisible();
+  expect(starts).toBe(1);
+});
+
 test('reader stress – text, stable layout, fast jumps and resizing with a stalled embed', async ({page, browserName}) => {
   test.setTimeout(90000);
   const errors: string[] = [];
@@ -579,22 +602,19 @@ test('reader stress · wrapped callouts keep the same gap as adjacent paragraphs
       <p>First paragraph</p><p>Second paragraph</p>
     </article>`;
   });
-  for (const compact of [false, true]) {
-    const gaps = await page.locator('.blog-callout').evaluate((card, compact) => {
-      document.body.classList.toggle('post-reading-compact', compact);
-      const wrapper = card.parentElement!;
-      const heading = wrapper.previousElementSibling!;
-      const paragraph = wrapper.nextElementSibling!;
-      const box = (el: Element) => el.getBoundingClientRect();
-      return [
-        box(card).top - box(heading).bottom,
-        box(paragraph).top - box(card).bottom,
-        box(paragraph.nextElementSibling!).top - box(paragraph).bottom,
-      ];
-    }, compact);
-    expect(gaps).toEqual(Array(3).fill(compact ? 12 : 18));
-    await expect(page.locator('.blog-callout-body')).toHaveCSS('margin-bottom', '0px');
-  }
+  const gaps = await page.locator('.blog-callout').evaluate(card => {
+    const wrapper = card.parentElement!;
+    const heading = wrapper.previousElementSibling!;
+    const paragraph = wrapper.nextElementSibling!;
+    const box = (el: Element) => el.getBoundingClientRect();
+    return [
+      box(card).top - box(heading).bottom,
+      box(paragraph).top - box(card).bottom,
+      box(paragraph.nextElementSibling!).top - box(paragraph).bottom,
+    ];
+  });
+  expect(gaps).toEqual(Array(3).fill(15));
+  await expect(page.locator('.blog-callout-body')).toHaveCSS('margin-bottom', '0px');
 });
 
 test('reader stress · transparent screenshots are centred without a backing card',async({page})=>{
@@ -607,15 +627,12 @@ test('reader stress · transparent screenshots are centred without a backing car
   await expect(frame).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
   for(const width of [320,390,744,1024,1440]){
     await page.setViewportSize({width,height:720});
-    for(const compact of [true,false]){
-      await page.evaluate(active=>document.body.classList.toggle('post-reading-compact',active),compact);
-      const bounds=await frame.evaluate(el=>{
-        const image=el.querySelector('img')!.getBoundingClientRect(),figure=el.parentElement!.getBoundingClientRect();
-        return {offset:image.left+image.width/2-figure.left-figure.width/2,width:image.width,max:figure.width};
-      });
-      expect(Math.abs(bounds.offset)).toBeLessThan(1);
-      expect(bounds.width).toBeLessThanOrEqual(bounds.max);
-    }
+    const bounds=await frame.evaluate(el=>{
+      const image=el.querySelector('img')!.getBoundingClientRect(),figure=el.parentElement!.getBoundingClientRect();
+      return {offset:image.left+image.width/2-figure.left-figure.width/2,width:image.width,max:figure.width};
+    });
+    expect(Math.abs(bounds.offset)).toBeLessThan(1);
+    expect(bounds.width).toBeLessThanOrEqual(bounds.max);
   }
 });
 

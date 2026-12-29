@@ -10,7 +10,7 @@ import { getEmbedHtmlForKey, processContentWithEmbeds } from '../../lib/blogCont
 import { getSanityImageUrl, type SanityImageSource } from '../../lib/sanity';
 import type { PortableTextBlock, PortableTextMarkDef, PortableTextSpan } from '../../lib/portableText';
 import BlogButton from './BlogButton';
-import BlogContent from './BlogContent';
+import BlogContent, { NativeSlideshow } from './BlogContent';
 import MathContent from './MathContent';
 import { SiteRichBlogBlock, Hint } from './ArticleExtras';
 import { isRichBlogBlock } from '../../lib/richBlog/types';
@@ -105,10 +105,27 @@ function renderBlock(block: PortableTextBlock, index: number, leading: boolean, 
     return <div key={key} dangerouslySetInnerHTML={{ __html: calloutHtml(block) }} />;
   }
 
-  if (block._type === 'gallery') return <figure key={key} className="post-gallery">
-    <div>{block.images?.map((image,i)=><PortableImage key={image._key || i} block={image} leading={leading && i===0}/>)}</div>
-    {block.caption && <figcaption>{block.caption}</figcaption>}
-  </figure>;
+  if (block._type === 'gallery') {
+    const images = (block.images ?? []).filter(image => image.asset);
+    if (!images.length) return null;
+    const slides = images.flatMap(image => {
+      const source = image as SanityImageSource;
+      const src = getSanityImageUrl(source);
+      if (!src) return [];
+      const width = source?.asset?._ref?.match(/-(\d+)x\d+-/)?.[1];
+      return [{
+        src, alt: image.alt || image.caption || '', caption: image.caption,
+        original: getSanityImageUrl(source, Math.min(Number(width) || 1200, 4096)) || src,
+      }];
+    });
+    if (!slides.length) return null;
+    return <figure key={key} className="post-gallery">
+      {slides.length === 1
+        ? <PortableImage block={images[0]} leading={leading} />
+        : <NativeSlideshow slides={slides} />}
+      {block.caption && <figcaption>{block.caption}</figcaption>}
+    </figure>;
+  }
   if (block._type === 'image') {
     return <PortableImage key={key} block={block} leading={leading} />;
   }

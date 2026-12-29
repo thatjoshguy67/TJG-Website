@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/check-rich-blog.mjs",
+    "prebuild": "node scripts/check-rich-blog.mjs && node scripts/prepare-blog-images.mjs",
     "build": "npm run typecheck && next build",
     "start": "next start",
     "lint": "eslint .",

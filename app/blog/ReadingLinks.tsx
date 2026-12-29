@@ -1,4 +1,5 @@
 import { ArrowRight } from '@thatjoshguy/oneui-icons';
+import ReadingLinksNav from './ReadingLinksNav';
 import BlogListRow from './BlogListRow';
 import { ItemSection, NavigationRow, InformationRow } from '../components/ui/Rows';
 import { getBlogEdition } from '../../lib/siteEdition';
@@ -13,7 +14,7 @@ export default async function ReadingLinks({ post }: { post: BlogPost }) {
   const index = parts.findIndex((p) => p.slug === post.slug);
   if (index < 0 && !related.length) return null;
   return (
-    <nav className="post-reading-links" aria-label="More articles">
+    <ReadingLinksNav>
       {index >= 0 && (
         <>
         {parts.length>1 && <div className="series-neighbours">
@@ -56,6 +57,6 @@ export default async function ReadingLinks({ post }: { post: BlogPost }) {
           ))}
         </ItemSection>
       )}
-    </nav>
+    </ReadingLinksNav>
   );
 }

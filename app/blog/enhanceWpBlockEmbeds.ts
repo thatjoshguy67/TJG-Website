@@ -11,6 +11,8 @@ export function enhanceWpBlockEmbeds(scope: ParentNode = document): () => void {
   for (const link of links) {
     const src = safeEmbedHref(link.dataset.iframeSrc || link.dataset.src || '');
     if (!src || link.closest('.wp-block-embed__wrapper')?.querySelector('iframe')) continue;
+    // Skip third-party players and documents passed during a fling. The
+    // original link stays usable and reserves the final dimensions.
     cleanups.push(whenNearViewport(link, () => {
       if (!link.isConnected || link.closest('.blog-embed-slot')) return;
       const slot = document.createElement('div');
@@ -25,7 +27,7 @@ export function enhanceWpBlockEmbeds(scope: ParentNode = document): () => void {
       link.replaceWith(slot);
       slot.append(link, frame);
       cleanups.push(() => slot.replaceWith(link));
-    }));
+    }, { rootMargin: '0px', threshold: 0.35, dwellMs: 180 }));
   }
   return () => cleanups.forEach(cancel => cancel());
 }

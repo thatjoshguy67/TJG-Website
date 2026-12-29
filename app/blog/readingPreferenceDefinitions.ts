@@ -9,8 +9,3 @@ export const READING_PREFERENCES = [
 export function effectiveReadingPreferences(preferences: ReadingPreferences) {
   return { ...preferences, search: preferences.search && !preferences.focus };
 }
-
-export const READING_LAYOUT_CHOICES = [
-  { value: false, label: 'Comfortable' },
-  { value: true, label: 'Compact' },
-] as const;

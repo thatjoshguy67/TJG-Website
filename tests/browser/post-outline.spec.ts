@@ -51,8 +51,8 @@ test.describe('unfolded phone', () => {
   });
 });
 
-test('desktop rail opens on hover, indents nested headings and excludes block labels', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 }); await fixture(page);
+test('compact rail opens on hover, indents nested headings and excludes block labels', async ({ page }) => {
+  await page.setViewportSize({ width: 1000, height: 900 }); await fixture(page);
   const trigger = page.getByRole('button', { name: 'Table of contents', exact: true }), nav = page.getByRole('navigation', { name: 'Table of contents' });
   await expect(trigger).toBeVisible(); await expect(nav).toHaveCount(0);
   const rail = (await trigger.boundingBox())!; expect(rail.y + rail.height / 2).toBeCloseTo(450, 0);
@@ -213,6 +213,13 @@ test('heading copy controls appear on hover or focus and preserve the article UR
   await page.setViewportSize({ width: 1024, height: 900 }); await fixture(page, '?edition=beta');
   const heading = page.locator('#first'), copy = page.getByRole('button', { name: 'Copy link to First section', exact: true });
   await expect(copy).toHaveCSS('opacity', '0'); await heading.hover(); await expect(copy).toHaveCSS('opacity', '1');
+  const gap = await copy.evaluate(button => {
+    const text = document.createRange();
+    text.selectNodeContents(button.parentElement!);
+    text.setEndBefore(button);
+    return button.getBoundingClientRect().left - Array.from(text.getClientRects()).at(-1)!.right;
+  });
+  expect(gap).toBeCloseTo(8, 0);
   await copy.click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { copied: string }).copied)).toBe('https://outline.test/article?edition=beta#first');
   await expect(page.getByRole('status').filter({ hasText: 'Heading link copied' })).toBeVisible();
@@ -232,4 +239,83 @@ test('Studio and Admin actions follow developer mode changes', async ({ page }) 
   await expect(page.getByRole('menuitem', { name: 'Edit', exact: true })).toHaveCount(0);
   await page.evaluate(() => { localStorage.setItem('developer-options-enabled', 'false'); dispatchEvent(new Event('developer-options-changed')); });
   await expect(page.getByRole('menuitem', { name: /^Open in/ })).toHaveCount(0);
+});
+
+test('wide reader keeps the contents sticky and follows citations without losing the reading position', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await fixture(page, '?notes');
+  const sidebar = page.locator('.reader-sidebar');
+  await expect(sidebar.getByRole('link', { name: 'First section' })).toBeVisible();
+  await expect(page.locator('.post-outline-trigger')).toHaveCount(0);
+  await expect(page.locator('.post-reading-content')).toHaveCSS('width', '760px');
+  const citation = page.locator('a[href="#note-1"]');
+  await citation.click();
+  await expect(sidebar.locator('[data-selected]')).toHaveText('Example note');
+  await expect(page).not.toHaveURL(/#note-1/);
+  await sidebar.getByRole('button', { name: 'On this page' }).click();
+  await expect(sidebar.getByRole('navigation')).toBeHidden();
+  await sidebar.getByRole('button', { name: 'On this page' }).click();
+  await sidebar.getByRole('link', { name: 'Later section 10', exact: true }).click();
+  await expect(sidebar.locator('[aria-current=location]')).toHaveText('Later section 10');
+  await expect.poll(() => page.locator("#later-10").evaluate(el => Math.round(el.getBoundingClientRect().top))).toBe(104);
+  expect((await sidebar.boundingBox())!.y).toBeCloseTo(112, 0);
+  await page.setViewportSize({ width: 934, height: 768 });
+  await expect(sidebar).toHaveCount(0);
+  await expect(page.locator('.post-outline-trigger')).toBeVisible();
+  await citation.click();
+  await expect(page).toHaveURL(/#note-1$/);
+});
+
+test('wide sidebar mirrors wrapped references, stops at the next heading and leaves the article intact', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await fixture(page);
+  const sources = page.locator('.reader-sources');
+  await expect(sources).toHaveCount(0);
+  await page.locator('.body-text').evaluate(body => body.insertAdjacentHTML('beforeend',
+    '<div><h2>References:</h2></div><div><p><em>First work</em></p><ul><li>Second work</li></ul></div><h2>Appendix</h2><p>Excluded material</p>'));
+  await sources.getByRole('button').click();
+  await expect(sources.locator('li')).toHaveText(['First work', 'Second work']);
+  await expect(page.locator('.body-text em')).toHaveText('First work');
+  expect(await page.locator('.reader-sidebar [aria-current=location]').evaluate(link => getComputedStyle(link, '::before').content)).toBe('none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const seconds = await page.locator('.reader-branch').first().evaluate(el => parseFloat(getComputedStyle(el).transitionDuration));
+  expect(seconds).toBeLessThan(0.001);
+});
+
+test('reader previews one media row only when it fits and keeps resources separate from citations', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 760 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fixture(page, '?single');
+  await page.locator('.body-text').evaluate(body => {
+    body.insertAdjacentHTML('beforeend', '<h2 class="content-heading-h1">Examples</h2>' +
+      '<a href="https://example.org/guide">Guide</a><a href="https://example.org/guide">Again</a>' +
+      '<a href="/handout.pdf">Download</a><a href="#first">Return</a>' +
+      '<figure class="wp-block-gallery has-nested-images columns-3 is-cropped">' +
+      [1,2,3].map(n => `<figure class="wp-block-image"><img alt="Photo ${n}" width="100" height="${n * 50}" src="data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\'/%3E"></figure>`).join('') +
+      '</figure><img alt="Photo 4"><h2>Bibliography</h2><p><a href="https://example.org/book">Book</a></p>');
+  });
+  const side = page.locator('.reader-sidebar');
+  const media = side.getByRole('button', { name: 'Media 4' });
+  const links = side.getByRole('button', { name: 'Resources 2' });
+  await expect(links).toHaveAttribute('aria-expanded', 'false');
+  await expect(side.getByRole('button', { name: 'Bibliography 1' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(side.locator('.reader-thumbnails button')).toHaveCount(3);
+  await page.setViewportSize({ width: 1440, height: 490 });
+  await expect(media).toHaveAttribute('aria-expanded', 'false');
+  await page.setViewportSize({ width: 1440, height: 760 });
+  await side.getByRole('button', { name: 'Show all images' }).click();
+  await expect(side.locator('[data-reader-image]')).toHaveCount(4);
+  await media.click();
+  await links.click();
+  await expect(side.locator('.reader-resource-label')).toHaveText(['Guideexample.org', 'Downloadoutline.test']);
+  await links.click();
+  await expect(media).toHaveAttribute('aria-expanded', 'false');
+  const photos = page.locator('.wp-block-gallery img');
+  const boxes = await photos.evaluateAll(items => items.map(item => item.getBoundingClientRect()));
+  expect(boxes[0].bottom).toBeCloseTo(boxes[1].bottom, 0);
+  expect(boxes[1].left - boxes[0].right).toBeCloseTo(8, 0);
+  await expect(photos.first()).toHaveCSS('border-radius', '16px');
+  await page.setViewportSize({ width: 390, height: 850 });
+  await expect(side).toHaveCount(0);
+  await expect.poll(async () => (await photos.first().boundingBox())!.width / (await photos.last().boundingBox())!.width).toBeGreaterThan(2);
 });

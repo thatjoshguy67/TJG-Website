@@ -10,8 +10,7 @@ import SearchShortcutChip from '../components/SearchShortcutChip';
 import { ReadingPreferenceRows } from '../blog/ReadingPreferenceControls';
 import PostActions from '../blog/PostActions';
 import { Button, Chip } from '../components/ui/Button';
-import { ChoiceRow, ItemGroup } from '../components/ui/Rows';
-import { READING_LAYOUT_CHOICES } from '../blog/readingPreferenceDefinitions';
+import { ItemGroup } from '../components/ui/Rows';
 import { BlogContentCard, CarouselContentCard, ShopContentCard } from '../components/ContentCards';
 import type { BlogSummary } from '../../lib/blog';
 import './playground.css';
@@ -41,12 +40,10 @@ export function PopoverDemo() {
 }
 
 export function MenusDemo() {
-  const [preferences, setPreferences] = useState({ compact: false, focus: false, search: true });
+  const [preferences, setPreferences] = useState({ focus: false, search: true });
   return <div className="playground-demo-stack">
     <PostActions slug={examplePost.slug} preview />
     <ItemGroup aria-label="Reading preferences">
-      <ChoiceRow label="Reading layout" description="Text size, paragraph spacing, and image size" options={READING_LAYOUT_CHOICES}
-        value={preferences.compact} onChange={compact => setPreferences(current => ({ ...current, compact }))} />
       <ReadingPreferenceRows preferences={preferences} setPreferences={setPreferences} />
     </ItemGroup>
   </div>;

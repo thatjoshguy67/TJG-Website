@@ -636,7 +636,10 @@ test('Blog content menu is inset, elevated outside its clip and clear of its row
 test('dropdowns leave a gap above and below triggers and scroll in short windows', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 600 });
   await page.goto('/settings');
-  const choice = page.getByRole('button', { name: /^Reading layout/ });
+  await expect(page.getByText('Show search bar')).toBeVisible();
+  await expect(page.getByText('Reading layout')).toHaveCount(0);
+  await page.goto('/settings/feature-flags');
+  const choice = page.getByRole('button', { name: /^Blog content/ });
   await choice.evaluate(el => el.scrollIntoView({ block: 'end', behavior: 'instant' }));
   await choice.press('ArrowDown');
   const menu = page.getByRole('menu');
@@ -646,7 +649,7 @@ test('dropdowns leave a gap above and below triggers and scroll in short windows
     return (await choice.boundingBox())!.y - box.y - box.height;
   }).toBeCloseTo(16, 0);
 
-  await page.setViewportSize({ width: 600, height: 300 });
+  await page.setViewportSize({ width: 600, height: 210 });
   await page.goto('/blog/oneui-design-kit');
   await page.getByRole('button', { name: 'More post options' }).click();
   await expect(menu).toBeVisible();

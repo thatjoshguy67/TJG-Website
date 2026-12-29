@@ -1,5 +1,5 @@
 "use client";
-import { CategoryHeader, ItemGroup, ItemSection, NavigationRow, SwitchRow, ChoiceRow } from '../components/ui/Rows';
+import { CategoryHeader, ItemGroup, ItemSection, NavigationRow, SwitchRow } from '../components/ui/Rows';
 import PageTransition from '../components/ui/PageTransition';
 import GoToTop from '../components/ui/GoToTop';
 
@@ -23,7 +23,6 @@ import BlurPreference from '../components/BlurPreference';
 import ThemeChoices from '../components/ThemeChoices';
 import { ReadingPreferenceRows } from '../blog/ReadingPreferenceControls';
 import { useReadingPreferences } from '../blog/useReadingPreferences';
-import { READING_LAYOUT_CHOICES } from '../blog/readingPreferenceDefinitions';
 
 
 type DeveloperSiteLink = {
@@ -111,8 +110,6 @@ function SettingsContent() {
   const blogSettings = (
     <>
       <ItemSection title="Blog">
-        <ChoiceRow label="Reading layout" description="Text size, paragraph spacing, and image size" options={READING_LAYOUT_CHOICES}
-          value={preferences.compact} onChange={compact => setPreferences(p => ({ ...p, compact }))} />
         <ReadingPreferenceRows preferences={preferences} setPreferences={setPreferences} />
       </ItemSection>
     </>

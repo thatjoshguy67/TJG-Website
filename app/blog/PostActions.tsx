@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import ForceRefreshButton from './[slug]/ForceRefreshButton';
 import Menu, { type MenuItem } from '../components/ui/Menu';
 import { useReadingPreferences, useFmpCombinedView } from './useReadingPreferences';
-import { READING_PREFERENCES, READING_LAYOUT_CHOICES } from './readingPreferenceDefinitions';
+import { READING_PREFERENCES } from './readingPreferenceDefinitions';
 import { copyArticleLink } from '../../lib/articleActions';
 import { FMP_SLUG } from '../../lib/fmpSections';
 import { localPreferences } from '../../lib/browserStorage';
@@ -15,7 +15,7 @@ import { usePathname, useRouter } from 'next/navigation';
 
 export default function PostActions({ slug, postId, readingEnabled = false, preview = false }: { readingEnabled?:boolean; slug: string; postId?: string; preview?: boolean }) {
   const { preferences: savedPreferences, setPreferences: savePreferences, ready } = useReadingPreferences();
-  const [previewPreferences, setPreviewPreferences] = useState({ compact: false, focus: false, search: true });
+  const [previewPreferences, setPreviewPreferences] = useState({ focus: false, search: true });
   const preferences = preview ? previewPreferences : savedPreferences;
   const setPreferences = preview ? setPreviewPreferences : savePreferences;
   const { combined, setCombined } = useFmpCombinedView();
@@ -34,12 +34,11 @@ export default function PostActions({ slug, postId, readingEnabled = false, prev
   }, []);
   useEffect(() => {
     if (preview) return;
-    return () => document.body.classList.remove('post-reading-active', 'post-reading-compact', 'post-reading-focus', 'post-reading-hide-search');
+    return () => document.body.classList.remove('post-reading-active', 'post-reading-focus', 'post-reading-hide-search');
   }, [preview]);
   useEffect(() => {
     if (!ready || preview) return;
     document.body.classList.add('post-reading-active');
-    document.body.classList.toggle('post-reading-compact', preferences.compact);
     document.body.classList.toggle('post-reading-focus', preferences.focus);
     document.body.classList.toggle('post-reading-hide-search', !preferences.search);
     window.dispatchEvent(new Event('resize'));
@@ -48,10 +47,7 @@ export default function PostActions({ slug, postId, readingEnabled = false, prev
   const available=Boolean(!preview && readingEnabled && postId);
   const reading=useReadingProgress(postId || slug, slug, available);
   const items: MenuItem[] = [
-    ...READING_LAYOUT_CHOICES.map(({ value, label }, index): MenuItem => ({ id: `layout-${value}`, label, kind: 'radio', checked: preferences.compact === value,
-      section: index === 0 ? 'Reading layout' : undefined, keepOpen: true,
-      onSelect: () => setPreferences(current => ({ ...current, compact: value })) })),
-    ...READING_PREFERENCES.map((item, index): MenuItem => ({ id: item.key, label: item.label, kind: 'checkbox', checked: preferences[item.key], switchIndicator: true, keepOpen: true, section: index === 0 || undefined,
+    ...READING_PREFERENCES.map((item): MenuItem => ({ id: item.key, label: item.label, kind: 'checkbox', checked: preferences[item.key], switchIndicator: true, keepOpen: true,
       onSelect: () => setPreferences(current => ({ ...current, [item.key]: !current[item.key] })) })),
   ];
   if (!preview && slug === FMP_SLUG && fmpSeparatedViewAvailable) items.push({ id: 'combined', label: 'Combined view', kind: 'checkbox', checked: showingCombined, switchIndicator: true, keepOpen: true,

@@ -1,4 +1,6 @@
 import 'server-only';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { getImageProps } from 'next/image';
 import remotePatterns from './imageRemotePatterns.json';
 
@@ -26,4 +28,35 @@ export function optimizedBlogImageAttributes(src: string, lazy = false): Record<
   if (!canOptimize(src)) return {};
   const { props } = getImageProps({ src, alt: '', fill: true, sizes: BLOG_IMAGE_SIZES });
   return { src: props.src, srcset: props.srcSet || '', sizes: lazy ? `auto, ${BLOG_IMAGE_SIZES}` : BLOG_IMAGE_SIZES, 'data-full': src };
+}
+
+type PreparedImage = {
+  variants: { src: string; width: number; height: number }[];
+  preview: string;
+};
+
+// The build writes this server-only index. A clean dev checkout and posts
+// published after the build continue to use the regular image optimizer.
+function readPreparedImages(): Record<string, PreparedImage> {
+  try {
+    return JSON.parse(readFileSync(join(process.cwd(), 'lib/blog-media.generated.json'), 'utf8'));
+  } catch {
+    return {};
+  }
+}
+const prepared = readPreparedImages();
+
+export function preparedBlogImageAttributes(src: string, lazy: boolean): Record<string, string> | undefined {
+  const image = prepared[src];
+  const largest = image?.variants.at(-1);
+  if (!largest) return;
+  return {
+    src: largest.src,
+    srcset: image.variants.map(v => `${v.src} ${v.width}w`).join(', '),
+    sizes: lazy ? `auto, ${BLOG_IMAGE_SIZES}` : BLOG_IMAGE_SIZES,
+    width: String(largest.width),
+    height: String(largest.height),
+    'data-full': src,
+    'data-article-preview': image.preview,
+  };
 }

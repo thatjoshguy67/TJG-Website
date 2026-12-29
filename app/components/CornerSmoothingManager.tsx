@@ -24,7 +24,6 @@ const CHIP_AND_BADGE_SELECTOR = [
 
 const ADDITIONAL_SURFACE_SELECTOR = [
   '.shop-product-card', '.blog-card-container', '.design-project-card',
-  '.native-slideshow__slide', '.native-slideshow__img', '.native-slideshow__caption',
   // SESL search plates keep their native capsule so the backdrop stays live.
   ':root:not([data-sesl-redesign]) :is(.floating-search-bar, .post-search-bar)',
   '.post-search-clear', '.post-search-jump',
@@ -139,8 +138,9 @@ export function CornerSmoothingManager({ enabled }: { enabled: boolean }) {
     }
 
     let frame = 0;
-    // Only components that opt in (or established rounded surfaces) are measured.
-    const selector = `[data-smooth-corners], .panel, .list, .settings-group, .nav-link, .blog-button, .profile-image, ${CHIP_AND_BADGE_SELECTOR}, ${ADDITIONAL_SURFACE_SELECTOR}`;
+    // The transparent reader panel can span tens of thousands of pixels. Avoid
+    // a single resizable clip path over the article while still smoothing its controls.
+    const selector = `[data-smooth-corners], .panel:not(.post-reading-content > .panel.settings), .list, .settings-group, .nav-link, .blog-button, .profile-image, ${CHIP_AND_BADGE_SELECTOR}, ${ADDITIONAL_SURFACE_SELECTOR}`;
     const candidates = new Map<HTMLElement, number | null>();
     const known = new Map<HTMLElement, SmoothTarget>();
     const pending = new Set<HTMLElement>();

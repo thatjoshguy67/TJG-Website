@@ -1,5 +1,7 @@
 'use client';
 
+import { useArticleImageLookahead } from './useArticleImageLookahead';
+
 import { useEffect, useRef, useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { enhanceBlogMedia } from './enhanceBlogMedia';
@@ -8,16 +10,14 @@ import type { SlideData } from './NativeSlideshow';
 import BlogButton from './BlogButton';
 import { useBlogMath } from './useBlogMath';
 
-const NativeSlideshow = dynamic(() => import('./NativeSlideshow'));
+export const NativeSlideshow = dynamic(() => import('./NativeSlideshow'));
 
 const WORD_COUNTER_REGEX = /\{\{WORD_COUNTER\}\}:(\d+)/;
 const BUTTON_REGEX = /\{\{BUTTON:([^|]+)\|([^|}]+)(?:\|([^}]+))?\}\}/;
 
-const SLIDESHOW_GALLERY_RE =
-  /<figure\b[^>]*class="[^"]*(?:is-style-slideshow|is-slideshow)[^"]*"[^>]*>[\s\S]*?<\/figure>(?:\s*<\/figure>)*/gi;
-
-const JETPACK_SLIDESHOW_RE =
-  /<div\b[^>]*class="[^"]*wp-block-jetpack-slideshow[^"]*"[^>]*>[\s\S]*?<\/div>\s*<\/div>/gi;
+// Sanitized WordPress galleries may contain arbitrarily nested slide wrappers.
+// Consume the matching outer tag so the next SSR fragment starts at a sibling.
+const SLIDESHOW_START = /<figure\b[^>]*class="[^"]*(?:is-style-slideshow|is-slideshow)[^"]*"[^>]*>|<div\b[^>]*class="[^"]*wp-block-jetpack-slideshow[^"]*"[^>]*>/gi;
 
 interface SlideshowSegment {
   type: 'slideshow';
@@ -38,17 +38,24 @@ function extractSlides(galleryHtml: string): SlideData[] {
 
   while ((imgMatch = imgRe.exec(galleryHtml)) !== null) {
     const tag = imgMatch[0];
-    const src = tag.match(/src="([^"]+)"/i)?.[1] || '';
+    const src = tag.match(/\bsrc="([^"]+)"/i)?.[1]?.replaceAll('&amp;', '&') || '';
     const alt = tag.match(/alt="([^"]*?)"/i)?.[1] || '';
 
     let caption = '';
-    const afterImg = galleryHtml.slice(imgMatch.index + tag.length);
+    const afterImg = galleryHtml.slice(imgMatch.index + tag.length).split(/<img\b/i, 1)[0];
     const capMatch = afterImg.match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/i);
     if (capMatch) {
       caption = capMatch[1].replace(/<[^>]*>/g, '').trim();
     }
 
-    if (src) slides.push({ src, alt, caption: caption || undefined });
+    if (src) slides.push({
+      src, alt, caption: caption || undefined,
+      srcSet: src.startsWith('/blog-media/') ? tag.match(/\bsrcset="([^"]+)"/i)?.[1] : undefined,
+      original: tag.match(/\bdata-full="([^"]+)"/i)?.[1]?.replaceAll('&amp;', '&'),
+      preview: tag.match(/\bdata-article-preview="([^"]+)"/i)?.[1],
+      width: Number(tag.match(/\bwidth="(\d+)"/i)?.[1]),
+      height: Number(tag.match(/\bheight="(\d+)"/i)?.[1]),
+    });
   }
   return slides;
 }
@@ -62,26 +69,30 @@ function splitContentIntoSegments(html: string): ContentSegment[] {
     return [{ type: 'html', html }];
   }
 
-  const combined = new RegExp(
-    `(${SLIDESHOW_GALLERY_RE.source})|(${JETPACK_SLIDESHOW_RE.source})`,
-    'gi'
-  );
-
+  const combined = new RegExp(SLIDESHOW_START);
   const segments: ContentSegment[] = [];
   let lastIndex = 0;
   let m: RegExpExecArray | null;
 
   while ((m = combined.exec(html)) !== null) {
+    const tags = /^<figure/i.test(m[0]) ? /<\/?figure\b[^>]*>/gi : /<\/?div\b[^>]*>/gi;
+    tags.lastIndex = combined.lastIndex;
+    let depth = 1;
+    let tag;
+    while (depth && (tag = tags.exec(html))) depth += tag[0][1] === '/' ? -1 : 1;
+    if (depth) break;
+    combined.lastIndex = tags.lastIndex;
+    const gallery = html.slice(m.index, combined.lastIndex);
     if (m.index > lastIndex) {
       segments.push({ type: 'html', html: html.slice(lastIndex, m.index) });
     }
-    const slides = extractSlides(m[0]);
+    const slides = extractSlides(gallery);
     if (slides.length > 0) {
       segments.push({ type: 'slideshow', slides });
     } else {
-      segments.push({ type: 'html', html: m[0] });
+      segments.push({ type: 'html', html: gallery });
     }
-    lastIndex = m.index + m[0].length;
+    lastIndex = combined.lastIndex;
   }
 
   if (lastIndex < html.length) {
@@ -98,6 +109,7 @@ interface BlogContentProps {
 export default function BlogContent({ content }: BlogContentProps) {
   const contentRef = useRef<HTMLDivElement>(null);
   useBlogMath(contentRef, content);
+  useArticleImageLookahead(contentRef, content);
 
   const segments = useMemo(() => splitContentIntoSegments(content || ''), [content]);
 
@@ -187,13 +199,13 @@ export default function BlogContent({ content }: BlogContentProps) {
       let cursor = 0;
       for (const match of seg.html.matchAll(marker)) {
         const start = match.index!;
-        if (start > cursor) parts.push(<div key={`text-${cursor}`} dangerouslySetInnerHTML={{ __html: seg.html.slice(cursor, start) }} />);
+        if (start > cursor) parts.push(<div key={`text-${cursor}`} className="article-fragment" dangerouslySetInnerHTML={{ __html: seg.html.slice(cursor, start) }} />);
         parts.push(match[1] !== undefined
           ? <WordCounter key={`marker-${start}`} count={Number(match[1])} />
           : <BlogButton key={`marker-${start}`} label={match[2]} href={match[3]} iconName={match[4]} />);
         cursor = start + match[0].length;
       }
-      if (cursor < seg.html.length) parts.push(<div key={`text-${cursor}`} dangerouslySetInnerHTML={{ __html: seg.html.slice(cursor) }} />);
+      if (cursor < seg.html.length) parts.push(<div key={`text-${cursor}`} className="article-fragment" dangerouslySetInnerHTML={{ __html: seg.html.slice(cursor) }} />);
       return <div key={`html-${i}`}>{parts}</div>;
     });
 

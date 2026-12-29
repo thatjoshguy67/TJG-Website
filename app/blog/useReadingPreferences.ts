@@ -5,13 +5,13 @@ import { useCallback, useEffect, useState } from "react";
 
 const KEY = "blog-reading-preferences-v1";
 const EVENT = "blog-reading-preferences-changed";
-export type ReadingPreferences = { compact: boolean; focus: boolean; search: boolean };
-const defaults: ReadingPreferences = { compact: false, focus: false, search: true };
+export type ReadingPreferences = { focus: boolean; search: boolean };
+const defaults: ReadingPreferences = { focus: false, search: true };
 
 function read(): ReadingPreferences {
   try {
     const saved = JSON.parse(localPreferences.getItem(KEY) || "null");
-    return saved ? { compact: saved.compact === true, focus: saved.focus === true, search: saved.search !== false } : defaults;
+    return saved ? { focus: saved.focus === true, search: saved.search !== false } : defaults;
   } catch { return defaults; }
 }
 

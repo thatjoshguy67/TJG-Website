@@ -65,7 +65,6 @@ export default async function SectionPage(props: PageProps) {
           </Suspense>
         </div>
       </div>
-      <LightboxClient />
     </div>
     </PageTransition>
   );
@@ -140,10 +139,13 @@ async function SectionBody({ slug, section }: { slug: string; section: string })
         )}
       </div>
 
+      <div className="post-reading-layout">
       <div className="post-reading-content"><div className="panel settings" style={{ padding: '0', marginBottom: '0', maxWidth: '100%' }}>
         {matched.blocks ? <PortableTextContent blocks={matched.blocks} /> : <BlogContent content={sectionContent} />}
       </div></div>
       <PostOutline />
+      </div>
+      <LightboxClient />
       <PostSearchBar />
     </>
   );
