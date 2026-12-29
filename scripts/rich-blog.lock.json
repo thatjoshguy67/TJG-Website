@@ -22,7 +22,7 @@
   "lib/richBlog/interactiveAppearance.ts": "2ba7b4cfb6f63986eff349618f761e8a8521b89c04c3cf79df238c1a4d4c3760",
   "lib/richBlog/interactiveDocument.ts": "89c33f860b0ca33770bda3a01091de2a8c1e9723877f8c1614a1e34f05ebeefd",
   "lib/richBlog/interactiveFont.ts": "300dc1a2ae8e2e5fd245ccc3fda3aee9d722f617dcaaed0440e214643142ec8b",
-  "lib/richBlog/nearViewport.ts": "ad131cae4e88c57e14e90482f6fae897c57d0d6fc42b4b7ad65549ed1041fa70",
+  "lib/richBlog/nearViewport.ts": "31ddc842ee3d32a5857ca81598d01e41577c6fdb4b0cf2e362ed4b6e7713f750",
   "lib/richBlog/one-ui-sans.woff2": "2f39f5ba05acb5215bc0acf94b10ad85a586cbcdd393f101dae6c5d3de0ab3e7",
   "lib/richBlog/postLifecycle.ts": "75ea051072faee15cee4e92e1a0c398e97b115fff7c6d705a14b4514f582958b",
   "lib/richBlog/publishReview.ts": "f471bc83f10c63e1c88be150fd5c0ddf1d0b8fde5a15e52809f5e90bbaeb24a3",
