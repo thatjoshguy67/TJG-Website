@@ -311,7 +311,12 @@ body:has(.ui-selection-actions) .ui-go-to-top { display: none; }
 .feature-flags .ui-row-inner { flex-wrap: wrap; }
 .feature-flags .ui-row-trailing { min-width: calc(74px + var(--sesl-list-widget-padding-start) + var(--sesl-list-widget-padding-end)); box-sizing: border-box; }
 .feature-flags .ui-row-trailing .ui-compound { margin-inline: 0; }
+/* Only the wider value editor needs a separate line on phones. */
 @container (max-width: 24rem) {
+  .feature-flags .ui-row-inner:has(.flag-controls .ui-edit) .ui-row-content { flex-basis: 100%; padding-bottom: 0; }
+  .feature-flags .ui-row-trailing:has(.flag-controls .ui-edit) { margin-inline-start: auto; padding-block: 12px; max-width: 100%; }
+}
+@container (width < 195px) {
   .feature-flags .ui-row-inner:has(.ui-row-trailing) .ui-row-content { flex-basis: 100%; padding-bottom: 0; }
   .feature-flags .ui-row-trailing { margin-inline-start: auto; padding-block: 12px; max-width: 100%; }
 }

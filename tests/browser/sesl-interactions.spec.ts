@@ -31,6 +31,31 @@ test('narrow Settings rows wrap text beside the switch', async ({ page }) => {
   await expect(input).toBeChecked({ checked: !checked });
 });
 
+test('narrow Feature flags rows keep switches, reset and selection beside the text', async ({ page }) => {
+  await page.goto('/settings/feature-flags');
+  const rows = page.locator('.feature-flags .ui-row:has(.ui-switch)');
+  await expect(rows.first()).toBeVisible();
+  for (const width of [390, 360, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const size of [16, 22]) {
+      await page.evaluate(px => document.documentElement.style.setProperty('font-size', px + 'px', 'important'), size);
+      const misplaced = await rows.evaluateAll(items => items.filter(row => {
+        const text = row.querySelector('.ui-row-content')!.getBoundingClientRect();
+        const reset = row.querySelector('.ui-clear')!.getBoundingClientRect();
+        const toggle = row.querySelector('.ui-switch-indicator')!.getBoundingClientRect();
+        return reset.left < text.right || toggle.right > row.getBoundingClientRect().right ||
+          Math.abs(text.y + text.height / 2 - toggle.y - toggle.height / 2) > 1;
+      }).map(row => row.querySelector('.ui-row-title')!.textContent));
+      expect(misplaced, `${width}px viewport, ${size}px text`).toEqual([]);
+    }
+  }
+  await page.getByRole('button', { name: 'Select overrides' }).click();
+  const check = page.locator('.feature-flags .ui-row-trailing .ui-compound').first();
+  await expect(check).toBeVisible();
+  expect(await check.evaluate(el => el.getBoundingClientRect().left >=
+    el.closest('.ui-row')!.querySelector('.ui-row-content')!.getBoundingClientRect().right)).toBe(true);
+});
+
 test('corner smoothing follows the Settings switch and preview sizes', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/settings');
