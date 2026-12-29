@@ -8,6 +8,29 @@ test.beforeEach(async ({ page, context, baseURL }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
 });
 
+test('narrow Settings rows wrap text beside the switch', async ({ page }) => {
+  await page.goto('/settings');
+  const row = page.locator('label[for="button-shapes"]');
+  await expect(row).toBeVisible();
+  for (const width of [390, 360, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const size of [16, 22]) {
+      await page.evaluate(px => document.documentElement.style.setProperty('font-size', px + 'px', 'important'), size);
+      const aligned = await page.locator('label[data-row-kind="switch"]').evaluateAll(rows => rows.every(el => {
+        const text = el.querySelector('.ui-row-content')!.getBoundingClientRect();
+        const toggle = el.querySelector('.ui-switch-indicator')!.getBoundingClientRect();
+        return text.right <= toggle.left && toggle.right <= el.getBoundingClientRect().right &&
+          Math.abs(text.y + text.height / 2 - toggle.y - toggle.height / 2) < 1;
+      }));
+      expect(aligned, `${width}px viewport, ${size}px text`).toBe(true);
+    }
+  }
+  const input = row.locator('input');
+  const checked = await input.isChecked();
+  await row.locator('.ui-row-title').click();
+  await expect(input).toBeChecked({ checked: !checked });
+});
+
 test('corner smoothing follows the Settings switch and preview sizes', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto('/settings');

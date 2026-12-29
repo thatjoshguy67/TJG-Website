@@ -98,15 +98,18 @@ a.ui-row:any-link { color: var(--sesl-text1); }
 .ui-row[aria-current="true"] .ui-row-title { color: var(--sesl-sys-primary-bright); }
 .ui-row[data-tone="destructive"] .ui-row-title { color: var(--sesl-sys-red); }
 
-/* Base (<251dp) list geometry; switch rows stack the switch below the text when
- * label and widget no longer fit side by side (switch_background_large). */
+/* Base (<251dp) list geometry. */
 @container (max-width: 250px) {
   .ui-row { --sesl-list-padding-start: 12px; --sesl-list-padding-end: 2px; --sesl-list-divider-inset: 10px; }
 }
-@container (max-width: 20rem) {
+/* Match the library's narrowest layout. Let the text wrap beside the
+ * fixed-width switch at phone widths, including with larger text. */
+@container (width < 195px) {
   .ui-row[data-row-kind="switch"] .ui-row-inner { flex-wrap: wrap; }
   .ui-row[data-row-kind="switch"] .ui-row-content { flex-basis: 100%; padding-bottom: 0; }
   .ui-row[data-row-kind="switch"] .ui-row-trailing { margin-inline-start: auto; padding-block: var(--sesl-space-sm-60); }
+}
+@container (max-width: 20rem) {
   .ui-row[data-row-kind="information"] .ui-row-trailing { max-width: 100%; }
 }
 
