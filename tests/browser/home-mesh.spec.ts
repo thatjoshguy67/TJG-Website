@@ -29,7 +29,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
       for (let i = 0; i < data.length; i += info.channels) {
         if (data[i + 2] - data[i] > 10 || data[i + 1] - data[i] > 10) colored++;
       }
-      const state = await page.locator('.hero-section').evaluate(el => ({
+      const state = await page.locator('.home-page').evaluate(el => ({
         mesh: getComputedStyle(document.querySelector('.hero-mesh')!).opacity,
         reveal: getComputedStyle(el, '::after').backgroundImage,
         radius: getComputedStyle(el, '::after').getPropertyValue('--hero-reveal-inner'),

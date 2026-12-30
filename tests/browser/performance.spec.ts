@@ -28,10 +28,12 @@ test('launch text and gradient reveal progress gradually without hydration', asy
     }
     const name = document.querySelector('.hero-name')!;
     const mesh = document.querySelector('.hero-mesh')!;
-    const reveal = getComputedStyle(document.querySelector('.hero-section')!, '::after');
+    const reveal = getComputedStyle(document.querySelector('.home-page')!, '::after');
     return {
       text: Number(getComputedStyle(name).opacity),
       mesh: Number(getComputedStyle(mesh).opacity),
+      coversWallpaper: reveal.left === '0px' && reveal.right === '0px'
+        && parseFloat(reveal.width) === document.querySelector('.hero-backdrop')!.getBoundingClientRect().width,
       radius: parseFloat(reveal.getPropertyValue('--hero-reveal-inner')),
     };
   }, time);
@@ -39,6 +41,8 @@ test('launch text and gradient reveal progress gradually without hydration', asy
   const middle = await sample(200);
   const textDone = await sample(500);
   const done = await sample(950);
+  // The inset hero column must never leave a strip of wallpaper behind the rail.
+  expect(start.coversWallpaper).toBe(true);
   expect(start.text).toBe(0);
   expect(start.mesh).toBe(0);
   expect(middle.text).toBeGreaterThan(0.1);

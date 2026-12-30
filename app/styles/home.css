@@ -1,4 +1,6 @@
 .home-page {
+  --hero-reveal-center-x: 50%;
+  --hero-reveal-center-y: 46%;
   --hero-reveal-duration: 950ms;
   --hero-reveal-easing: cubic-bezier(0.25, 0.1, 0.25, 1);
 }
@@ -11,8 +13,6 @@
   --hero-top-offset: 16px;
   --hero-center-x: 50%;
   --hero-content-center-y: 46%;
-  --hero-reveal-center-x: 50%;
-  --hero-reveal-center-y: 46%;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -114,14 +114,6 @@ body:has(.home-page > .hero-backdrop)::after {
 .home-page:has(> .hero-backdrop) .hero-role-wrapper {
   min-height: calc(100lvh - var(--hero-top-offset));
 }
-.home-page:has(> .hero-backdrop) .hero-section::after {
-  position: absolute;
-  inset: calc(-1 * var(--hero-top-offset)) auto auto 50%;
-  width: 100vw;
-  height: 100lvh;
-  margin-left: -50vw;
-}
-
 .hero-mesh canvas {
   position: absolute;
   inset: 0;
@@ -194,7 +186,7 @@ body:has(.home-page > .hero-backdrop)::after {
   }
 }
 
-.hero-section::after {
+.home-page:not(:has(> .hero-backdrop)) .hero-section::after {
   content: "";
   position: fixed;
   inset: 0;
@@ -395,7 +387,18 @@ html[data-theme="dark"] .hero-theme-asset-dark {
     transform: scale(0.985);
   }
 
-  .home-page .hero-section::after {
+  /* Match the wallpaper's containing block, independent of the navigation rail. */
+  .home-page:has(> .hero-backdrop)::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 100lvh;
+    z-index: -1;
+    pointer-events: none;
+  }
+
+  .home-page:has(> .hero-backdrop)::after,
+  .home-page:not(:has(> .hero-backdrop)) .hero-section::after {
     --hero-reveal-inner: 0%;
     --hero-reveal-outer: 22%;
     background: radial-gradient(
@@ -427,7 +430,8 @@ html[data-theme="dark"] .hero-theme-asset-dark {
     animation: hero-mesh-in var(--hero-reveal-duration) var(--hero-reveal-easing) both;
   }
 
-  .home-page .hero-section::after {
+  .home-page:has(> .hero-backdrop)::after,
+  .home-page:not(:has(> .hero-backdrop)) .hero-section::after {
     animation: hero-reveal-in var(--hero-reveal-duration) var(--hero-reveal-easing) both;
   }
 
@@ -808,8 +812,8 @@ html[data-theme="dark"] .hero-theme-asset-dark {
    ============================================ */
 
 @media screen and (min-width: 700px) {
-  .home-page .hero-role-wrapper {
-    /* The reveal is viewport-fixed, so mirror the content column's centre. */
+  .home-page {
+    /* Offset only the gradient centre towards the content column. */
     --hero-reveal-center-x: calc(50% + clamp(44px, 4vw, 64px));
   }
 }
@@ -839,10 +843,13 @@ html[data-theme="dark"] .hero-theme-asset-dark {
 }
 
 @media screen and (max-width: 699px) {
+  .home-page {
+    --hero-reveal-center-y: 50%;
+  }
+
   .hero-role-wrapper {
     --hero-top-offset: calc(28px + 2vw);
     --hero-content-center-y: 43%;
-    --hero-reveal-center-y: 50%;
     display: flex;
     flex-direction: column;
     gap: 12px;
