@@ -2,8 +2,10 @@
 
 import { useEffect, useRef } from 'react';
 
-const light = [0xdaf6ff, 0xf3f2ff, 0x37aeff, 0x45f1d5, 0x819aff];
-const dark = [0x00345e, 0x121c53, 0x008aff, 0x00adaa, 0x6354ff];
+// Upper and lower base, sky, haze and horizon. Keep the pre-hydration
+// gradients in home.css in sync with these colours.
+const light = [0xe7eaf6, 0xb1c8ed, 0x59b3ef, 0x6edbd8, 0x477fae];
+const dark = [0x14293e, 0x0d1b2d, 0x4386ba, 0x317380, 0x345d84];
 const width = 112, height = 88;
 
 function smooth(value: number) {
@@ -17,7 +19,7 @@ const tint = (weight: number) => weight * (.5 + .5 * weight);
 // interpolate the soft colour transitions at the device's native resolution.
 function paint(image: ImageData, night: boolean, wide: number, phase: number) {
   const palette = night ? dark : light;
-  const strength = night ? .68 : .82;
+  const strength = .9;
   const { data } = image;
   for (let row = 0, i = 0; row < height; row++) {
     const v = row / (height - 1);
@@ -37,11 +39,6 @@ function paint(image: ImageData, night: boolean, wide: number, phase: number) {
         const base = (palette[0] >> shift & 255) * (1 - y) + (palette[1] >> shift & 255) * y;
         data[i+c] = base + strength * (sky * ((palette[2] >> shift & 255) - base)
           + haze * ((palette[3] >> shift & 255) - base) + horizon * ((palette[4] >> shift & 255) - base));
-      }
-      if (!night) {
-        const peak = Math.max(1, data[i], data[i+1], data[i+2]);
-        const gain = 1 + .8 * (255 - peak) / peak;
-        for (let c = 0; c < 3; c++) data[i+c] *= gain;
       }
       data[i+3] = 255;
     }

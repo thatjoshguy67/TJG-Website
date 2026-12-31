@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { Activity } from '../../lib/home-activity';
+import { useTheme } from '../components/ThemeProvider';
 import HomeNowBar from '../components/HomeNowBar';
 import { NowBarRow } from '../components/HomeActivity';
 import { games, presenceExamples, spotify } from './activitySamples';
@@ -28,7 +29,14 @@ function samples(seconds: number, now: number): Activity[] {
 }
 
 function DebugMenu({ items }: { items: MenuItem[] }) {
-  return <Menu label="Home debug" items={items} trigger={props =>
+  const { theme, setTheme } = useTheme();
+  const themes = (['light', 'dark', 'auto'] as const).map((mode): MenuItem => ({
+    id: mode, section: mode === 'light' ? 'Theme' : undefined,
+    label: { light: 'Light', dark: 'Dark', auto: 'Use system setting' }[mode],
+    kind: 'radio', checked: theme === mode, keepOpen: true,
+    onSelect: () => setTheme(mode),
+  }));
+  return <Menu label="Home debug" items={[...themes, ...items]} trigger={props =>
     <button {...props} className="top-app-bar-icon" aria-label="Home debug" data-hint>
       <Tool size={24} color="currentColor" aria-hidden="true" />
     </button>} />;
@@ -52,7 +60,7 @@ function NowBarDemo() {
   return <HomeNowBar activities={samples(seconds, now)} now={now} allowInvite
     renderRow={activity => <NowBarRow activity={activity} now={now} />}
     picker={(labels, index, select) => <DebugMenu items={[
-      { id: 'exit', label: 'Return to live activity', href: '/', onSelect: () => {} },
+      { id: 'exit', section: true, label: 'Return to live activity', href: '/', onSelect: () => {} },
       ...labels.map((label, i) => ({
         id: String(i), kind: 'radio' as const, label, checked: index === i,
         section: i === 0 ? 'Sample cards' : undefined, onSelect: () => select(i),

@@ -2,6 +2,8 @@ import { test, expect } from '@playwright/test';
 
 import sharp from 'sharp';
 
+const darkSkyBlue = 0x5c; // #1e405c in home.css
+
 test.beforeEach(async ({ context, baseURL }) => {
   await context.addCookies(['home-wallpaper-enabled', 'home-now-bar-enabled'].map(key =>
     ({ name: 'ff-' + key, value: 'true', url: baseURL! })));
@@ -149,7 +151,7 @@ test.describe('iPhone wallpaper', () => {
     const bottom = page.locator('.progressive-blur-overlay--bottom');
     await expect(page.locator('.hero-backdrop canvas, .progressive-blur-overlay canvas')).toHaveCount(1);
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
-    await expect.poll(() => chromeBlue(page)).toBe(128);
+    await expect.poll(() => chromeBlue(page)).toBe(darkSkyBlue);
     await page.evaluate(() => window.scrollTo({ top: 170, behavior: 'instant' }));
     for (const height of [852, 704]) {
       await page.setViewportSize({ width: 393, height });
@@ -184,7 +186,7 @@ test('the desktop sky blends from the toolbar without a dark band', async ({ pag
   const strip = await page.screenshot({ scale: 'css', clip: { x: 720, y: 0, width: 1, height: 96 } });
   const pixels = await sharp(strip).removeAlpha().raw().toBuffer();
   const blue = [...pixels].filter((_, i) => i % 3 === 2);
-  expect(blue[0]).toBeGreaterThan(120);
+  expect(blue[0]).toBe(darkSkyBlue);
   expect(Math.min(...blue)).toBeGreaterThanOrEqual(Math.min(blue[0], blue[95]) - 5);
 });
 
@@ -212,7 +214,7 @@ test('Safari chrome follows the wallpaper through scroll and card expansion', as
   await card.click();
   const dialog = page.locator('#hero-now-bar dialog:modal');
   await expect(dialog).toBeVisible();
-  await expect.poll(() => chromeBlue(page)).toBe(93);
+  await expect.poll(() => chromeBlue(page)).toBe(Math.round(darkSkyBlue * .66 + 24 * .34));
   for (const edge of ['top', 'bottom']) {
     expect(await dialog.evaluate((el, side) =>
       parseFloat(getComputedStyle(el, '::backdrop').getPropertyValue(side)), edge)).toBeLessThanOrEqual(-160);
@@ -222,7 +224,7 @@ test('Safari chrome follows the wallpaper through scroll and card expansion', as
   const height = await page.locator('.hero-section').evaluate(el => el.clientHeight);
   for (const fraction of [0, .25, .5, .75, 1, .5, 0]) {
     await page.evaluate(top => scrollTo({ top, behavior: 'instant' }), height * .85 * fraction);
-    const expected = 128 * (1 - fraction * fraction * (3 - 2 * fraction));
+    const expected = darkSkyBlue * (1 - fraction * fraction * (3 - 2 * fraction));
     await expect.poll(async () => Math.abs(await chromeBlue(page) - expected)).toBeLessThan(2);
   }
 });

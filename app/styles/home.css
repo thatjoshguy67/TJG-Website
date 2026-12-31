@@ -69,7 +69,7 @@
 /* Browser chrome can sample either document surface. Match the top of
    the artwork on both, then blend into the page colour below the sky. */
 html:has(.home-page > .hero-backdrop) {
-  --home-sky: #b5e5ff;
+  --home-sky: #bfdcf5;
   --home-chrome: color-mix(in srgb, var(--home-sky) var(--home-sky-weight), var(--background));
   background-color: var(--home-chrome);
   transition-property: color, border-color, fill, stroke;
@@ -78,11 +78,11 @@ html:has(.home-page > .hero-backdrop):has(#hero-now-bar dialog:modal) {
   background-color: color-mix(in srgb, #030818 34%, var(--home-chrome, var(--background)));
 }
 html[data-theme="dark"]:has(.home-page > .hero-backdrop) {
-  --home-sky: #004b80;
+  --home-sky: #1e405c;
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]):has(.home-page > .hero-backdrop) {
-    --home-sky: #004b80;
+    --home-sky: #1e405c;
   }
 }
 body:has(.home-page > .hero-backdrop) {
@@ -198,9 +198,10 @@ body:has(.home-page > .hero-backdrop)::after {
    behind the opaque animated canvas. */
 .hero-mesh canvas {
   background:
-    radial-gradient(ellipse at 0 45%, #94f7eb, transparent 52%),
-    radial-gradient(ellipse at 100% 5%, #82cbff, transparent 64%),
-    linear-gradient(#daf6ff, #e2e5ff);
+    radial-gradient(ellipse at 0 45%, #83deda, transparent 52%),
+    radial-gradient(ellipse at 100% 5%, #76bff1, transparent 64%),
+    radial-gradient(ellipse at 85% 61%, #6495bd, transparent 53%),
+    linear-gradient(#e7eaf6, #b1c8ed);
 }
 html[data-theme="dark"] .hero-mesh canvas {
   background: var(--night-mesh);
@@ -210,9 +211,10 @@ html[data-theme="dark"] .hero-mesh canvas {
 }
 .hero-mesh {
   --night-mesh:
-    radial-gradient(ellipse at 0 45%, #06647b, transparent 52%),
-    radial-gradient(ellipse at 100% 5%, #0068bc, transparent 64%),
-    linear-gradient(#00345e, #171c57);
+    radial-gradient(ellipse at 0 45%, #2c6372, transparent 52%),
+    radial-gradient(ellipse at 100% 5%, #3975a5, transparent 64%),
+    radial-gradient(ellipse at 85% 61%, #2a4e70, transparent 53%),
+    linear-gradient(#14293e, #0d1b2d);
 }
 
 html[data-accent="blue"] {
