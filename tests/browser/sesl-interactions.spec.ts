@@ -782,6 +782,51 @@ test('Blog options apply category and sort together across pages and article Bac
   await expect(oldest).toBeVisible();
 });
 
+test('blog filters keep the feed and search controls anchored during result swaps', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-blog-content-edition', value: 'college', url: baseURL! }]);
+  await page.setViewportSize({ width: 1100, height: 840 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => localStorage.setItem('recent-searches:blog', '["design"]'));
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/blog/posts?*', async route => {
+    await pending;
+    const id = new URL(route.request().url()).searchParams.get('category') || 'sorted';
+    await route.fulfill({ json: { posts: [{
+      id, slug: id, title: { rendered: 'Filtered article' }, date: '2026-01-01',
+      excerpt: { rendered: 'Summary' }, categories: [], tags: [], featuredImageUrl: null,
+    }], hasMore: false } });
+  });
+  await page.goto('/blog');
+  const feed = page.locator('.blog-posts-slide-wrapper');
+  const category = page.getByRole('group', { name: 'Categories' }).getByRole('button').first();
+  const input = page.getByRole('textbox', { name: 'Search blog' });
+  await input.click();
+  await expect(page.locator('.search-recent')).toBeVisible();
+  await page.evaluate(() => Promise.all(document.getAnimations().filter(a =>
+    a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))));
+  const positions = () => page.evaluate(() =>
+    ['.blog-post-grid', '.floating-search-bar', '.search-panel-chips'].map(selector =>
+      Math.round(document.querySelector(selector)!.getBoundingClientRect().top)));
+  const initial = await positions();
+  try {
+    await category.click();
+    await expect(feed).toHaveAttribute('aria-busy', 'true');
+    expect(await positions()).toEqual(initial);
+  } finally {
+    release();
+  }
+  await expect(feed).toContainText('Filtered article');
+  await expect(feed).toContainText('1 article');
+  expect(await positions()).toEqual(initial);
+  await category.click();
+  await expect(feed).not.toContainText('Filtered article');
+  expect(await positions()).toEqual(initial);
+  await page.getByRole('button', { name: 'Oldest first' }).click();
+  await expect(feed).toContainText('Filtered article');
+  expect(await positions()).toEqual(initial);
+});
+
 test('blog search adopts text entered before hydration', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 840 });
   let release!: () => void;

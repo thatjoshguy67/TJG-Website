@@ -41,7 +41,7 @@ export default function BlogPostsWithSearch({ categoryMap }: BlogPostsWithSearch
           </span>
           <Button emphasis="low" size="compact" onClick={() => {setSearchQuery(''); setActiveCategory(null);}}>Clear filters</Button>
         </div>}
-        {loading && <LinearProgress label="Loading articles" />}
+        {loading && <div className="blog-filter-progress"><LinearProgress label="Loading articles" /></div>}
         {error && <p role="status">{error}</p>}
         {error && <Button onClick={retry}>Retry search</Button>}
         {filteredPosts.length > 0 ? (

@@ -2,6 +2,7 @@ import { memo, useEffect, useId, useRef, useState } from 'react';
 import { Download, Open } from '@thatjoshguy/oneui-icons';
 import { safeContentHref } from '../../lib/contentUrls';
 import { isArticleImage } from '../../lib/articleImages';
+import SiteFavicon from './SiteFavicon';
 import type { Source } from './ReaderBibliography';
 
 type Resource = { href: string; title: string; domain: string; download: boolean };
@@ -41,13 +42,8 @@ export function collectExtras(root: HTMLElement, sources: Source[]): Extras {
 }
 
 function ResourceIcon({ host }: { host: string }) {
-  const [failed, setFailed] = useState(false);
-  const faviconHost = host === 'embed.figma.com' ? 'www.figma.com' : host;
   return <span className="reader-favicon" aria-hidden="true">
-    {failed ? host.replace(/^www\./, '')[0].toUpperCase() :
-      // eslint-disable-next-line @next/next/no-img-element
-      <img width="20" height="20" alt="" loading="lazy" referrerPolicy="no-referrer"
-        src={`https://${faviconHost}/favicon.ico`} onError={() => setFailed(true)} />}
+    <SiteFavicon host={host} fallback={host.replace(/^www\./, '')[0].toUpperCase()} />
   </span>;
 }
 

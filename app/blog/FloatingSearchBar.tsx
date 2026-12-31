@@ -119,7 +119,7 @@ export function BlogSearchControl({
         }}
       >
         {focused && !hidden && <SearchPanel heading="Categories" filters={chips} sortOptions={sortChips}
-          history={!feed || searching ? undefined : history} recall={term => {
+          history={!feed || query ? undefined : history} recall={term => {
             setSearchQuery(term); setActive(-1); inputRef.current?.focus({ preventScroll: true });
           }}>
           {results && <div className="search-blog-results" id="blog-search-results" aria-label="Matching posts">

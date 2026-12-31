@@ -65,7 +65,10 @@ export function BlogSearchProvider({ initialPage, children }: { initialPage: Blo
   useEffect(() => {
     if (resumed.current) return;
     if (page === 1 && !searchQuery.trim() && !activeCategory && sort === 'newest' && revision === 0) {
-      changeList(() => { setResult(initialPage); setError(null); setLoading(false); }); return;
+      setResult(initialPage);
+      setError(null);
+      setLoading(false);
+      return;
     }
     const controller = new AbortController();
     setLoading(true); setError(null);
@@ -78,15 +81,15 @@ export function BlogSearchProvider({ initialPage, children }: { initialPage: Blo
         if (!response.ok) throw new Error('Search is temporarily unavailable. Please retry.');
         const next: BlogPage = await response.json();
         if (controller.signal.aborted) return;
-        changeList(() => {
-          setResult(previous => {
-            if (page === 1) return next;
-            const posts = new Map(previous.posts.map(post => [post.slug, post]));
-            for (const post of next.posts) if (!posts.has(post.slug)) posts.set(post.slug, post);
-            return { ...next, posts: [...posts.values()] };
-          });
-          setLoading(false);
+        // Only explicit grid/list switches take view-transition snapshots.
+        // A result swap must stay behind the live floating search controls.
+        setResult(previous => {
+          if (page === 1) return next;
+          const posts = new Map(previous.posts.map(post => [post.slug, post]));
+          for (const post of next.posts) if (!posts.has(post.slug)) posts.set(post.slug, post);
+          return { ...next, posts: [...posts.values()] };
         });
+        setLoading(false);
       } catch {
         if (!controller.signal.aborted) {
           setError('Search is temporarily unavailable. Please retry.');

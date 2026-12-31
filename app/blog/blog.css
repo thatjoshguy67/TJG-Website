@@ -1293,6 +1293,7 @@ dialog.lightbox-overlay .lightbox-glass {
 /* --- Blog Posts Slide Animation --- */
 
 .blog-posts-slide-wrapper {
+  position: relative;
   /* The list uses inline-size containment and cannot size its flex parent. */
   width: 100%;
   min-width: 0;
@@ -1833,8 +1834,41 @@ body .post-reader .post-reading-content > .panel >
   border: 0;
 }
 
-.blog-filter-summary {display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 10px 12px;color:var(--sesl-text4);font-size:14px}
-.blog-filter-summary button {background:none;color:var(--sesl-sys-primary-high, var(--accent));border:0;padding:8px;cursor:pointer;font:inherit}
+/* Use the space below the expanded Blog title without moving the feed. */
+.blog-filter-summary, .blog-filter-progress {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+}
+.blog-filter-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 10px 10px;
+  color: var(--sesl-text4);
+  font-size: 14px;
+}
+.blog-filter-summary > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.blog-filter-summary button {
+  flex: none;
+  background: none;
+  color: var(--sesl-sys-primary-high, var(--accent));
+  border: 0;
+  padding: 8px;
+  cursor: pointer;
+  font: inherit;
+}
+.blog-filter-progress { margin-bottom: 4px; }
+.blog-filter-progress p { margin: 0; font-size: 14px; }
+@media (max-height: 440px) {
+  /* The compact toolbar has no expanded title space. */
+  :root[data-sesl-redesign] .blog-posts-slide-wrapper { margin-top: 56px; }
+}
 
 .post-gallery { margin: 0; }
 .post-gallery > .native-slideshow { margin-block: 0; }

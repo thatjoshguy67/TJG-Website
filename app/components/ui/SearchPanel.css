@@ -304,7 +304,14 @@ img[data-ready] + .search-image-preview { opacity: 0; }
   border-radius: 50%;
   color: var(--sesl-text2, var(--primary));
 }
-.search-panel .search-result-row > .search-result-visual:has(img, .search-media-fallback),
+.search-panel .search-result-visual img.site-favicon {
+  margin: auto;
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  border-radius: 4px;
+}
+.search-panel .search-result-row > .search-result-visual:has(img:not(.site-favicon), .search-media-fallback),
 .search-panel .search-blog-results .search-result-visual { width: 48px; height: 48px; border-radius: 14px; }
 .search-result-visual .search-media-fallback svg { margin: 0; }
 .search-result-row > svg { color: var(--secondary); }

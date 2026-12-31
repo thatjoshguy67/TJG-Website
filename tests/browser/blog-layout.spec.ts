@@ -554,6 +554,49 @@ test('article search follows its column, filters local content and remembers onl
   await expect(input).toBeFocused();
 });
 
+test('Links and Embeds show site favicons without changing badge size or leaking the article URL', async ({ page }) => {
+  await fixture(page);
+  const requests: string[] = [];
+  // Playwright aborts intercepted URLs ending in /favicon.ico before routing.
+  // Add a query only in this fixture so we can exercise native load/error events.
+  await page.evaluate(() => {
+    const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src')!;
+    Object.defineProperty(HTMLImageElement.prototype, 'src', {
+      ...src,
+      set(value: string) { src.set!.call(this, value.endsWith('/favicon.ico') ? value + '?fixture' : value); },
+    });
+  });
+  await page.route('**/favicon.ico?fixture', route => {
+    const request = route.request();
+    requests.push(request.url().replace(/\?fixture$/, ''));
+    expect(request.headers().referer).toBeUndefined();
+    if (request.url().includes('missing.example')) return route.abort();
+    return route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><circle cx="16" cy="16" r="16"/></svg>' });
+  });
+  await page.locator('.body-text').first().evaluate(root => root.insertAdjacentHTML('beforeend',
+    '<a href="https://commons.wikimedia.org/wiki/File:Example.jpg">Example image</a>' +
+    '<a href="https://missing.example/file">Missing icon</a><a href="#local">Local link</a>' +
+    '<a class="blog-embed-link" data-iframe-src="https://embed.figma.com/deck/sample">Open deck</a>'));
+  const input = page.getByRole('combobox', { name: 'Search in post' });
+  await input.focus();
+  const panel = page.locator('.search-panel');
+  const badge = (text: string) => panel.getByRole('option').filter({ hasText: text }).locator('.search-result-visual');
+  await panel.getByRole('button', { name: 'Links', exact: true }).click();
+  await expect(badge('Example image').locator('img')).toHaveAttribute('data-ready', 'true');
+  await expect(badge('Example image').locator('img')).toHaveCSS('width', '22px');
+  await expect(badge('Example image')).toHaveCSS('width', '40px');
+  await expect(badge('Local link').locator('svg')).toBeVisible();
+  await expect(badge('Missing icon').locator('svg')).toBeVisible();
+  expect(requests).toContain('https://commons.wikimedia.org/favicon.ico');
+  expect(requests).not.toContain('https://www.figma.com/favicon.ico');
+  await input.fill('Example image');
+  await expect(badge('Example image').locator('img')).toHaveAttribute('data-ready', 'true');
+  await input.fill('');
+  await panel.getByRole('button', { name: 'Embeds', exact: true }).click();
+  await expect(badge('embed.figma.com').locator('img')).toHaveAttribute('data-ready', 'true');
+  expect(requests).toContain('https://www.figma.com/favicon.ico');
+});
+
 test('article hints use searchable examples and follow the active filter', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await fixture(page, 'hints');

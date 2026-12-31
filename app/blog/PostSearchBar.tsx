@@ -4,6 +4,7 @@ import { Audio, Video, Document as SectionIcon, Image as MediaIcon, ManageStorag
 import SearchPanel, { SearchResultContent, useRecentSearches } from '../components/ui/SearchPanel';
 import { articleSearchHints, articleTypes, indexArticle, mediaGridIndex, resultSnippet, type ArticleType, type ArticleIndex, type ArticleResult } from './articleSearch';
 import SearchPlate from '../components/ui/SearchPlate';
+import SiteFavicon from './SiteFavicon';
 import { rankPostSections, searchWords } from '../../lib/postSearch';
 import { isArticleHeading, postHeadingOffset, scrollToPostHeading } from '../../lib/postNavigation';
 import { isKeyboardInput } from '../../lib/keyboard';
@@ -57,8 +58,10 @@ const ArticleResultRow = memo(function ArticleResultRow({ result, filter, query,
     primary = detail;
     detail = title;
   }
+  const icon = <Icon size={22} color="currentColor" aria-hidden="true" />;
   return <SearchResultContent
-    leading={filter === 'Media' ? <MediaPreview target={target} eager={eager} /> : <Icon size={22} color="currentColor" aria-hidden="true" />}
+    leading={filter === 'Media' ? <MediaPreview target={target} eager={eager} /> :
+      result.faviconHost ? <SiteFavicon host={result.faviconHost} fallback={icon} /> : icon}
     title={searchMatches(primary, highlight ? query : undefined)} detail={searchMatches(detail, highlight ? query : undefined)} />;
 });
 

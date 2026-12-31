@@ -3,7 +3,7 @@ import { isArticleHeading } from '../../lib/postNavigation';
 
 export const articleTypes = ['Media', 'Graphs', 'Embeds', 'Links', 'Text', 'Quotes'] as const;
 export type ArticleType = typeof articleTypes[number];
-export type ArticleResult = { title: string; excerpt: string; target: HTMLElement };
+export type ArticleResult = { title: string; excerpt: string; target: HTMLElement; faviconHost?: string };
 export type ArticleIndex = Partial<Record<ArticleType, ArticleResult[]>> & { sections?: HTMLAnchorElement[] };
 
 /** The three-column media grid stops at each edge, including a partial last row. */
@@ -41,6 +41,7 @@ export function indexArticle(mode: 'preview' | 'full' = 'full'): ArticleIndex {
     if (target.parentElement?.closest(graph)) continue;
     let type: ArticleType;
     let text = '';
+    let faviconHost: string | undefined;
     if (target.matches('img,video,audio')) {
       if (target instanceof HTMLImageElement && !isArticleImage(target)) continue;
       type = 'Media';
@@ -52,11 +53,18 @@ export function indexArticle(mode: 'preview' | 'full' = 'full'): ArticleIndex {
       type = 'Embeds';
       const url = target.dataset.iframeSrc || target.dataset.src || target.getAttribute('src') || target.getAttribute('href');
       let host = '';
-      try { if (url) host = new URL(url, location.href).hostname; } catch { /* Keep the authored title. */ }
+      try {
+        if (url) {
+          const resolved = new URL(url, location.href);
+          host = resolved.hostname;
+          if (/^https?:$/.test(resolved.protocol) && resolved.origin !== location.origin) faviconHost = host;
+        }
+      } catch { /* Keep the authored title. */ }
       text = [target.title, host].filter(Boolean).join(' · ') || 'Embedded content';
     } else if (target instanceof HTMLAnchorElement) {
       if (!target.textContent?.trim() || target.closest('sup')) continue;
       type = 'Links';
+      if (/^https?:$/.test(target.protocol) && target.origin !== location.origin) faviconHost = target.hostname;
       text = [target.textContent.trim(), target.hostname].filter(Boolean).join(' · ');
     } else {
       if (target.matches('p') && target.closest('blockquote,figcaption')) continue;
@@ -64,7 +72,7 @@ export function indexArticle(mode: 'preview' | 'full' = 'full'): ArticleIndex {
       text = target.textContent?.trim() || '';
       if (!text) continue;
     }
-    (index[type] ??= []).push({ title: heading, excerpt: text, target });
+    (index[type] ??= []).push({ title: heading, excerpt: text, target, faviconHost });
     if (mode === 'preview' && index.Text?.length === 12) break;
   }
   return index;
