@@ -1,0 +1,30 @@
+/* The full input stays clickable behind the suggestion and its keycap. */
+.search-suggestion {
+  display: flex;
+  position: relative;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
+  color: var(--secondary);
+  font: 400 1rem var(--one-ui-sans), sans-serif;
+}
+:root[data-sesl-redesign] .search-suggestion {
+  padding-inline-start: 4px;
+  font: var(--sesl-type-search);
+  color: var(--sesl-text5);
+}
+.search-suggestion-text {
+  white-space: pre;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.search-suggestion-text:first-child {
+  position: absolute;
+  opacity: 0;
+  max-width: 100%;
+}
+.ui-search-editor input:not(:placeholder-shown) + .search-suggestion { display: none; }
+:root .ui-search-editor input:has(+ .search-suggestion)::placeholder { opacity: 0; }
+@media (forced-colors: active) {
+  .search-suggestion { color: GrayText; }
+}

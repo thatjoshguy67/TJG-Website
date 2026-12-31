@@ -295,10 +295,12 @@ html:root[data-flex-effects] :is(.post-hero-chip, .blog-index-card .blog-card-pi
     transition: font-variation-settings var(--sesl-duration-default) var(--sesl-ease-standard),
       font-weight var(--sesl-duration-default) var(--sesl-ease-standard);
   }
+  :root[data-flex-effects] .search-suggestion-text,
   :root[data-flex-effects] :is(.floating-search-input, .post-search-input)::placeholder {
     font-variation-settings: "ROND" 0, "GRAD" var(--glass-grade);
     transition: font-variation-settings var(--sesl-duration-default) var(--sesl-ease-standard);
   }
+  :root[data-flex-effects] :is(.post-search-input:focus + .search-suggestion, [data-fab-handoff="open"] .search-suggestion) .search-suggestion-text,
   :root[data-flex-effects] :is(.floating-search-input:focus, .post-search-input:focus,
     [data-fab-state="open"] .floating-search-input, [data-fab-handoff="open"] .post-search-input)::placeholder {
     font-variation-settings: "ROND" 55, "GRAD" var(--glass-grade);

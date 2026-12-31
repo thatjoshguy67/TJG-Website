@@ -290,7 +290,8 @@ test('article Back reuses the filtered list without a spinner or another request
   await expect(input).toBeFocused();
   await input.fill('design');
   const result = page.locator('.blog-index-card').filter({ hasText: 'Saved search result' });
-  await result.click();
+  await expect(result).toBeVisible();
+  await page.locator('#blog-search-results a').filter({ hasText: 'Saved search result' }).click();
   const back = page.locator('.top-app-bar a[aria-label="Back"]');
   await expect(back).toBeVisible();
   const requests: string[] = [];
@@ -735,39 +736,28 @@ test('Blog options apply category and sort together across pages and article Bac
   await page.goto('/blog');
   const layout = page.getByRole('button', { name: 'Change blog layout' });
   const search = page.getByRole('button', { name: 'Search', exact: true });
-  const filter = page.getByRole('button', { name: /^Filter and sort/ });
-  const edit = async () => {
-    await filter.click();
-    await expect(page.getByRole('dialog', { name: 'Filter and sort' })).toBeVisible();
-  };
+  const categories = page.getByRole('group', { name: 'Categories' });
+  const sorting = page.getByRole('group', { name: 'Sort by' });
+  const category = categories.getByRole('button').first();
+  const oldest = sorting.getByRole('button', { name: 'Oldest first' });
   await expect(search).toBeEnabled();
-  await expect(filter).toHaveCount(0);
+  await expect(sorting).toHaveCount(0);
   await search.click();
-  const oldest = page.getByRole('radio', { name: 'Oldest first' });
-  const category = page.locator('input[name="blog-category"]').nth(1);
-  await edit();
-  await oldest.check();
-  await page.getByRole('button', { name: 'Cancel' }).click();
-  await edit();
-  await expect(oldest).not.toBeChecked();
-  const spacing = await category.evaluate(input => {
-    // Align the painted ring, excluding the transparent inset of its 32px viewport.
-    const ring = input.parentElement!.querySelector<SVGCircleElement>('circle.ui-compound-on')!;
-    const radio = ring.getBoundingClientRect();
-    const stroke = parseFloat(getComputedStyle(ring).strokeWidth) / 2;
-    const row = input.closest('label')!.getBoundingClientRect();
-    const title = input.closest('dialog')!.querySelector('h2')!;
-    const titleStart = title.getBoundingClientRect().left + parseFloat(getComputedStyle(title).paddingLeft);
-    return { start: radio.left - row.left, top: radio.top - row.top, offset: radio.left - stroke - titleStart };
-  });
-  expect(spacing.start).toBeCloseTo(spacing.top, 1);
-  expect(spacing.offset).toBeCloseTo(0, 1);
-  const slug = await category.inputValue();
-  await category.check();
-  await oldest.check();
-  expect(queries).toHaveLength(0);
-  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(sorting.getByRole('button', { name: 'Newest first' })).toHaveAttribute('aria-pressed', 'true');
+  expect((await sorting.boundingBox())!.y).toBeGreaterThan((await categories.boundingBox())!.y);
+  await category.click();
+  await expect(category).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.blog-index-card').first()).toContainText('First result');
+  const slug = queries[0].get('category');
+  expect(slug).toBeTruthy();
+  await oldest.click();
+  await expect(oldest).toHaveAttribute('aria-pressed', 'true');
+  await expect(sorting.locator('[aria-pressed=true]')).toHaveCount(1);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect.poll(() => queries[1]?.get('sort')).toBe('oldest');
+  await expect(page.locator('#blog-search-results')).toHaveCount(0);
+  await expect(page.locator('.blog-search-filters button')).toHaveCount(2);
+  await page.keyboard.press('Escape');
   await layout.click();
   await page.getByRole('menuitemradio', { name: 'List' }).click();
   await page.getByRole('button', { name: 'Load more articles' }).click();
@@ -775,23 +765,21 @@ test('Blog options apply category and sort together across pages and article Bac
   await expect(rows).toHaveCount(2);
   await expect(rows.first().locator('.blog-list-excerpt')).toHaveText('Article summary');
   expect(queries.map(q => [q.get('page'), q.get('sort'), q.get('category')])).toEqual([
-    ['1', 'oldest', slug], ['2', 'oldest', slug],
+    ['1', null, slug], ['1', 'oldest', slug], ['2', 'oldest', slug],
   ]);
   await rows.first().click();
-  await page.locator('.top-app-bar a[aria-label="Back"]').click();
+  await page.getByRole('link', { name: 'Back', exact: true }).press('Enter');
   await expect(rows).toHaveCount(2);
   await search.click();
-  await edit();
-  await expect(oldest).toBeChecked();
-  await expect(category).toBeChecked();
-  expect(queries).toHaveLength(2);
-
-  await page.getByRole('button', { name: 'Cancel' }).click();
-  await expect(filter).toBeFocused();
-  await page.getByRole('button', { name: 'Clear category filter' }).click();
+  await expect(oldest).toHaveAttribute('aria-pressed', 'true');
+  await expect(category).toHaveAttribute('aria-pressed', 'true');
+  expect(queries).toHaveLength(3);
+  await category.click();
   await expect(rows).toHaveCount(1);
-  expect(queries[2].get('sort')).toBe('oldest');
-  expect(queries[2].has('category')).toBe(false);
+  expect(queries[3].get('sort')).toBe('oldest');
+  expect(queries[3].has('category')).toBe(false);
+  await page.getByRole('textbox', { name: 'Search blog' }).blur();
+  await expect(oldest).toBeVisible();
 });
 
 test('blog search adopts text entered before hydration', async ({ page }) => {
@@ -811,24 +799,40 @@ test('blog search adopts text entered before hydration', async ({ page }) => {
   }
   await expect(page.locator('.floating-search-clear')).toBeVisible();
   await expect(input).toHaveValue('design');
+  await expect(page.getByRole('group', { name: 'Sort by' })).toBeVisible();
 });
 
-test('Desktop blog search opens the same filter and sort dialog and keeps typed text', async ({ page }) => {
+test('Desktop blog search sorts inline and keeps typed text', async ({ page }) => {
   await page.setViewportSize({ width: 1100, height: 840 });
   await page.goto('/blog');
   const input = page.getByRole('textbox', { name: 'Search blog' });
+  await expect(page.locator('.floating-search-bar [aria-haspopup="dialog"]')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Filter and sort' })).toHaveCount(0);
   await input.fill('design');
-  const filter = page.getByRole('button', { name: 'Filter and sort' });
-  await filter.click();
-  await page.getByRole('radio', { name: 'Title (A–Z)' }).check();
+  const title = page.getByRole('button', { name: 'Title (A–Z)', exact: true });
+  const preview = page.locator('#blog-search-results');
+  await expect(preview).toBeVisible();
   const sorted = page.waitForRequest(request => {
     const url = new URL(request.url());
     return url.pathname === '/api/blog/posts' && url.searchParams.get('sort') === 'title';
   });
-  await page.getByRole('button', { name: 'Apply' }).click();
+  await title.click();
   expect(new URL((await sorted).url()).searchParams.get('q')).toBe('design');
   await expect(input).toHaveValue('design');
-  await expect(filter).toHaveAttribute('data-sorted', 'true');
+  await expect(input).toBeFocused();
+  await expect(title).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', { name: 'Categories' })).toBeVisible();
+  await expect(preview).toHaveCount(0);
+  await expect(input).not.toHaveAttribute('aria-controls');
+  await input.press('Escape');
+  const remove = page.getByRole('button', { name: 'Remove sort Title (A–Z)' });
+  await expect(remove).toBeVisible();
+  await remove.click();
+  await expect(page.locator('.search-panel')).toHaveCount(0);
+  await expect(input).toHaveValue('design');
+  await input.focus();
+  await expect(preview).toBeVisible();
+  await expect(page.locator('.blog-search-filters')).toHaveCount(0);
 });
 
 test('Blog grid aligns mixed-length cards and reserves 16:9 for missing or broken artwork', async ({ page }) => {
@@ -881,6 +885,101 @@ test('the compact title releases after a short second scroll', async ({ page }) 
   await expect(bar).toHaveAttribute('data-appbar-phase', 'collapsed');
   await expect(bar.locator('.top-app-bar-title')).toHaveCSS('opacity', '1');
   await expect(back).toHaveCSS('box-shadow', 'none');
+});
+
+test('mobile search keeps active article results through keyboard dismissal only', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-in-post-search-bar-enabled', value: 'true', url: baseURL! }]);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/blog/oneui-design-kit');
+  const fab = page.locator('.mobile-search-fab');
+  const input = page.getByRole('combobox', { name: 'Search in post' });
+  const panel = page.locator('.search-panel');
+  const keyboard = (shown: boolean) => page.evaluate(shown => {
+    const viewport = window.visualViewport!;
+    Object.defineProperty(viewport, 'height', { configurable: true, value: innerHeight - (shown ? 300 : 0) });
+    viewport.dispatchEvent(new Event('resize'));
+  }, shown);
+  await fab.click();
+  await expect(input).toBeFocused();
+  await keyboard(true);
+  await panel.getByRole('button', { name: 'Text', exact: true }).click();
+  await expect(input).toHaveValue('');
+  await keyboard(false);
+  await input.blur();
+  await expect(panel.getByRole('button', { name: 'Text', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(input).not.toBeFocused();
+  await panel.getByRole('option').first().click();
+  await expect(panel).toHaveCount(0);
+  await expect(fab).toHaveAttribute('data-state', 'shown');
+
+  await fab.click();
+  await expect(input).toBeFocused();
+  await keyboard(true);
+  await input.fill('design');
+  await expect(panel.getByRole('option').first()).toBeVisible();
+  await input.blur();
+  await keyboard(false);
+  await expect(panel.getByRole('option').first()).toBeVisible();
+  await page.mouse.click(12, 120);
+  await expect(panel).toHaveCount(0);
+  await expect(fab).toHaveAttribute('data-state', 'shown');
+
+  await fab.click();
+  await expect(input).toHaveValue('design');
+  await keyboard(true);
+  await input.fill('');
+  await keyboard(false);
+  await expect(fab).toHaveAttribute('data-state', 'shown');
+  await expect(panel).toHaveCount(0);
+});
+
+test('blog search reopens with the chosen category in view and independent sorting', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-blog-content-edition', value: 'college', url: baseURL! }]);
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.goto('/blog');
+  const fab = page.locator('.mobile-search-fab');
+  await fab.click();
+  const categories = page.getByRole('group', { name: 'Categories' });
+  const last = categories.getByRole('button').last();
+  await last.click();
+  await page.getByRole('button', { name: 'Title (A–Z)' }).click();
+  await page.keyboard.press('Escape');
+  await fab.click();
+  await expect(last).toHaveAttribute('aria-pressed', 'true');
+  await expect(last).toBeInViewport({ ratio: 0.95 });
+  await expect(page.getByRole('button', { name: 'Title (A–Z)', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Newest first' })).toBeInViewport({ ratio: 0.95 });
+  const bar = page.locator('.floating-search-bar');
+  const input = bar.getByRole('textbox');
+  await input.fill('design');
+  await expect(bar.locator('.blog-search-filters button')).toHaveCount(2);
+  expect(await bar.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect((await input.boundingBox())!.width).toBeGreaterThan(50);
+  await bar.getByRole('button', { name: /Remove category/ }).click();
+  await expect(last).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#blog-search-results')).toHaveCount(0);
+  await bar.getByRole('button', { name: /Remove sort/ }).click();
+  await expect(input).toHaveValue('design');
+  await expect(page.locator('#blog-search-results')).toBeVisible();
+});
+
+test('mobile search keeps the category chip without duplicate results until an outside tap', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/blog');
+  const fab = page.locator('.mobile-search-fab');
+  await fab.click();
+  const input = page.getByRole('textbox', { name: 'Search blog' });
+  await expect(input).toBeFocused();
+  const category = page.locator('.search-panel-chips button[aria-pressed]').first();
+  await category.click();
+  await expect(category).toHaveAttribute('aria-pressed', 'true');
+  await input.blur();
+  await expect(page.locator('.blog-search-filters button')).toHaveText(await category.innerText());
+  await expect(page.locator('#blog-search-results')).toHaveCount(0);
+  await expect(category).toBeVisible();
+  await page.mouse.click(12, 120);
+  await expect(fab).toHaveAttribute('data-state', 'shown');
+  await expect(page.locator('.search-panel')).toHaveCount(0);
 });
 
 test('keyboard search reveals the mobile field, preserves the query and hands back to the FAB', async ({ page }) => {
@@ -1274,7 +1373,14 @@ test('flag search uses the post field and hands back to the edge FAB on phones',
     await search.click();
   }
   await expect(search).toBeFocused();
-  await expect(bar).toHaveCSS('width', mobile ? `${width - 32}px` : '720px');
+  if (mobile) await expect(bar).toHaveCSS('width', `${width - 32}px`);
+  else {
+    await expect.poll(async () => Math.round((await bar.boundingBox())!.width)).toBeGreaterThan(width - 200);
+    await expect.poll(async () => {
+      const rect = (await bar.boundingBox())!;
+      return rect.x + rect.width;
+    }).toBeCloseTo(width - 20, 0);
+  }
   await expect(bar).not.toHaveAttribute('data-slot', 'smooth-corners');
   expect(await bar.evaluate(el => el.style.clipPath)).toBe('');
   await expect(bar).toHaveCSS('backdrop-filter', /blur\(/);
@@ -1844,6 +1950,28 @@ test('Back to top pauses hiding on focus and returns keyboard navigation to main
   await expect(top).toHaveAttribute('aria-hidden', 'true');
 });
 
+test('article search shields the hint from sharp text in WebKit', async ({ page, context, baseURL, browserName }) => {
+  await context.addCookies([{ name: 'ff-in-post-search-bar-enabled', value: 'true', url: baseURL! }]);
+  await page.setViewportSize({ width: 980, height: 800 });
+  await page.goto('/blog/oneui-design-kit');
+  const bar = page.locator('.post-reader .post-search-bar');
+  const input = page.getByRole('combobox', { name: 'Search in post' });
+  for (const colorScheme of ['dark', 'light'] as const) {
+    await page.emulateMedia({ colorScheme });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    for (const focused of [false, true]) {
+      if (focused) await input.focus();
+      else await input.blur();
+      if (browserName === 'webkit') {
+        await expect(bar).toHaveCSS('backdrop-filter', 'none');
+        await expect(bar).toHaveCSS('background-color', colorScheme === 'dark' ? 'rgb(37, 37, 40)' : 'rgb(252, 252, 255)');
+      } else {
+        await expect(bar).toHaveCSS('backdrop-filter', /blur\(/);
+      }
+    }
+  }
+});
+
 test('desktop search keeps the compensated glass tone across themes', async ({ page }) => {
   await page.setViewportSize({ width: 980, height: 800 });
   await page.goto('/settings/feature-flags');
@@ -2011,4 +2139,65 @@ test('playground media controls retain state and keep contact actions independen
   await page.setViewportSize({ width: 1200, height: 900 });
   await expect(film.getByRole('button').last()).toHaveAttribute('aria-current', 'true');
   await expect(views.getByLabel('Apps')).toBeChecked();
+});
+
+test('blog search animates both ways and fades only the overflowing chip edges', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-blog-content-edition', value: 'college', url: baseURL! }]);
+  await page.setViewportSize({ width: 810, height: 820 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/blog');
+  const bar = page.locator('.floating-search-bar');
+  const input = page.getByRole('textbox', { name: 'Search blog' });
+  await expect(bar).toHaveCSS('width', '440px');
+  // Freeze the panel at the first frame without pausing the field's expansion.
+  const pause = await page.addStyleTag({ content: `
+    .search-panel, .search-panel::before, .search-panel-content > [role=group] {
+      animation-play-state: paused !important;
+    }
+  ` });
+  const widths = () => bar.evaluate(async el => {
+    const animation = el.getAnimations().find(a => a instanceof CSSTransition && a.transitionProperty === 'max-width');
+    if (!animation) return [];
+    animation.pause();
+    animation.currentTime = 100;
+    const middle = el.getBoundingClientRect().width;
+    animation.finish();
+    return [middle, el.getBoundingClientRect().width];
+  });
+  await input.focus();
+  const [opening, expanded] = await widths();
+  expect(opening).toBeGreaterThan(440);
+  expect(opening).toBeLessThan(expanded);
+  const panel = page.locator('.search-panel');
+  await expect(panel).toHaveCSS('opacity', '1');
+  const backdrop = await panel.evaluate(el => {
+    const style = getComputedStyle(el, '::before');
+    return [style.opacity, style.backdropFilter];
+  });
+  expect(backdrop).toEqual(['1', expect.stringContaining('blur(')]);
+  // The last row enters from below. Its bottom edge must be inside the
+  // animated clip even before the chips have reached their resting position.
+  const sortRow = page.getByRole('group', { name: 'Sort by' });
+  const bottomVisible = await sortRow.evaluate(row => {
+    const animation = row.getAnimations().find(a => a instanceof CSSAnimation && a.animationName === 'search-panel-in')!;
+    animation.currentTime = 45;
+    const chip = row.querySelector('button')!;
+    const rect = chip.getBoundingClientRect();
+    return chip.contains(document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 1));
+  });
+  expect(bottomVisible).toBe(true);
+  await pause.evaluate(style => { style.parentNode?.removeChild(style); });
+  const chips = page.locator('.search-panel-chips').first();
+  const edges = () => chips.evaluate(el => [el.hasAttribute('data-more-left'), el.hasAttribute('data-more-right')]);
+  await expect.poll(edges).toEqual([false, true]);
+  await expect(chips).toHaveCSS('mask-image', /linear-gradient/);
+  await chips.evaluate(el => { el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2; });
+  await expect.poll(edges).toEqual([true, true]);
+  await chips.evaluate(el => { el.scrollLeft = el.scrollWidth; });
+  await expect.poll(edges).toEqual([true, false]);
+  await input.press('Escape');
+  const [closing, collapsed] = await widths();
+  expect(closing).toBeLessThan(expanded);
+  expect(closing).toBeGreaterThan(440);
+  expect(collapsed).toBe(440);
 });

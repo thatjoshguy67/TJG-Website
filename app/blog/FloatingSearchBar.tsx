@@ -1,182 +1,184 @@
 'use client';
 
-import { SearchIcon, SearchClearIcon } from '../components/ui/SearchIcons';
-import { ListFilter } from '@thatjoshguy/oneui-icons';
+import { ArrowDown2, ArrowUp2, Close, Text, Tag, Education, Brush, GameController, Folder } from '@thatjoshguy/oneui-icons';
+import Link from 'next/link';
+import BlogThumbnail from '../components/BlogThumbnail';
+import SearchPanel, { SearchResultContent, useRecentSearches } from '../components/ui/SearchPanel';
+import { searchMatches } from '../components/SearchMatches';
+import { stripHtmlAndDecode } from '../../lib/portableText';
 import type { BlogCategory } from '../../lib/blog';
 import { blogSortLabels, type BlogSort } from '../../lib/blogSort';
-import ConfirmDialog from '../components/ui/ConfirmDialog';
-import { EntryChip } from '../components/ui/Button';
-import { RadioRow } from '../components/ui/Rows';
 import { useBlogSearch } from './BlogSearchWrapper';
-import { useSesl } from '../components/ThemeProvider';
+import SearchField from '../components/ui/SearchField';
 import { useSearchView } from '../components/ui/useSearchView';
-import SearchShortcutChip from '../components/SearchShortcutChip';
 import './FloatingSearchBar.css';
 
-import { useEffectEvent, useLayoutEffect, useState, useRef } from 'react';
+import { useEffectEvent, useLayoutEffect, useState } from 'react';
 
-interface FilterProps {
+function categoryIcon(slug: string) {
+  if (/^unit-\d+$/.test(slug)) return Education;
+  if (slug === 'final-major-project') return Folder;
+  if (/design|blender|artwork/.test(slug)) return Brush;
+  if (/gaming|game/.test(slug)) return GameController;
+  return Tag;
+}
+
+interface BlogSearchControlProps {
   categories: BlogCategory[];
   activeCategory: string | null;
   sort: BlogSort;
   applyFilters: (category: string | null, order: BlogSort) => void;
-}
-
-function BlogFilterDialog({ categories, activeCategory, sort, applyFilters, onClose }: FilterProps & { onClose: () => void }) {
-  const [category, setCategory] = useState(activeCategory);
-  const [order, setOrder] = useState(sort);
-
-  return (
-    <ConfirmDialog title="Filter and sort" onCancel={onClose} onConfirm={() => {
-      applyFilters(category, order);
-      onClose();
-    }}>
-      <fieldset className="blog-filter-options">
-        <legend>Sort by</legend>
-        {(Object.keys(blogSortLabels) as BlogSort[]).map(key => (
-          <RadioRow key={key} name="blog-sort" value={key} label={blogSortLabels[key]}
-            checked={order === key} onChange={() => setOrder(key)} />
-        ))}
-      </fieldset>
-      {categories.length > 0 && (
-        <fieldset className="blog-filter-options">
-          <legend>Category</legend>
-          <RadioRow name="blog-category" value="" label="All categories"
-            checked={category === null} onChange={() => setCategory(null)} />
-          {categories.map(({ slug, name }) => (
-            <RadioRow key={slug} name="blog-category" value={slug} label={name}
-              checked={category === slug} onChange={() => setCategory(slug)} />
-          ))}
-        </fieldset>
-      )}
-    </ConfirmDialog>
-  );
-}
-
-export default function FloatingSearchBar({ categories }: { categories: BlogCategory[] }) {
-  const { searchQuery, setSearchQuery, activeCategory, sort, applyFilters } = useBlogSearch();
-  return <BlogSearchControl {...{ categories, searchQuery, setSearchQuery, activeCategory, sort, applyFilters }} />;
-}
-
-interface BlogSearchControlProps extends FilterProps {
   searchQuery: string;
   setSearchQuery: (query: string) => void;
+  feed?: Pick<ReturnType<typeof useBlogSearch>, 'filteredPosts' | 'loading' | 'error'>;
   inline?: boolean;
+  shortcut?: boolean;
 }
 
-export function BlogSearchControl({ searchQuery, setSearchQuery, inline = false, ...filters }: BlogSearchControlProps) {
-  const { categories, activeCategory, sort, applyFilters } = filters;
-  const sesl = useSesl();
-  const [editing, setEditing] = useState(false);
-  const filterRef = useRef<HTMLButtonElement>(null);
-  const { anchorRef, inputRef, searchBarRef, fabState, mobile, collapse } = useSearchView({ inline, editing });
-  const [searchFocused, setSearchFocused] = useState(false);
+const sortOptions = [
+  { id: 'newest', icon: ArrowDown2, shortLabel: 'Newest' },
+  { id: 'oldest', icon: ArrowUp2, shortLabel: 'Oldest' },
+  { id: 'title', icon: Text, shortLabel: 'A–Z' },
+] as const;
 
-  // A fast typist can edit the server-rendered field before React attaches
-  // onChange. Adopt that value before a filter or layout update can clear it.
+export default function FloatingSearchBar({ categories }: { categories: BlogCategory[] }) {
+  const { searchQuery, setSearchQuery, activeCategory, sort, applyFilters, filteredPosts, loading, error } = useBlogSearch();
+  return <BlogSearchControl feed={{ filteredPosts, loading, error }} {...{ categories, searchQuery, setSearchQuery, activeCategory, sort, applyFilters }} />;
+}
+
+export function BlogSearchControl({
+  searchQuery, setSearchQuery, categories, activeCategory, sort, applyFilters, inline = false, shortcut = true, feed,
+}: BlogSearchControlProps) {
+  const [focused, setFocused] = useState(false);
+  const [active, setActive] = useState(-1);
+  const history = useRecentSearches('blog');
+  const query = searchQuery.trim().toLocaleLowerCase();
+  const filtered = !!activeCategory || sort !== 'newest';
+  const searching = !!query || filtered;
+  const { anchorRef, inputRef, searchBarRef, fabState, mobile, collapse, onBlur } = useSearchView({
+    inline, shortcutEnabled: shortcut, expanded: focused, hasSearch: searching,
+    onClose: () => setFocused(false),
+  });
+  // Filtered matches already appear in the blog grid. Only preview plain text searches.
+  const results = focused && !!query && !filtered ? feed : undefined;
+  const posts = results && !results.loading && !results.error ? results.filteredPosts.slice(0, 5) : [];
+  // Surface matching categories first without losing the ability to narrow
+  // a text search to a category whose name doesn't contain the query.
+  const chips = categories.map(cat => {
+    const matches = !!query && cat.name.toLocaleLowerCase().includes(query);
+    return {
+      id: cat.slug, label: cat.name, icon: categoryIcon(cat.slug), selected: cat.slug === activeCategory, matches,
+      select() {
+        setActive(-1);
+        if (matches && cat.slug !== activeCategory) setSearchQuery('');
+        applyFilters(activeCategory === cat.slug ? null : cat.slug, sort);
+      },
+    };
+  });
+  if (query) chips.sort((a, b) => Number(b.matches) - Number(a.matches));
+  const sortChips = sortOptions.map(({ id, icon, shortLabel }) => ({
+    id, label: blogSortLabels[id], icon, selected: id === sort,
+    shortLabel: mobile ? shortLabel : undefined,
+    select() {
+      setActive(-1);
+      applyFilters(activeCategory, id);
+    },
+  }));
+  const categoryChip = chips.find(chip => chip.selected);
+  const orderChip = sort !== 'newest' && sortChips.find(chip => chip.selected);
+  function removeFilter(kind: 'category' | 'sort') {
+    setActive(-1);
+    applyFilters(kind === 'category' ? null : activeCategory, kind === 'sort' ? 'newest' : sort);
+    if (focused && document.activeElement instanceof HTMLButtonElement) inputRef.current?.focus({ preventScroll: true });
+  }
+
+  // A fast typist can focus or edit the field before React attaches its
+  // handlers. Restore the panel too, so the filters are immediately usable.
   const adoptInitialInput = useEffectEvent(() => {
     const typed = inputRef.current?.value;
     if (typed && !searchQuery) setSearchQuery(typed);
+    if (inputRef.current === document.activeElement) {
+      history.load();
+      setFocused(true);
+    }
   });
   useLayoutEffect(() => { adoptInitialInput(); }, []);
 
-  const activeCategoryName = activeCategory
-    ? categories.find(c => c.slug === activeCategory)?.name ?? activeCategory
-    : null;
-
-  const handleClear = () => {
-    setSearchQuery('');
-    inputRef.current?.focus();
-  };
-
-  const filterLabel = activeCategoryName ? `Filter and sort, ${activeCategoryName}` : 'Filter and sort';
   const hidden = fabState === 'closed' || fabState === 'closing';
-  const filterButton = (
-    <button
-      ref={filterRef}
-      type="button"
-      className={activeCategoryName ? 'floating-search-filter-chip-label' : 'floating-search-filter-btn'}
-      aria-label={filterLabel}
-      aria-haspopup="dialog"
-      aria-expanded={editing}
-      title={`${filterLabel} · ${blogSortLabels[sort]}`}
-      data-sorted={sort !== 'newest' || undefined}
-      tabIndex={hidden ? -1 : undefined}
-      onClick={event => {
-        event.currentTarget.focus({ preventScroll: true });
-        setEditing(true);
-      }}
-    >
-      {activeCategoryName || <ListFilter data-icon-motion="filter" size={24} color="currentColor" />}
-    </button>
-  );
-
   return (
-    <>
-      <div ref={anchorRef} className={`floating-search-anchor${inline ? " floating-search-anchor--inline" : ""}`} data-fab-state={fabState}>
+    <div ref={anchorRef} className={`floating-search-anchor${inline ? " floating-search-anchor--inline" : ""}`} data-fab-state={fabState}>
+      <div
+        className="floating-search-positioner"
+        aria-hidden={hidden || undefined}
+        onBlur={onBlur}
+        onKeyDown={event => {
+          if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
+          event.preventDefault();
+          event.stopPropagation();
+          collapse();
+        }}
+      >
+        {focused && !hidden && <SearchPanel heading="Categories" filters={chips} sortOptions={sortChips}
+          history={!feed || searching ? undefined : history} recall={term => {
+            setSearchQuery(term); setActive(-1); inputRef.current?.focus({ preventScroll: true });
+          }}>
+          {results && <div className="search-blog-results" id="blog-search-results" aria-label="Matching posts">
+            {results.loading || results.error || !posts.length
+              ? <div role="status">{results.error || (results.loading ? 'Searching…' : 'No matching posts')}</div>
+              : posts.map((post, i) => <Link key={post.slug} className="search-result-row" id={'blog-search-result-' + i}
+                data-active={i === active} href={'/blog/' + post.slug} prefetch={false}
+                onClick={() => history.remember(searchQuery)}>
+                <SearchResultContent leading={<BlogThumbnail src={post.featuredImageUrl} sizes="48px" loading="eager" />}
+                  title={searchMatches(stripHtmlAndDecode(post.title.rendered), query)}
+                  detail={post.categories?.map(slug => categories.find(c => c.slug === slug)?.name || slug).join(' · ')} />
+              </Link>)}
+          </div>}
+        </SearchPanel>}
         <div
-          className="floating-search-positioner"
-          aria-hidden={hidden || undefined}
-          onBlur={event => {
-            // Moving between the field, filter button and its dialog keeps the plate open.
-            if (!editing && !searchQuery && !event.currentTarget.contains(event.relatedTarget)) collapse();
-          }}
-          onKeyDown={event => {
-            if (event.key !== 'Escape') return;
-            event.preventDefault();
-            event.stopPropagation();
-            if (event.target instanceof HTMLElement) event.target.blur();
-            if (searchQuery) collapse();
+          ref={searchBarRef}
+          className="floating-search-bar"
+          onMouseDown={event => {
+            // Keep focus stable. Focusing a chip would expand the collapsed bar
+            // and move the button away from the pointer before click.
+            if ((event.target as Element).closest('button')) {
+              event.preventDefault();
+            }
           }}
         >
-          <div
-            ref={searchBarRef}
-            className="floating-search-bar"
-            onMouseDown={event => {
-              // WebKit can blur the current control before the button receives its click.
-              if (event.currentTarget.contains(document.activeElement) && (event.target as Element).closest('button')) {
-                event.preventDefault();
-              }
+          <SearchField variant="floating" shortcut={shortcut} inputRef={inputRef} hidden={hidden}
+            leading={filtered ? <div className="blog-search-filters">
+              {categoryChip && <button type="button" tabIndex={hidden ? -1 : undefined}
+                aria-label={'Remove category ' + categoryChip.label} onClick={() => removeFilter('category')}>
+                <span>{categoryChip.label}</span><Close aria-hidden="true" size={12} color="currentColor" />
+              </button>}
+              {orderChip && <button type="button" tabIndex={hidden ? -1 : undefined}
+                aria-label={'Remove sort ' + orderChip.label} onClick={() => removeFilter('sort')}>
+                <span>{orderChip.shortLabel ?? orderChip.label}</span><Close aria-hidden="true" size={12} color="currentColor" />
+              </button>}
+            </div> : undefined}
+            label="Search blog" value={searchQuery} onChange={value => { setActive(-1); setSearchQuery(value); }}
+            inputProps={{
+              autoComplete: 'off',
+              'aria-controls': results ? 'blog-search-results' : undefined,
+              'aria-activedescendant': posts[active] ? 'blog-search-result-' + active : undefined,
+              onFocus: () => { if (feed) history.load(); setFocused(true); setActive(-1); },
+              onKeyDown: event => {
+                if (event.nativeEvent.isComposing) return;
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  if (posts[active]) document.getElementById('blog-search-result-' + active)?.click();
+                  else { history.remember(searchQuery); collapse(); }
+                } else if (posts.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+                  event.preventDefault();
+                  const i = event.key === 'ArrowDown' ? (active + 1) % posts.length : active <= 0 ? posts.length - 1 : active - 1;
+                  setActive(i);
+                  document.getElementById('blog-search-result-' + i)?.scrollIntoView({ block: 'nearest' });
+                }
+              },
             }}
-          >
-            <SearchIcon className="floating-search-icon" />
-
-            <input
-              ref={inputRef}
-              type="text"
-              className="floating-search-input"
-              placeholder={activeCategoryName ? "Search" : mobile ? "Search blog" : "What are you looking for?"}
-              aria-label="Search blog"
-              aria-keyshortcuts="Meta+k Control+k"
-              tabIndex={hidden ? -1 : undefined}
-              onFocus={() => setSearchFocused(true)}
-              onBlur={() => setSearchFocused(false)}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-            />
-            <SearchShortcutChip focused={searchFocused} />
-
-            {searchQuery && (
-              <button
-                className="floating-search-clear"
-                tabIndex={hidden ? -1 : undefined}
-                onClick={handleClear}
-                aria-label="Clear search"
-              >
-                {sesl ? <SearchClearIcon /> : <svg data-icon-motion="close" width="10" height="10" viewBox="0 0 10 10" fill="none">
-                  <path d="M1 1L9 9M9 1L1 9" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>}
-              </button>
-            )}
-
-            <EntryChip label="Clear category filter" hidden={hidden} onRemove={activeCategoryName ? () => {
-              filterRef.current?.focus({ preventScroll: true });
-              applyFilters(null, sort);
-            } : undefined}>{filterButton}</EntryChip>
-          </div>
+            placeholder={filtered ? 'Search' : mobile ? 'Search blog' : 'What are you looking for?'} />
         </div>
       </div>
-      {editing && <BlogFilterDialog {...filters} onClose={() => setEditing(false)} />}
-    </>
+    </div>
   );
 }

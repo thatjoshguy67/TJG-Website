@@ -60,7 +60,7 @@ for (const width of [320, 390, 600]) {
     const bar = page.locator('.post-search-bar');
     await expect(bar).toHaveCSS('width', '56px');
     expect((await bar.boundingBox())!.x).toBeCloseTo(16, 0);
-    await expect(input).toHaveCSS('opacity', '0');
+    await expect.poll(() => input.evaluate(el => el.checkVisibility({ opacityProperty: true }))).toBe(false);
     // Keyboard focus on the trigger must not hide it before it is activated.
     await open.focus();
     await expect(open).toBeVisible();
@@ -156,9 +156,13 @@ test('mobile toolbar follows keyboard resize, viewport pan, and dismissal', asyn
   await input.fill('searchable');
   const results = page.locator('.post-search-results');
   await expect(results).toBeVisible();
+  // The scrollport reaches the keyboard, but its final row clears the field.
+  await expect.poll(() => results.evaluate(el => Math.round(el.getBoundingClientRect().bottom))).toBe(540);
   const panel = (await results.boundingBox())!;
   expect(panel.y).toBeGreaterThanOrEqual(20);
-  expect(panel.y + panel.height).toBeLessThan((await bar.boundingBox())!.y);
+  await results.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  const last = await results.getByRole('option').last().boundingBox();
+  expect(last!.y + last!.height).toBeLessThan((await bar.boundingBox())!.y);
   await page.keyboard.press('Escape');
   await page.evaluate(() => {
     Object.assign(window.visualViewport!, { height: innerHeight, offsetTop: 0 });
@@ -505,4 +509,302 @@ test('legacy image rows crop uniformly and callout icons align with the first li
       if (body) expect(body.x).toBeCloseTo(label.x, 0);
     }
   }
+});
+
+test('article search follows its column, filters local content and remembers only chosen searches', async ({ page }) => {
+  await fixture(page);
+  await page.evaluate(() => {
+    const root = document.querySelector<HTMLElement>('.body-text')!;
+    root.classList.add('post-reading-content');
+    root.style.width = '67%';
+    root.insertAdjacentHTML('beforeend', '<blockquote>Quoted passage</blockquote><div class="rich-blog--chart">Sales trend</div><a href="#overview">Overview</a><a class="blog-embed-link" href="#embed">Watch</a>');
+  });
+  const input = page.getByRole('combobox', { name: 'Search in post' });
+  await input.focus();
+  const panel = page.locator('.search-panel');
+  await expect(panel.locator('button[aria-pressed] svg')).toHaveCount(6);
+  for (const width of [1400, 860]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => panel.evaluate(el => {
+      const fade = getComputedStyle(el, '::before');
+      const rect = el.getBoundingClientRect();
+      const column = document.querySelector('.post-reading-content')!.getBoundingClientRect();
+      const bleed = parseFloat(fade.getPropertyValue('--feather'));
+      if (bleed <= 0 || !fade.maskComposite.includes('intersect')) return Infinity;
+      return Math.max(Math.abs(rect.left - 8 - column.left),
+        Math.abs(rect.right + 8 - column.right),
+        Math.abs(rect.left + parseFloat(fade.left) + bleed - column.left),
+        Math.abs(rect.right - parseFloat(fade.right) - bleed - column.right));
+    })).toBeLessThan(1);
+  }
+  await panel.getByRole('button', { name: 'Graphs' }).click();
+  await expect(panel.getByRole('option')).toContainText('Sales trend');
+  await panel.getByRole('button', { name: 'Quotes' }).click();
+  await input.fill('passage');
+  await expect(panel.getByRole('option')).toContainText('Quoted passage');
+  await input.press('Enter');
+  await expect(panel).toHaveCount(0);
+  await input.focus();
+  await input.fill('');
+  await panel.getByRole('button', { name: 'passage', exact: true }).click();
+  await expect(input).toHaveValue('passage');
+  await input.fill('');
+  await panel.getByRole('button', { name: 'Remove passage' }).click();
+  await expect(panel.getByText('Recently searched')).toHaveCount(0);
+  await expect(input).toBeFocused();
+});
+
+test('article hints use searchable examples and follow the active filter', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fixture(page, 'hints');
+  await page.locator('.body-text').first().evaluate(el => {
+    el.insertAdjacentHTML('beforeend', '<blockquote>Quote by Jane Smith about tools</blockquote>');
+  });
+  const input = page.getByRole('combobox', { name: 'Search in post' });
+  const panel = page.locator('.search-panel');
+  await expect(panel).toHaveCount(0);
+  await expect(input).toHaveAttribute('placeholder', 'Generative AI');
+  await input.focus();
+  await expect(input).toHaveAttribute('placeholder', 'Generative AI');
+  await expect(input).toHaveValue('');
+  await expect(page.locator('.post-search-bar kbd')).toHaveText('Tab');
+  const tabGap = () => page.locator('.search-suggestion').evaluate(row =>
+    row.querySelector('kbd')!.getBoundingClientRect().left - row.querySelector('.search-suggestion-text:nth-child(2)')!.getBoundingClientRect().right);
+  await expect.poll(tabGap).toBeCloseTo(10, 0);
+  await input.press('Tab');
+  await expect(input).toBeFocused();
+  await expect(input).toHaveValue('Generative AI');
+  await expect(page.locator('.post-search-bar kbd')).toHaveText('Esc');
+  await expect(panel.getByRole('option').first()).toContainText('Generative AI');
+  await input.fill('');
+  await panel.getByRole('button', { name: 'Quotes', exact: true }).click();
+  await expect(input).toHaveAttribute('placeholder', 'Jane Smith');
+  await expect.poll(tabGap).toBeCloseTo(10, 0);
+  await input.press('Tab');
+  await expect(input).toHaveValue('Jane Smith');
+  await expect(panel.getByRole('option')).toContainText('Jane Smith');
+  await input.fill('');
+  await input.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(input).toHaveAttribute('placeholder', 'Market trends');
+  await input.focus();
+  await expect(input).toHaveAttribute('placeholder', 'Market trends');
+  await expect(panel.getByText('Recently searched')).toHaveCount(0);
+  await input.press('Shift+Tab');
+  await expect(input).toHaveValue('');
+  await expect(input).not.toBeFocused();
+});
+
+test('article hints cycle while empty and leave a typed query and Tab navigation alone', async ({ page }) => {
+  await page.clock.install();
+  await fixture(page, 'hints');
+  const input = page.getByRole('combobox', { name: 'Search in post' });
+  await expect(input).toHaveAttribute('placeholder', 'Generative AI');
+  await page.clock.fastForward(5100);
+  await expect(input).toHaveAttribute('placeholder', 'Market trends');
+  await input.focus();
+  await expect(input).toHaveAttribute('placeholder', 'Market trends');
+  const tab = page.locator('.post-search-bar kbd');
+  const before = (await tab.boundingBox())!.x;
+  await page.clock.fastForward(5100);
+  await expect(input).toHaveAttribute('placeholder', 'Generative AI');
+  await expect(tab).toHaveAttribute('data-no-smooth-corners', 'true');
+  await expect.poll(async () => (await tab.boundingBox())!.x).toBeLessThan(before - 1);
+  await input.fill('custom');
+  await page.clock.fastForward(5100);
+  await input.press('Tab');
+  await expect(input).toHaveValue('custom');
+  await expect(input).not.toBeFocused();
+});
+
+test('filter shortcuts toggle in order and media arrows follow rows and columns', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fixture(page);
+  const input = page.getByRole('combobox', { name: 'Search in post' });
+  await input.focus();
+  const filters = page.locator('.search-panel-chips button[aria-pressed]');
+  const first = filters.first();
+  await expect(first).toHaveAttribute('aria-keyshortcuts', 'Alt+1');
+  const width = await first.evaluate(el => el.getBoundingClientRect().width);
+  await page.keyboard.down('Alt');
+  await expect(first.locator('kbd')).toBeVisible();
+  expect(await first.evaluate(el => el.getBoundingClientRect().width)).toBe(width);
+  await input.dispatchEvent('keydown', { altKey: true, code: 'Digit1', key: '¡' });
+  await page.keyboard.up('Alt');
+  await expect(first.locator('kbd')).toBeHidden();
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.search-media-tile')).toHaveCount(5);
+  for (const [key, index] of [
+    ['ArrowLeft', 0], ['ArrowUp', 0], ['ArrowRight', 1], ['ArrowRight', 2], ['ArrowRight', 2],
+    ['ArrowDown', 2], ['ArrowLeft', 1], ['ArrowDown', 4], ['ArrowDown', 4], ['ArrowUp', 1], ['ArrowLeft', 0], ['ArrowDown', 3],
+    ['ArrowLeft', 3], ['ArrowUp', 0],
+  ] as const) {
+    await input.press(key);
+    await expect(input).toHaveAttribute('aria-activedescendant', 'post-search-result-' + index);
+  }
+  await input.press('Alt+2');
+  await expect(filters.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await input.press('Alt+2');
+  await expect(filters.nth(1)).toHaveAttribute('aria-pressed', 'false');
+  for (const modifiers of [{ metaKey: true }, { ctrlKey: true }, { altKey: true, ctrlKey: true },
+    { altKey: true, shiftKey: true }, { altKey: true, isComposing: true }, { altKey: true, code: 'Digit9', key: '9' }]) {
+    const handled = await input.evaluate((el, init) => !el.dispatchEvent(new KeyboardEvent('keydown', {
+      bubbles: true, cancelable: true, key: '1', code: 'Digit1', ...init,
+    })), modifiers);
+    expect(handled).toBe(false);
+  }
+  await input.press('1');
+  await expect(input).toHaveValue('1');
+  await expect(input).toBeFocused();
+});
+
+test('media search prepares nearby rows and fades in a late thumbnail', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.setViewportSize({ width: 1180, height: 850 });
+  await fixture(page);
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/slow-thumbnail.svg', async route => {
+    await pending;
+    await route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"/>' });
+  });
+  await page.evaluate(() => {
+    const root = document.querySelector('.body-text')!;
+    root.insertAdjacentHTML('afterbegin',
+      '<img alt="Slow" src="/slow-thumbnail.svg" data-article-preview="UklGRjYAAABXRUJQVlA4ICoAAACwAQCdASoCAAIAAUAmJaACdLoABGaAAP7cUf+drYYgqX/8pX7svSTo8AA=">' +
+      '<img alt="Photo" src="/images/preview.png">'.repeat(30));
+  });
+  await page.getByRole('combobox', { name: 'Search in post' }).focus();
+  await page.getByRole('button', { name: 'Media', exact: true }).click();
+  const images = page.locator('.search-media-tile img');
+  const preview = page.locator('.search-image-preview').first();
+  try {
+    await expect(images.first()).toHaveCSS('opacity', '0');
+    await expect(preview).toHaveCSS('opacity', '1');
+    await expect(images.nth(5)).toHaveAttribute('loading', 'eager');
+    await expect(images.nth(8)).toHaveAttribute('loading', 'eager');
+    await expect(images.last()).toHaveAttribute('loading', 'lazy');
+  } finally {
+    release();
+  }
+  await expect(images.first()).toHaveCSS('transition-property', /opacity/);
+  await expect(images.first()).toHaveCSS('opacity', '1');
+  await expect(preview).toHaveCSS('opacity', '0');
+  const results = page.locator('.post-search-results');
+  await expect.poll(() => results.evaluate(el => {
+    const bar = document.querySelector('.post-search-bar')!.getBoundingClientRect();
+    const clip = el.closest('.search-panel-window')!.getBoundingClientRect();
+    const underBar = Math.min(clip.bottom, el.getBoundingClientRect().bottom) > bar.bottom;
+    const hit = document.elementFromPoint(bar.left + bar.width / 2, bar.top + bar.height / 2);
+    return underBar && !!hit?.closest('.post-search-bar');
+  })).toBe(true);
+  await results.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect(images.last()).toHaveAttribute('loading', 'eager');
+  expect(await images.last().evaluate(el => el.getBoundingClientRect().bottom <
+    document.querySelector('.post-search-bar')!.getBoundingClientRect().top)).toBe(true);
+});
+
+test('hovering another search result leaves the keyboard selection distinct', async ({ page }) => {
+  await fixture(page);
+  await page.locator('.body-text').first().evaluate(el => el.insertAdjacentHTML('beforeend', '<p>Third result</p>'));
+  const input = page.getByRole('combobox', { name: 'Search in post' });
+  await input.focus();
+  await page.locator('.search-panel').getByRole('button', { name: 'Text', exact: true }).click();
+  const rows = page.locator('.post-search-results .search-result-row');
+  await rows.nth(1).hover();
+  await expect(rows.first()).toHaveAttribute('aria-selected', 'true');
+  await expect(rows.first()).toHaveCSS('outline-style', 'solid');
+  const fill = (row: Locator) => row.evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(await fill(rows.first())).not.toBe(await fill(rows.nth(1)));
+  expect(await fill(rows.nth(1))).not.toBe(await fill(rows.nth(2)));
+  await input.press('ArrowDown');
+  await expect(rows.nth(1)).toHaveAttribute('aria-selected', 'true');
+  await expect(rows.nth(1)).toHaveCSS('outline-style', 'solid');
+  expect(await fill(rows.first())).toBe(await fill(rows.nth(2)));
+});
+
+test('search fades only overflowing edges and keeps the chosen result clear', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fixture(page);
+  await page.evaluate(() => {
+    const root = document.querySelector('.body-text')!;
+    root.insertAdjacentHTML('beforeend', '<img src="data:image/png;base64,AAAA" alt="Missing diagram">' +
+      '<p>Sample paragraph</p>'.repeat(20) + '<blockquote>Only quote</blockquote>');
+  });
+  const input = page.getByRole('combobox', { name: 'Search in post' });
+  await input.focus();
+  const panel = page.locator('.search-panel');
+  const results = panel.locator('.post-search-results');
+  const edges = () => results.evaluate(el => [el.hasAttribute('data-more-top'), el.hasAttribute('data-more-bottom')]);
+  await panel.getByRole('button', { name: 'Media', exact: true }).click();
+  await expect(results.locator('.search-media-tile img').first()).toBeVisible();
+  await expect(results.getByRole('option', { name: /Missing diagram/ }).locator('.search-media-fallback')).toBeVisible();
+  await input.press('ArrowRight');
+  await expect(input).toHaveAttribute('aria-activedescendant', 'post-search-result-1');
+  await panel.getByRole('button', { name: 'Text', exact: true }).click();
+  await expect.poll(edges).toEqual([false, true]);
+  await results.evaluate(el => { el.scrollTop = el.scrollHeight / 2; });
+  await expect.poll(edges).toEqual([true, true]);
+  await expect(results).toHaveCSS('mask-image', /linear-gradient/);
+  await results.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect.poll(edges).toEqual([true, false]);
+  await input.press('ArrowDown');
+  await expect.poll(() => results.evaluate(el => {
+    const item = el.querySelector('[aria-selected=true]')!.getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    return Math.min(item.top - box.top - parseFloat(style.scrollPaddingTop),
+      box.bottom - item.bottom - parseFloat(style.scrollPaddingBottom));
+  })).toBeGreaterThanOrEqual(-1);
+  await panel.getByRole('button', { name: 'Quotes', exact: true }).click();
+  await expect.poll(edges).toEqual([false, false]);
+});
+
+test('filter changes animate in both directions without moving the input', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await fixture(page);
+  const input = page.getByRole('combobox', { name: 'Search in post' });
+  await input.focus();
+  const panel = page.locator('.search-panel-window');
+  const media = page.getByRole('button', { name: 'Media', exact: true });
+  await expect(media).toBeVisible();
+  await page.locator('.post-search-bar').evaluate(async el => {
+    await Promise.allSettled(el.getAnimations().map(animation => animation.finished));
+  });
+  // Sample the same point in the transition regardless of the test runner's speed.
+  const start = await panel.evaluate(el => el.clientHeight);
+  const fieldTop = await input.evaluate(el => el.getBoundingClientRect().top);
+  for (const opening of [true, false]) {
+    const [before, middle, end] = await media.evaluate(async button => {
+      const el = button.closest('.search-panel-window')!;
+      const before = el.clientHeight;
+      (button as HTMLButtonElement).click();
+      for (let frame = 0; frame < 8; frame++) {
+        await new Promise(requestAnimationFrame);
+        const tween = el.getAnimations().find(a => a instanceof CSSTransition && a.transitionProperty === 'height');
+        if (!tween) continue;
+        tween.pause();
+        tween.currentTime = Number(tween.effect!.getTiming().duration) / 2;
+        const label = getComputedStyle(button.querySelector('span')!).color;
+        const icon = getComputedStyle(button.querySelector('svg path')!).fill;
+        if (icon !== label || label === getComputedStyle(button).backgroundColor) {
+          throw new Error('Filter label and icon must stay legible together during selection');
+        }
+        const middle = el.clientHeight;
+        tween.finish();
+        return [before, middle, el.clientHeight];
+      }
+      throw new Error('Expected the filter panel to resize');
+    });
+    expect(middle).toBeGreaterThan(Math.min(before, end));
+    expect(middle).toBeLessThan(Math.max(before, end));
+    if (opening) expect(end).toBeGreaterThan(start);
+    else expect(end).toBe(start);
+    expect(await input.evaluate(el => el.getBoundingClientRect().top)).toBeCloseTo(fieldTop, 0);
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await media.click();
+  // The site's reduced-motion reset uses 0.01ms to preserve transition events.
+  expect(await panel.evaluate(el => parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThan(.001);
+  await expect(input).toBeFocused();
 });

@@ -226,17 +226,17 @@
   :root[data-sesl-redesign] :is(.floating-search-bar, .post-search-bar):is(:focus-within, :has(input:not(:placeholder-shown))) { padding-inline-start: var(--sesl-space-md-100); }
   :root[data-sesl-redesign] :is(.floating-search-bar, .post-search-bar):is(:focus-within, :has(input:not(:placeholder-shown))) :is(.floating-search-icon, .post-search-icon) { display: none; }
 }
-:root[data-sesl-redesign] :is(.floating-search-input, .post-search-input) {
+:root[data-sesl-redesign] [data-search-input] {
   padding: 0 0 0 4px; font: var(--sesl-type-search); color: var(--sesl-text1); caret-color: var(--sesl-search-cursor-color);
 }
-:root[data-sesl-redesign] :is(.floating-search-input, .post-search-input)::placeholder { color: var(--sesl-text5); opacity: 1; }
+:root[data-sesl-redesign] [data-search-input]::placeholder { color: var(--sesl-text5); opacity: 1; }
 /* Bottom clear: 24dp tone-on-tone disk, high-emphasis cross, 6dp side padding. */
-:root[data-sesl-redesign] :is(.floating-search-clear, .post-search-clear) {
+:root[data-sesl-redesign] [data-search-clear] {
   width: 44px; height: 44px; flex: 0 0 44px; padding: 0; margin: 0; opacity: 1;
   background: transparent; --clear-fill: var(--sesl-sys-tone-on-tone); color: var(--sesl-sys-on-surface-container-high);
 }
-:root[data-sesl-redesign] :is(.floating-search-clear, .post-search-clear):hover { background: transparent; --clear-fill: var(--sesl-sys-tone-on-tone-high); }
-:root[data-sesl-redesign] :is(.floating-search-clear, .post-search-clear, .floating-search-filter-btn, .post-search-open):focus-visible {
+:root[data-sesl-redesign] [data-search-clear]:hover { background: transparent; --clear-fill: var(--sesl-sys-tone-on-tone-high); }
+:root[data-sesl-redesign] :is([data-search-clear], .post-search-open):focus-visible {
   outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: 2px;
 }
 :root[data-sesl-redesign] .post-search-match-badge { font: var(--sesl-type-badge); border-radius: var(--sesl-radius-full); }
@@ -260,7 +260,6 @@
   width: calc(100% - 12px); min-height: 58px; margin: 0 6px; padding: var(--sesl-space-xs-40) calc(var(--sesl-space-md-200) - 6px);
   border-radius: var(--sesl-radius-lg); color: var(--sesl-text1);
 }
-:root[data-sesl-redesign] .post-search-results button:is(:hover, [aria-selected="true"]) { background: var(--sesl-sys-tone-on-tone); }
 :root[data-sesl-redesign] .post-search-results button:focus-visible { outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: -2px; }
 :root[data-sesl-redesign] .post-search-results strong { margin-bottom: 1px; font: var(--sesl-type-search-result-title); }
 :root[data-sesl-redesign] .post-search-results button span { font: var(--sesl-type-search-result-summary); color: var(--sesl-text3); }
@@ -498,7 +497,9 @@
     --plate-tint: var(--sesl-webkit-nav-tint);
     --plate-blur: var(--sesl-webkit-nav-tone) saturate(1.64) blur(var(--sesl-blur-radius-md));
   }
-  /* A second top-layer backdrop can expose the sheet text through the menu. */
+  /* WebKit can omit the blur even when the computed filter is present.
+   * Keep article text and scrolling thumbnails out of the input surface. */
+  :root[data-sesl-redesign] :where(.post-reader) .post-search-bar,
   :root[data-sesl-redesign] dialog .ui-menu-frame[popover] .ui-menu {
     --plate-tint: var(--sesl-sys-surface-bright);
     --plate-blur: none;

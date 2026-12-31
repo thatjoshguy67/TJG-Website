@@ -27,21 +27,6 @@ export function Chip({ className = '', kind = 'choice', ...props }: ButtonHTMLAt
   return <button type="button" {...props} data-chip-kind={kind} className={sesl ? `ui-chip ui-recoil ${className}` : className || 'playground-chip'} data-smooth-corners data-smooth-effects />;
 }
 
-/** Label and removal are sibling targets. Never nest a button in a button. */
-export function EntryChip({ children, label, onRemove, hidden = false }: {
-  children: ReactNode; label: string; onRemove?: () => void; hidden?: boolean;
-}) {
-  return <div className={onRemove ? 'floating-search-filter-chip' : 'floating-search-filter'} data-chip-kind={onRemove ? 'entry' : undefined}>
-    {children}
-    {onRemove && <button type="button" className="floating-search-filter-chip-close" tabIndex={hidden ? -1 : undefined}
-      onClick={onRemove} aria-label={label}>
-      <svg data-icon-motion="close" width="8" height="8" viewBox="0 0 10 10" fill="none" aria-hidden="true">
-        <path d="M1 1L9 9M9 1L1 9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-      </svg>
-    </button>}
-  </div>;
-}
-
 /** Icon action on artwork. Keep Next's navigation for internal destinations. */
 export function IconAction({ label, className, children, href, onPress }: {
   label: string; className: string; children: ReactNode; href?: string; onPress?: () => void;

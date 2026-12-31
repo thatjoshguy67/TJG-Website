@@ -14,6 +14,7 @@ import { ChipGroup } from '../../components/ui/ChipGroup';
 import { Button } from '../../components/ui/Button';
 import { searchMatches } from '../../components/SearchMatches';
 import EmptyState from '../../components/ui/EmptyState';
+import { SettingsOutline, Text, Hashtag } from '@thatjoshguy/oneui-icons';
 import { useSearchSuggestions } from '../../components/ui/useSearchSuggestions';
 import SearchPlate from '../../components/ui/SearchPlate';
 import { changeList, ListMotion, useListQuery } from '../../components/ui/ListMotion';
@@ -24,6 +25,7 @@ import PageTransition from "../../components/ui/PageTransition";
 import GoToTop from "../../components/ui/GoToTop";
 import type { FlagDef, FlagCatalog } from '../../../lib/flagCatalog';
 
+const flagIcons = { boolean: SettingsOutline, string: Text, number: Hashtag };
 const flagTypes = [
   { value: 'boolean', label: 'Switches' },
   { value: 'string', label: 'Text and choices' },
@@ -252,7 +254,14 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
     if (filter === 'All') return true;
     return overrides.includes(flag) === (filter === 'Overridden');
   });
-  const suggestions = useSearchSuggestions(query, !selecting && query.trim().toLowerCase() === term ? visible : [], setQuery);
+  const suggestions = useSearchSuggestions(query, !selecting && query.trim().toLowerCase() === term ? visible : [], setQuery, 'flags',
+    types.map(({ label, value }) => ({
+      id: value, label, icon: flagIcons[value], selected: !!typeFilter?.includes(value),
+      select() {
+        const next = typeFilter?.includes(value) ? typeFilter.filter(type => type !== value) : [...(typeFilter ?? []), value];
+        setTypeFilter(next.length && next.length < types.length ? next : null);
+      },
+    })));
   const filtered = !!term || !!typeFilter || filter !== 'All';
   // WebKit can clamp scrollY to zero while the old controls are detached.
   // Restore in the same commit and only for mode changes, never for filtering.
@@ -378,7 +387,7 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
         <div className="section-header" />
       </div>
       {!selecting && <GoToTop />}
-      {sesl && <SearchPlate {...suggestions} semanticHint label="Search flags" placeholder="Search flags" value={query} onChange={setQuery} />}
+      {sesl && <SearchPlate layout="screen" {...suggestions} semanticHint label="Search flags" placeholder="Search flags" value={query} onChange={setQuery} />}
     </>
   );
 

@@ -2,12 +2,14 @@
 
 import { useId, useState, type InputHTMLAttributes } from 'react';
 import { searchMatches } from '../SearchMatches';
+import SearchPanel, { SearchResultContent, useRecentSearches, type SearchFilter } from './SearchPanel';
 import { SearchIcon } from './SearchIcons';
 
 type Suggestion = { key: string; name: string; description: string };
 
 /** Autocomplete from the already filtered list. Focus and the IME stay on the field. */
-export function useSearchSuggestions(query: string, results: Suggestion[], complete: (text: string) => void) {
+export function useSearchSuggestions(query: string, results: Suggestion[], complete: (text: string) => void, scope: string, filters: SearchFilter[]) {
+  const history = useRecentSearches(scope);
   const id = useId();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -20,6 +22,7 @@ export function useSearchSuggestions(query: string, results: Suggestion[], compl
   }
   function choose(option: Suggestion) {
     setHidden(true);
+    history.remember(option.name);
     complete(option.name);
   }
   const inputProps: InputHTMLAttributes<HTMLInputElement> = {
@@ -27,8 +30,7 @@ export function useSearchSuggestions(query: string, results: Suggestion[], compl
     'aria-autocomplete': 'list',
     'aria-controls': choices.length ? id : undefined,
     'aria-activedescendant': selected ? id + active : undefined,
-    onFocus() { setFocused(true); reset(); },
-    onBlur() { setFocused(false); },
+    onFocus() { history.load(); setFocused(true); reset(); },
     onInput: reset,
     onKeyDown(event) {
       if (!choices.length || event.nativeEvent.isComposing) return;
@@ -41,20 +43,22 @@ export function useSearchSuggestions(query: string, results: Suggestion[], compl
         event.preventDefault();
         event.stopPropagation();
         if (event.key === 'Enter' && selected) choose(selected);
-        else setHidden(true);
+        else {
+          if (event.key === 'Enter') history.remember(query);
+          setHidden(true);
+        }
       }
     },
   };
   const popup = choices.length ? <div id={id} role="listbox" aria-label="Search suggestions"
-    className="ui-search-suggestions ui-surface-floating" data-smooth-corners>
-    {choices.map((option, index) => <div key={option.key} id={id + index} role="option"
+    className="ui-search-suggestions">
+    {choices.map((option, index) => <div key={option.key} className="search-result-row" id={id + index} role="option"
       aria-selected={active === index} onMouseDown={event => event.preventDefault()} onClick={() => choose(option)}>
-      <SearchIcon />
-      <span><strong>{searchMatches(option.name, query)}</strong><small>{searchMatches(option.description, query)}</small></span>
-      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M15 15 5 5m0 9V5h9" />
-      </svg>
+      <SearchResultContent leading={<SearchIcon />} title={searchMatches(option.name, query)}
+        detail={searchMatches(option.description, query)} />
     </div>)}
   </div> : undefined;
-  return { inputProps, popup };
+  return { inputProps, hasActiveFilter: filters.some(filter => filter.selected), onDismiss: () => setFocused(false),
+    popup: focused && !hidden && <SearchPanel filters={filters} history={query ? undefined : history}
+      recall={term => { reset(); complete(term); }}>{popup}</SearchPanel> };
 }

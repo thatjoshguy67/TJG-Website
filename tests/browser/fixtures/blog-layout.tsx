@@ -38,9 +38,9 @@ function Fixture() {
     <main className="main-content">
       <div ref={body} className="body-text">
         <h2>Overview</h2>
-        <p>Searchable introduction.</p>
+        <p>{location.search.includes('hints') ? 'Generative AI is changing how games are made.' : 'Searchable introduction.'}</p>
         <NativeSlideshow slides={[1, 2, 3].map(index => ({ src: '/images/preview.png', alt: `Slide image ${index}` }))} />
-        <h2>A longer heading for the next section</h2>
+        <h2>{location.search.includes('hints') ? 'Market trends' : 'A longer heading for the next section'}</h2>
         <p>Searchable conclusion.</p>
         <BlogContent content={'<figure class="wp-block-image"><img src="/images/preview.png" width="200" height="400" alt="Height capped image"></figure><figure class="wp-block-video"><video width="600" height="315" controls poster="/images/preview.png"></video></figure>'} />
       </div>

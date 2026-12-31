@@ -238,7 +238,6 @@ html[data-theme="dark"] .post-search-bar {
 .ui-search-suggestions [role=option] {
   display: flex; align-items: center; gap: 12px; padding: 10px 12px; cursor: pointer; border-radius: 20px;
 }
-.ui-search-suggestions [role=option]:is(:hover,[aria-selected=true]) { background: var(--sesl-list-ripple); }
 .ui-search-suggestions svg { flex: none; color: var(--sesl-text3); }
 .ui-search-suggestions span { min-width: 0; flex: 1; }
 .ui-search-suggestions strong, .ui-search-suggestions small {

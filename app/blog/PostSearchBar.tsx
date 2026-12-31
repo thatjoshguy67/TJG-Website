@@ -1,5 +1,8 @@
 'use client';
 
+import { Audio, Video, Document as SectionIcon, Image as MediaIcon, ManageStorage, OpenSplitView, InternetWebsite, Text, Message } from '@thatjoshguy/oneui-icons';
+import SearchPanel, { SearchResultContent, useRecentSearches } from '../components/ui/SearchPanel';
+import { articleSearchHints, articleTypes, indexArticle, mediaGridIndex, resultSnippet, type ArticleType, type ArticleIndex, type ArticleResult } from './articleSearch';
 import SearchPlate from '../components/ui/SearchPlate';
 import { rankPostSections, searchWords } from '../../lib/postSearch';
 import { isArticleHeading, postHeadingOffset, scrollToPostHeading } from '../../lib/postNavigation';
@@ -8,7 +11,56 @@ import { useReadingPreferences } from './useReadingPreferences';
 import { useFlexEffects, useSesl } from '../components/ThemeProvider';
 import { searchMatches } from '../components/SearchMatches';
 
-import { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useMemo, useState, useEffect, useLayoutEffect, useRef } from 'react';
+
+const icons = { Media: MediaIcon, Graphs: ManageStorage, Embeds: OpenSplitView, Links: InternetWebsite, Text, Quotes: Message };
+
+function MediaPreview({ target, label, eager }: { target: HTMLElement; label?: string; eager: boolean }) {
+  const image = target instanceof HTMLImageElement ? target : null;
+  const video = target instanceof HTMLVideoElement ? target : null;
+  // WebKit may fetch a new, smaller candidate even when the article already
+  // has a usable copy. Only pin a candidate that actually finished loading.
+  const cached = image?.complete && image.naturalWidth ? image.currentSrc : '';
+  const src = cached || image?.getAttribute('src') || video?.poster;
+  const preview = !cached && image?.dataset.articlePreview;
+  const [failed, setFailed] = useState<string>();
+  const Icon = video ? Video : image ? MediaIcon : Audio;
+  return <>
+    {src && src !== failed ? <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img key={src} alt="" decoding="async" loading={eager ? 'eager' : 'lazy'}
+        sizes={label !== undefined ? '(max-width: 699px) 30vw, 220px' : '48px'}
+        srcSet={cached ? undefined : image?.srcset || undefined} src={src} onError={() => setFailed(src)} />
+      {preview && <span className="search-image-preview" style={{ backgroundImage: `url("data:image/webp;base64,${preview}")` }} />}
+    </> : <span className="search-media-fallback"><Icon size={22} color="currentColor" aria-hidden="true" />{label}</span>}
+    {video && src && src !== failed && <Video className="search-video-icon" size={20} color="white" aria-hidden="true" />}
+  </>;
+}
+
+function ArticleResultRow({ result, filter, query, highlight, eager }: {
+  result: ArticleResult; filter: ArticleType | null; query: string; highlight: boolean; eager: boolean;
+}) {
+  const { title, excerpt, target } = result;
+  const Icon = filter ? icons[filter] : SectionIcon;
+  let primary = title;
+  let detail = resultSnippet(excerpt, query);
+  if (filter === 'Graphs' && !query) {
+    primary = target.querySelector('.rich-blog-title')?.textContent || excerpt;
+    detail = title;
+  } else if (filter === 'Links' && target instanceof HTMLAnchorElement) {
+    const label = target.textContent?.trim();
+    const host = target.hostname.replace(/^www\./, '');
+    const path = target.pathname.split('/').filter(Boolean).pop();
+    primary = label && !/^https?:\/\//i.test(label) ? label : path || host || title;
+    detail = primary === host ? title : host || title;
+  } else if (filter === 'Quotes' || filter === 'Text' || filter === 'Embeds') {
+    primary = detail;
+    detail = title;
+  }
+  return <SearchResultContent
+    leading={filter === 'Media' ? <MediaPreview target={target} eager={eager} /> : <Icon size={22} color="currentColor" aria-hidden="true" />}
+    title={searchMatches(primary, highlight ? query : undefined)} detail={searchMatches(detail, highlight ? query : undefined)} />;
+}
 
 // The original H1 sections are rendered as H2s for the page hierarchy.
 // Search every content block: combined/portable posts can mount them later.
@@ -38,10 +90,39 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
   const [matches, setMatches] = useState<Range[]>([]);
   const matchCount = matches.length;
   const [matchIndex, setMatchIndex] = useState(0);
-  const [results, setResults] = useState<{ title: string; excerpt: string; target: HTMLElement }[]>([]);
+  const [sections, setSections] = useState<ArticleResult[]>([]);
+  const [article, setIndex] = useState<ArticleIndex>({});
+  const [filter, setFilter] = useState<ArticleType | null>(null);
+  const [searchFocused, setSearchFocused] = useState(false);
+  const [hintLimit, setHintLimit] = useState(23);
+  const [collapsedHints, setCollapsedHints] = useState<string[]>([]);
+  const hints = useMemo(() => {
+    if (!searchFocused) return collapsedHints;
+    if (filter) return articleSearchHints(article, filter, hintLimit);
+    // The full index can rank a late heading above the example already on
+    // screen. Preserve the preview order when opening the field to accept it.
+    const preview = collapsedHints.filter(hint => hint.length <= hintLimit);
+    const full = articleSearchHints(article, null, hintLimit);
+    return [...new Set([...preview, ...full])].slice(0, 3);
+  }, [searchFocused, article, filter, hintLimit, collapsedHints]);
+  const placeholder = filter ? `Search ${filter.toLowerCase()}`
+    : sesl ? 'What are you looking for?' : 'Search…';
+  const history = useRecentSearches('articles');
+  const results = useMemo(() => {
+    if (article.sections) return article.sections
+      .filter(link => link.textContent?.toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase()))
+      .map(target => ({ target, title: target.textContent!.trim(), excerpt: '' }));
+    if (!filter) return sections;
+    const terms = searchQuery.toLocaleLowerCase().trim().split(/\s+/);
+    return (article[filter] ?? []).filter(item => {
+      const text = (item.title + ' ' + item.excerpt).toLocaleLowerCase();
+      return terms.every(term => text.includes(term));
+    });
+  }, [sections, article, filter, searchQuery]);
   const [activeResult, setActiveResult] = useState(0);
   const [resultsQuery, setResultsQuery] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
+  const dismissRef = useRef<(() => void) | null>(null);
   const cancelJump = useRef<(() => void) | null>(null);
   useEffect(() => () => cancelJump.current?.(), []);
 
@@ -52,13 +133,45 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
   function goToResult(index: number) {
     const result = results[index];
     if (!result) return;
-    inputRef.current?.blur();
+    history.remember(searchQuery);
+    dismissRef.current?.();
+    if (article.sections) { result.target.click(); return; }
+    const slide = result.target.closest<HTMLElement>('[data-slide-index]');
+    if (slide) slide.closest('.native-slideshow')?.querySelectorAll<HTMLButtonElement>('.native-slideshow__dot')[Number(slide.dataset.slideIndex)]?.click();
     revealAnswer(result.target);
     requestAnimationFrame(() => scrollToHeading(result.target));
   }
-  const [searchFocused, setSearchFocused] = useState(false);
   const popup = useRef<HTMLDivElement>(null);
-  const resultsVisible = searchFocused && searchQuery.trim().length > 0 && resultsQuery === searchQuery;
+  const gallery = filter === 'Media' && !searchQuery;
+  const resultsVisible = searchFocused && (filter !== null || (!!searchQuery.trim() && (!!article.sections || resultsQuery === searchQuery)));
+  // Native lazy loading can wait until a tile crosses the nested scroll
+  // boundary. Give nearby rows a head start without fetching the whole post.
+  useEffect(() => {
+    const root = popup.current;
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    if (!root || filter !== 'Media' || !resultsVisible || !('IntersectionObserver' in window)
+      || connection?.saveData || connection?.effectiveType?.endsWith('2g')) return;
+    // Two rows of 4:3 tiles at three columns, or two compact list items.
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting) continue;
+        observer.unobserve(target);
+        (target as HTMLImageElement).loading = 'eager';
+      }
+    }, { root, rootMargin: gallery ? '50% 0px' : '120px 0px' });
+    root.querySelectorAll('img[loading="lazy"]').forEach(image => observer.observe(image));
+    return () => observer.disconnect();
+  }, [filter, gallery, resultsVisible, results]);
+  const filters = article.sections ? article.sections.map(link => ({
+    id: link.href, label: link.textContent!.trim(), icon: SectionIcon, selected: false, select: () => { dismissRef.current?.(); link.click(); },
+  })) : articleTypes.filter(type => article[type]?.length).map(type => {
+    return { id: type, label: type, icon: icons[type],
+      selected: filter === type, select: () => {
+        setActiveResult(0);
+        setFilter(filter === type ? null : type);
+        if (document.activeElement !== document.body) inputRef.current?.focus({ preventScroll: true });
+      } };
+  });
 
   // Keep keyboard navigation inside the popup. scrollIntoView would also
   // move the article behind it on mobile.
@@ -72,8 +185,12 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
     }
     const bounds = panel.getBoundingClientRect();
     const item = option.getBoundingClientRect();
-    if (item.top < bounds.top) panel.scrollTop += item.top - bounds.top;
-    else if (item.bottom > bounds.bottom) panel.scrollTop += item.bottom - bounds.bottom;
+    const style = getComputedStyle(panel);
+    const bottom = bounds.bottom - (parseFloat(style.scrollPaddingBottom) || 0);
+    const top = bounds.top + Math.min(parseFloat(style.scrollPaddingTop) || 0,
+      Math.max(0, bottom - bounds.top - item.height));
+    if (item.top < top) panel.scrollTop += item.top - top;
+    else if (item.bottom > bottom) panel.scrollTop += item.bottom - bottom;
   }, [activeResult, resultsVisible, results]);
 
   useEffect(() => {
@@ -107,12 +224,43 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
     return () => style.remove();
   }, [sesl]);
 
+  // Keep just the examples between searches, without retaining DOM targets.
+  // The article can swap between a section list and the combined reader.
+  useEffect(() => {
+    if (!enabledByDefault && !hasSavedPreferences) return;
+    let frame = 0;
+    const preview = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        setCollapsedHints(articleSearchHints(indexArticle('preview'), null, window.innerWidth < 375 ? 16 : 23));
+      });
+    };
+    preview();
+    const observer = new MutationObserver(preview);
+    document.querySelectorAll('.post-reading-content').forEach(root => observer.observe(root, { childList: true }));
+    return () => { observer.disconnect(); cancelAnimationFrame(frame); };
+  }, [enabledByDefault, hasSavedPreferences]);
+
+  useEffect(() => {
+    if (!searchFocused) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const observer = new MutationObserver(records => {
+      if (records.every(record => record.target instanceof Element && record.target.closest('.recharts-wrapper,[data-heading-link]'))) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => { setIndex(indexArticle()); setActiveResult(0); }, 150);
+    });
+    document.querySelectorAll('.post-reading-content, .body-text').forEach(root =>
+      observer.observe(root, { childList: true, subtree: true }));
+    return () => { observer.disconnect(); clearTimeout(timer); };
+  }, [searchFocused]);
+
   // CSS ranges leave React-owned text nodes intact, including during rerenders.
   useEffect(() => {
+    if (filter || article.sections) return;
     const rebuild = () => {
       CSS.highlights?.delete('post-search');
       const query = searchQuery.trim().toLocaleLowerCase();
-      if (!query) { setMatches([]); setMatchIndex(0); setResults([]); setResultsQuery(searchQuery); return; }
+      if (!query) { setMatches([]); setMatchIndex(0); setSections([]); setResultsQuery(searchQuery); return; }
       const sections: { title: string; text: string; target: HTMLElement }[] = [];
       document.querySelectorAll<HTMLElement>('.body-text').forEach(root => {
         if (root.parentElement?.closest('.body-text') || !root.getClientRects().length) return;
@@ -135,7 +283,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
         if (section.text.trim()) sections.push(section);
       });
       const terms = new Set(searchWords(query));
-      setResults(rankPostSections(sections, query).map(({ index }) => {
+      setSections(rankPostSections(sections, query).map(({ index }) => {
         const section = sections[index];
         const sentences = section.text.split(/(?<=[.!?])\s+/);
         const best = sentences.map(text => ({ text, score: searchWords(text).filter(word => terms.has(word)).length }))
@@ -180,15 +328,15 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
     if (searchQuery.trim()) document.querySelectorAll('.post-reading-content, .body-text').forEach(root =>
       observer.observe(root, {childList:true,characterData:true,subtree:true}));
     return () => { observer.disconnect(); clearTimeout(timer); CSS.highlights?.delete('post-search'); };
-  }, [searchQuery]);
+  }, [searchQuery, filter, article.sections]);
 
   // SESL find: one active occurrence in solid blue; previous/next wrap around.
   useEffect(() => {
     const range = matches[matchIndex];
-    if (!sesl || !matchCount || !range || typeof Highlight === 'undefined' || !CSS.highlights) return;
+    if (filter || !sesl || !matchCount || !range || typeof Highlight === 'undefined' || !CSS.highlights) return;
     CSS.highlights.set('post-search-active', new Highlight(range));
     return () => { CSS.highlights?.delete('post-search-active'); };
-  }, [sesl, matches, matchCount, matchIndex]);
+  }, [filter, sesl, matches, matchCount, matchIndex]);
   const stepMatch = (direction: 1 | -1) => {
     const count = matches.length;
     if (!count) return;
@@ -206,8 +354,14 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
 
   return (
     <SearchPlate enabled={enabledByDefault || hasSavedPreferences} label="Search in post"
-      placeholder={sesl ? 'What are you looking for?' : 'Search…'}
-      value={searchQuery} onChange={value => setSearchQuery(value.slice(0, 200))}
+      placeholder={placeholder} suggestions={hints} dismissRef={dismissRef} hasActiveFilter={filter !== null}
+      value={searchQuery} onChange={value => { setActiveResult(0); setSearchQuery(value.slice(0, 200)); }}
+      onDismiss={() => {
+        setCollapsedHints(filter ? articleSearchHints(article, null, hintLimit) : hints);
+        setSearchFocused(false);
+        setFilter(null);
+        setIndex({});
+      }}
       inputRef={inputRef}
       inputProps={{
         role: 'combobox',
@@ -215,32 +369,49 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
         'aria-expanded': resultsVisible && results.length > 0,
         'aria-controls': resultsVisible ? 'post-search-results' : undefined,
         'aria-activedescendant': resultsVisible && results.length ? `post-search-result-${activeResult}` : undefined,
-        onFocus: () => setSearchFocused(true),
-        onBlur: () => setSearchFocused(false),
+        autoComplete: 'off',
+        onFocus: () => {
+          if (searchFocused) return;
+          setHintLimit(window.innerWidth < 375 ? 16 : 23);
+          setIndex(indexArticle());
+          history.load();
+          setSearchFocused(true);
+        },
         onKeyDown: event => {
-          if (event.nativeEvent.isComposing) return;
-          if (resultsVisible && results.length && ['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key)) {
+          if (event.nativeEvent.isComposing || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+          const sideways = gallery && (event.key === 'ArrowLeft' || event.key === 'ArrowRight');
+          if (resultsVisible && results.length && (sideways || ['ArrowDown', 'ArrowUp', 'Enter'].includes(event.key))) {
             event.preventDefault();
             if (event.key === 'Enter') goToResult(activeResult);
+            else if (gallery) setActiveResult(index => mediaGridIndex(index, event.key, results.length));
             else setActiveResult(index => (index + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length);
           }
         },
       }}
-      popup={resultsVisible && <div ref={popup} className="post-search-results">
-        <div className="post-search-results-title" role="status">{results.length ? 'Relevant sections' : 'No matching sections. Try another word or topic.'}</div>
-        <div id="post-search-results" role="listbox" aria-label="Matching sections">
-          {results.map((result, index) => <button key={index} type="button" role="option"
-            id={`post-search-result-${index}`} aria-selected={index === activeResult}
-            onPointerDown={event => event.preventDefault()}
-            onClick={() => goToResult(index)} tabIndex={-1}>
-            <strong>{searchMatches(result.title, flexEffects ? searchQuery : undefined)}</strong>
-            <span>{searchMatches(result.excerpt, flexEffects ? searchQuery : undefined)}</span>
-          </button>)}
-        </div>
-      </div>}
+      popup={searchFocused && <SearchPanel heading={article.sections ? 'Sections' : 'Filters'} shortcuts={!article.sections}
+        filters={article.sections && searchQuery ? [] : filters} history={!filter && !searchQuery ? history : undefined}
+        recall={term => { setSearchQuery(term); setActiveResult(0); inputRef.current?.focus({ preventScroll: true }); }}>
+        {resultsVisible && <div ref={popup} className="post-search-results">
+          <div className="post-search-results-title" role="status">
+            {results.length ? <>{filter || 'Relevant sections'} <small>{results.length}</small></> : 'No matches. Try another word or filter.'}
+          </div>
+          <div id="post-search-results" role="listbox" aria-label={filter || 'Matching sections'}
+            className={gallery ? 'search-media-grid' : undefined}>
+            {results.map((result, index) => {
+              const label = gallery ? result.excerpt + ' · ' + result.title : undefined;
+              return <button key={index} type="button" role="option" className={gallery ? 'search-media-tile' : 'search-result-row'}
+                id={`post-search-result-${index}`} aria-selected={index === activeResult} aria-label={label} title={label}
+                onPointerDown={event => event.preventDefault()} onClick={() => goToResult(index)} tabIndex={-1}>
+                {gallery ? <MediaPreview target={result.target} label={result.excerpt} eager={index < 6} /> :
+                  <ArticleResultRow result={result} filter={filter} query={searchQuery} highlight={flexEffects} eager={index < 5} />}
+              </button>;
+            })}
+          </div>
+        </div>}
+      </SearchPanel>}
     >
       {/* Match count */}
-      {sesl && searchQuery && matchCount > 0 ? (
+      {!filter && sesl && searchQuery && matchCount > 0 ? (
         <span className="post-search-find" role="group" aria-label="Matches">
           <span className="post-search-find-count" role="status"><span key={`${matchIndex}-${matchCount}`}>{matchIndex + 1} of {matchCount}</span></span>
           <span className="post-search-find-divider" aria-hidden="true" />
@@ -254,7 +425,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
             </button>
           ))}
         </span>
-      ) : searchFocused && searchQuery && matchCount > 0 && (
+      ) : !filter && searchFocused && searchQuery && matchCount > 0 && (
         <span className="post-search-match-badge" title="Exact phrase matches">{matchCount}</span>
       )}
     </SearchPlate>

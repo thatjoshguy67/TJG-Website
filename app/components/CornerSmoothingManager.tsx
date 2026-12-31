@@ -18,7 +18,7 @@ let nextTargetId = 1;
 const CHIP_AND_BADGE_SELECTOR = [
   '.playground-chip', '.palette-hex-chip', '.beta-chip', '.badge',
   '.playground-badge', '.keyboard-shortcut-chip', '.post-hero-chip',
-  '.floating-search-filter-chip', '.post-search-match-badge',
+  '.post-search-match-badge',
   '.shop-product-pill', '.blog-card-pill', '.design-project-tag',
 ].join(', ');
 
@@ -28,7 +28,7 @@ const ADDITIONAL_SURFACE_SELECTOR = [
   ':root:not([data-sesl-redesign]) :is(.floating-search-bar, .post-search-bar)',
   '.post-search-clear', '.post-search-jump',
   '.post-search-results', '.post-search-results button',
-  '.floating-search-clear', '.floating-search-filter-btn',
+  '.floating-search-clear',
 ].join(', ');
 
 function inlineRadiusSignature(element: HTMLElement): string {

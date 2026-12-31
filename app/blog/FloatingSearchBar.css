@@ -114,6 +114,48 @@ html[data-theme="dark"] .floating-search-bar {
   opacity: 1;
 }
 
+.blog-search-filters {
+  display: flex;
+  min-width: 0;
+  max-width: 62%;
+  gap: 6px;
+  margin-inline-end: 6px;
+}
+
+.blog-search-filters button {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 6px;
+  padding: 6px 9px 6px 11px;
+  border: 0;
+  border-radius: 99px;
+  color: var(--background);
+  background: var(--primary);
+  font: 500 13px/18px var(--one-ui-sans-stack, var(--one-ui-sans)), sans-serif;
+  cursor: pointer;
+}
+
+.blog-search-filters span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.blog-search-filters svg { flex: none; }
+.blog-search-filters button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+@media (max-width: 699px) {
+  .blog-search-filters { max-width: calc(100% - 74px); }
+  .blog-search-filters:has(~ .floating-search-clear) { max-width: calc(100% - 114px); }
+}
+@media (max-width: 360px) {
+  .blog-search-filters { gap: 4px; }
+  .blog-search-filters button { font-size: 12px; gap: 3px; padding-inline: 7px 5px; }
+}
+@media (hover: hover) {
+  .blog-search-filters button:hover { background: color-mix(in srgb, var(--primary) 85%, var(--background)); }
+}
+
 .floating-search-clear {
   width: 26px;
   height: 26px;
@@ -136,104 +178,6 @@ html[data-theme="dark"] .floating-search-bar {
   background: color-mix(in srgb, var(--secondary) 30%, transparent);
 }
 
-.floating-search-filter-chip {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  max-width: 45%;
-  background: var(--accent-control);
-  border-radius: 999px;
-  padding: 0 0 0 12px;
-  overflow: hidden;
-}
-
-.floating-search-filter-chip-label {
-  min-width: 0;
-  background: none;
-  border: none;
-  color: var(--on-accent);
-  font-family: var(--one-ui-sans), sans-serif;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 6px 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.floating-search-filter-chip-close {
-  background: none;
-  border: none;
-  color: color-mix(in srgb, var(--on-accent) 72%, transparent);
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border-radius: 50%;
-  transition: color 0.15s ease;
-}
-
-.floating-search-filter-chip-close:hover {
-  color: #fff;
-}
-
-.floating-search-filter { flex: none; }
-.floating-search-filter-btn {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  color: var(--secondary);
-  opacity: 1;
-  transition: opacity 0.15s ease, background 0.15s ease;
-  border-radius: 50%;
-}
-
-.floating-search-filter-btn[data-sorted] { color: var(--sesl-sys-primary, var(--accent)); }
-.floating-search-filter-btn:hover {
-  background: color-mix(in srgb, var(--secondary) 12%, transparent);
-}
-
-.ui-dialog-body:has(> .blog-filter-options) {
-  padding-inline: var(--sesl-space-sm-50);
-  overscroll-behavior: contain;
-}
-.blog-filter-options {
-  --option-inset: var(--sesl-space-sm-70);
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  text-align: start;
-}
-.blog-filter-options legend {
-  padding: 10px var(--option-inset) 4px;
-  color: var(--sesl-text4, var(--secondary));
-  font: var(--sesl-type-subheader);
-}
-.blog-filter-options [data-row-kind="radio"] {
-  /* Centre the 20px radio in the rounded end of a 48px row. */
-  min-height: var(--sesl-space-lg-600);
-  padding-inline: var(--option-inset);
-  background: transparent;
-}
-/* The 32px compound control has 6px of transparent space around its 20px ring. */
-.blog-filter-options .ui-compound { margin-inline: -6px calc(var(--option-inset) - 6px); }
-.blog-filter-options label > input { margin-inline: 0 var(--option-inset); }
-.blog-filter-options .ui-row-content { padding-inline: 0; }
-.dialogue-body:has(.blog-filter-options) { max-height: 60dvh; overflow-y: auto; }
-
 /* The playground embeds the same control inside its column. */
 body .floating-search-anchor.floating-search-anchor--inline {
   position: relative;
@@ -249,3 +193,9 @@ body .floating-search-anchor.floating-search-anchor--inline {
   max-width: none;
   padding: 0;
 }
+
+.floating-search-anchor--inline .search-panel {
+  position: static;
+  margin-bottom: 16px;
+}
+.floating-search-anchor--inline .search-panel::before { display: none; }

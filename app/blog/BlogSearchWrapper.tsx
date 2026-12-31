@@ -49,7 +49,7 @@ export function BlogSearchProvider({ initialPage, children }: { initialPage: Blo
   useEffect(() => {
     function remember(event: MouseEvent) {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
-          !(event.target instanceof Element) || !event.target.closest('.blog-posts-slide-wrapper a[href]')) return;
+          !(event.target instanceof Element) || !event.target.closest('.blog-posts-slide-wrapper a[href], .search-blog-results a[href]')) return;
       const unsettled = loading || !!error;
       const blogIndex = {
         path: location.pathname, searchQuery, activeCategory, sort, layout, result, top: window.scrollY,

@@ -1,0 +1,476 @@
+/* The transparent tail extends behind the article. Only the controls intercept taps. */
+.search-panel {
+  --panel-inset: 24px;
+  --visible-height: var(--post-search-visible-height, 100dvh);
+  position: absolute;
+  inset-inline: 0;
+  --field-gap: 28px;
+  --below-field: calc(24px + env(safe-area-inset-bottom, 0px));
+  --result-tail: calc(var(--field-gap) + var(--sesl-search-plate-height, 56px) + var(--search-keyboard-gap, var(--below-field)));
+  bottom: calc(100% + var(--field-gap));
+  --panel-gap: 24px;
+  box-sizing: border-box;
+  --panel-limit: min(470px, var(--visible-height) - 136px);
+  font-family: var(--one-ui-sans-stack, var(--one-ui-sans)), sans-serif;
+  color: var(--primary);
+  pointer-events: auto;
+  isolation: isolate;
+}
+.floating-search-positioner > .search-panel { inset-inline: 20px; }
+.search-panel ~ :is(.post-search-bar, .floating-search-bar) {
+  position: relative;
+  z-index: 1;
+}
+.search-panel::before {
+  --fade: min(240px, 30dvh);
+  content: '';
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  inset: calc(-1 * var(--fade)) -8px calc(-140px - env(safe-area-inset-bottom, 0px));
+  /* Fade the tint and blur together so the page stays visible behind the
+     controls. Use a solid surface when the browser or reader disables blur. */
+  background: var(--background);
+  --vertical-fade: linear-gradient(to bottom,
+    transparent,
+    rgb(0 0 0 / .06) calc(var(--fade) * .16),
+    rgb(0 0 0 / .24) calc(var(--fade) * .33),
+    rgb(0 0 0 / .76) calc(var(--fade) * .67),
+    rgb(0 0 0 / .94) calc(var(--fade) * .84),
+    black var(--fade));
+  mask-image: var(--vertical-fade);
+}
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  :root:not([data-progressive-blur="false"]) .search-panel::before {
+    --panel-blur: blur(calc(5px * var(--blur-cap, 1)));
+    --opening-tint: color-mix(in srgb, var(--background) 35%, transparent);
+    -webkit-backdrop-filter: var(--panel-blur);
+    backdrop-filter: var(--panel-blur);
+    background: color-mix(in srgb, var(--background) var(--panel-tint, 65%), transparent);
+  }
+  .search-panel:has(.post-search-results, .search-blog-results, .ui-search-suggestions) {
+    --panel-tint: 76%;
+  }
+}
+/* Keep secondary text readable over both the page and a highlighted row. */
+.search-panel :is(.post-search-results, .search-blog-results, .ui-search-suggestions) {
+  --secondary: color-mix(in srgb, var(--primary) 82%, var(--background));
+  --sesl-text3: var(--secondary);
+  --sesl-text4: var(--secondary);
+}
+:root[data-sesl-redesign] .search-panel ~ :is(.post-search-bar, .floating-search-bar) {
+  --sesl-text5: var(--sesl-text3);
+  --secondary: var(--sesl-text3);
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root:not([data-progressive-blur="false"]) .search-panel::before {
+    --panel-blur: none;
+    --opening-tint: var(--background);
+    background: var(--background);
+  }
+}
+.search-panel-title {
+  text-shadow: 0 0 4px var(--background);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 27px;
+  margin-bottom: 12px;
+}
+.search-panel-chips {
+  /* Samsung Gallery 15.9.02.2 shares search_filter_chip_color with
+     search_history_chip_color. Android alpha bytes are last in CSS. */
+  color-scheme: light dark;
+  --chip-fill: light-dark(#e4e4e7, #252528);
+  --chip-hover: light-dark(#d6d6d8, #363639);
+  --chip-text: light-dark(#2f2f2f, #fcfcfc);
+  --chip-remove-fill: light-dark(#17171a0d, #fcfcff1a);
+  --chip-remove-icon: light-dark(#404040, #bfbfbf);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(to right, transparent, black var(--fade-left, 0px),
+    black calc(100% - var(--fade-right, 0px)), transparent);
+  padding-block: 4px;
+  margin-block: -4px;
+}
+html[data-theme="light"] .search-panel-chips { color-scheme: light; }
+html[data-theme="dark"] .search-panel-chips { color-scheme: dark; }
+.search-panel-chips[data-more-left] { --fade-left: 28px; }
+.search-panel-chips[data-more-right] { --fade-right: 28px; }
+.search-panel-chips > * {
+  background: var(--chip-fill);
+  flex: none;
+  display: flex;
+  align-items: center;
+  border-radius: 99px;
+  max-width: 92%;
+}
+.search-panel-chips button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 8px;
+  min-width: 0;
+  font: 450 12px/16px var(--one-ui-sans-stack, var(--one-ui-sans)), sans-serif;
+  color: var(--chip-text);
+  border: none;
+  border-radius: 99px;
+  cursor: pointer;
+}
+.search-panel-chips button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.search-panel-chips svg { flex: none; }
+.search-panel-chips kbd {
+  display: none;
+  flex: 0 0 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  font: inherit;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+.search-panel[data-show-shortcuts] [data-filter-key] svg { display: none; }
+.search-panel[data-show-shortcuts] [data-filter-key] kbd { display: block; }
+/* Invert the whole chip in one frame. The site's SVG colour transition
+   otherwise leaves a light icon on a light surface during selection. */
+.search-panel-chips button[aria-pressed] svg path { transition: none; }
+.search-panel-chips button[aria-pressed=true] { background: var(--primary); color: var(--background); }
+.search-recent button:first-child { background: transparent; padding: 3px 6px 3px 8px; }
+.search-recent button:last-child {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin-inline-end: 2px;
+  background: var(--chip-remove-fill);
+  color: var(--chip-remove-icon);
+}
+.search-panel button:focus-visible, .search-panel a:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+@media (hover:hover) {
+  .search-panel-chips > :is(button[aria-pressed=false], .search-recent):hover { background: var(--chip-hover); }
+  .search-recent button:last-child:hover { background: color-mix(in srgb, var(--chip-remove-icon) 12%, var(--chip-remove-fill)); }
+}
+.search-panel-window {
+  /* Let the last chip row travel into place without moving the panel or
+     changing the content height measured by ResizeObserver. */
+  --clip-tail: var(--panel-enter-offset, 0px);
+  box-sizing: content-box;
+  padding-inline: var(--panel-inset);
+  padding-bottom: var(--clip-tail);
+  margin-bottom: calc(-1 * var(--clip-tail));
+  overflow: clip;
+  max-height: var(--panel-limit);
+}
+/* Results already extend farther, behind the floating field. */
+.search-panel-window:has(.post-search-results, .search-blog-results, .ui-search-suggestions) {
+  --clip-tail: var(--result-tail);
+}
+.search-panel-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--panel-gap);
+  max-height: var(--panel-limit);
+}
+.search-panel-content > [role=group] { flex: none; min-width: 0; }
+:root[data-sesl-redesign] .search-panel :is(.post-search-results, .ui-search-suggestions),
+:root .search-panel :is(.post-search-results, .ui-search-suggestions, .search-blog-results) {
+  position: static;
+  box-sizing: content-box;
+  margin-inline: -12px;
+  margin-bottom: calc(-1 * var(--result-tail));
+  min-height: 0;
+  max-height: min(320px, var(--visible-height) * .45);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  --result-fade: 24px;
+  scroll-padding-block: var(--result-fade) var(--result-tail);
+  pointer-events: auto;
+  box-shadow: none;
+  --plate-solid: transparent;
+  --plate-tint: transparent;
+  --plate-blur: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 0 0 var(--result-tail);
+  border-radius: 0;
+}
+.search-panel :is([data-more-top], [data-more-bottom]) {
+  mask-image: linear-gradient(to bottom, transparent, black var(--fade-top, 0px),
+    black calc(100% - var(--fade-bottom, 0px)), transparent);
+}
+.search-panel [data-more-top] { --fade-top: min(20%, var(--result-fade)); }
+.search-panel [data-more-bottom] { --fade-bottom: var(--result-tail); }
+
+/* Align headings and previews with the filter labels. The surrounding
+   12px is reserved for the hover surface and keyboard focus outline. */
+:root .search-panel .post-search-results-title {
+  padding: 0 12px 10px;
+  font: 700 20px/27px var(--one-ui-sans-stack, var(--one-ui-sans)), sans-serif;
+  color: var(--primary);
+}
+.search-panel .post-search-results-title small {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--secondary);
+}
+.search-panel .search-blog-results [role=status],
+:root .search-panel .post-search-results-title:not(:has(small)) {
+  color: var(--secondary);
+  padding: 8px 12px;
+  font-size: 15px;
+  font-weight: 450;
+}
+:root .search-panel .search-media-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding-inline: 12px;
+}
+:root .search-panel button.search-media-tile {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  min-height: 0;
+  aspect-ratio: 4 / 3;
+  border-radius: clamp(14px, 2vw, 22px);
+  background: var(--container-background);
+}
+.search-media-tile img, .search-result-visual img, .search-image-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.search-image-preview {
+  background: center / cover no-repeat;
+  pointer-events: none;
+}
+img[data-ready] + .search-image-preview { opacity: 0; }
+.search-media-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgb(128 128 128 / 20%);
+}
+.search-media-tile[aria-selected=true]::after {
+  box-shadow: inset 0 0 0 2px var(--primary), inset 0 0 0 4px var(--background);
+}
+.search-panel button .search-media-fallback {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  text-align: center;
+  font-size: 13px;
+  padding-inline: 6px;
+  overflow-wrap: anywhere;
+}
+.search-media-fallback svg { display: block; margin: 0 auto 4px; }
+.search-video-icon { position: absolute; bottom: 8px; left: 8px; filter: drop-shadow(0 1px 3px #000); }
+
+:root .search-panel .search-panel-content .search-result-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 18px;
+  text-decoration: none;
+  color: var(--primary);
+}
+.search-panel .search-result-row > .search-result-visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--sesl-sys-surface-container, var(--container-background));
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: var(--sesl-text2, var(--primary));
+}
+.search-panel .search-result-row > .search-result-visual:has(img, .search-media-fallback),
+.search-panel .search-blog-results .search-result-visual { width: 48px; height: 48px; border-radius: 14px; }
+.search-result-visual .search-media-fallback svg { margin: 0; }
+.search-result-row > svg { color: var(--secondary); }
+.search-panel .search-result-row .search-result-copy { display: grid; gap: 2px; }
+.search-panel .search-result-row .search-result-copy :is(strong,small) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  color: var(--primary);
+  font: 550 16px/1.3 var(--one-ui-sans-stack, var(--one-ui-sans)), sans-serif;
+  margin: 0;
+}
+.search-panel .search-result-row .search-result-copy small {
+  color: var(--secondary);
+  font-size: 14px;
+  font-weight: 430;
+  line-height: 1.4;
+}
+@media (hover: hover) {
+  .search-panel .search-result-row:hover {
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
+  }
+  .search-media-tile:hover img { filter: brightness(1.08); }
+}
+/* Enter activates the selected row even when the pointer rests on another. */
+.search-panel .search-result-row:is([aria-selected=true], [data-active=true], :focus-visible) {
+  background: color-mix(in srgb, var(--primary) 14%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--primary) 68%, transparent);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .search-panel :is(.search-media-tile, .search-result-visual) img {
+    transition: opacity 150ms ease-out, transform 220ms ease-out;
+  }
+  .search-panel :is(.search-media-tile, .search-result-visual) img:not([data-ready]) { opacity: 0; }
+  .search-image-preview { transition: opacity 150ms ease-out; }
+  .search-media-tile:hover img { transform: scale(1.04); }
+  .search-media-tile:active img { transform: scale(.98); }
+}
+@media (max-width:699px) {
+  .search-panel {
+    --panel-inset: 12px;
+    --panel-gap: 18px;
+    --field-gap: 20px;
+    --below-field: calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .floating-search-positioner > .search-panel {
+    inset-inline: 0;
+    --below-field: 12px;
+    --panel-gap: clamp(8px, var(--visible-height) - 400px, 18px);
+  }
+  .floating-search-positioner .search-panel-title {
+    margin-bottom: clamp(2px, var(--visible-height) - 400px, 8px);
+  }
+  .floating-search-positioner .search-panel-chips { gap: 6px; }
+  .floating-search-positioner .search-panel-chips button[aria-pressed] { padding-inline: 8px; }
+  .search-panel::before { inset-inline: -16px; bottom: -200px; }
+  .search-panel-title { margin-bottom: 8px; }
+}
+@media (pointer:coarse) {
+  .search-panel-chips button { min-height: 36px; font-size: 14px; padding-inline: 12px; }
+  .search-recent button:last-child { width: 30px; min-height: 30px; margin-inline-end: 3px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  /* Keep the blur sampling the page from frame one. Fading the parent
+     would isolate its backdrop until the animation finishes. */
+  .search-panel::before { animation: search-panel-fade 180ms ease-out; }
+  .search-panel-window {
+    --panel-enter-offset: 6px;
+    transition: height 320ms cubic-bezier(.22, .8, .25, 1);
+  }
+  .search-panel-content > * { animation: search-panel-in 220ms ease-out; }
+  .search-panel-chips button[aria-pressed] { transition: scale 200ms ease-out; }
+  .search-recent button { transition: background-color 160ms ease; }
+  .search-panel-chips button[aria-pressed]:active { scale: .94; }
+  .search-panel-chips button[aria-pressed=true] svg { animation: search-chip-select 260ms ease-out; }
+  @keyframes search-chip-select { from { scale: .8; } 55% { scale: 1.12; } }
+  @keyframes search-panel-fade { from { background-color: var(--opening-tint, var(--background)); } }
+  @keyframes search-panel-in { from { opacity: 0; transform: translateY(var(--panel-enter-offset)); } }
+}
+
+/* A fixed search field follows the actual content box, including the gap
+   beside an optional reader sidebar. The fade bleeds out by the field inset. */
+:root body :is(.post-search-anchor,.floating-search-anchor)[data-content-aligned] {
+  left: var(--search-left);
+  right: auto;
+  width: var(--search-width);
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: 8px;
+  box-sizing: border-box;
+}
+:root body :is(.post-search-anchor,.floating-search-anchor)[data-content-aligned] :is(.post-search-positioner,.floating-search-positioner) {
+  max-width: none;
+  padding: 0;
+}
+:root body [data-content-aligned] .search-panel { inset-inline: 0; }
+/* Keep full contrast under the entire column, then fade through the gutter.
+   The reader leaves 44px between the article and its sidebar. */
+@media (min-width: 700px) {
+  [data-content-aligned] .search-panel::before {
+    --feather: 40px;
+    inset-inline: calc(-8px - var(--feather));
+    mask-image: var(--vertical-fade), linear-gradient(to right,
+      transparent, black var(--feather), black calc(100% - var(--feather)), transparent);
+    mask-composite: intersect;
+  }
+}
+@media (max-width: 699px) {
+  [data-content-aligned] .search-panel::before {
+    inset-inline: calc(-8px - var(--search-left)) auto;
+    width: 100vw;
+  }
+}
+
+/* Full-screen search shades the whole viewport while keeping the controls
+   clear of the desktop rail and mobile safe areas. */
+@media (min-width: 700px) {
+  :root body .post-search-anchor[data-search-layout="screen"]:focus-within {
+    --search-gutter: 20px;
+    inset-inline: var(--desktop-rail-offset) 0;
+    padding-inline: var(--search-gutter);
+  }
+  :root body .post-search-anchor[data-search-layout="screen"]:focus-within .post-search-positioner {
+    max-width: none;
+    padding-inline: 0;
+  }
+  [data-search-layout="screen"] .search-panel::before {
+    inset-inline: auto calc(-1 * var(--search-gutter));
+    width: 100vw;
+  }
+}
+
+body:has(.search-panel) .ui-go-to-top { display: none; }
+:root body .floating-search-anchor[data-content-aligned][data-fab-state="open"] {
+  width: var(--search-width);
+  max-width: none;
+}
+@media (max-height: 420px) {
+  .search-panel { --field-gap: 12px; --panel-gap: 12px; }
+  .search-panel-title { font-size: 16px; line-height: 20px; margin-bottom: 6px; }
+}
+
+/* Keep the backdrop and rows at their final width while the field expands.
+   The phone FAB has its own handoff animation. */
+@media (min-width: 700px) {
+  :root body .floating-search-anchor:not(.floating-search-anchor--inline) .floating-search-positioner,
+  :root[data-sesl-redesign] body .post-search-anchor .post-search-positioner {
+    max-width: none;
+  }
+  .floating-search-anchor:not(.floating-search-anchor--inline) .floating-search-bar,
+  :root[data-sesl-redesign] .post-search-field .post-search-bar {
+    margin-inline: auto;
+    max-width: 440px;
+  }
+  .floating-search-anchor:not(.floating-search-anchor--inline):focus-within .floating-search-bar,
+  :root[data-sesl-redesign] .post-search-field:focus-within .post-search-bar {
+    max-width: 100%;
+  }
+}
+@media (min-width: 700px) and (prefers-reduced-motion: no-preference) {
+  .floating-search-anchor:not(.floating-search-anchor--inline) .floating-search-bar,
+  :root[data-sesl-redesign] .post-search-field .post-search-bar {
+    transition: max-width 340ms cubic-bezier(.22, .8, .25, 1), background-color 200ms ease, box-shadow 200ms ease;
+  }
+}

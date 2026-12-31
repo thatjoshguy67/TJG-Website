@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useEffectEvent, useLayoutEffect, useRef, useSyncExternalStore, type RefObject } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useSyncExternalStore, type FocusEvent, type RefObject } from 'react';
 import { searchFab, useSearchFab } from '../../../lib/searchFab';
 import { useSesl } from '../ThemeProvider';
 import { useExitCompletion } from './useExitCompletion';
@@ -16,7 +16,9 @@ function subscribe(update: () => void) {
 type Options = {
   inputRef?: RefObject<HTMLInputElement | null>;
   inline?: boolean;
-  editing?: boolean;
+  shortcutEnabled?: boolean;
+  expanded: boolean;
+  hasSearch: boolean;
   visible?: boolean;
   onOpen?: () => void;
   onClose?: () => void;
@@ -24,8 +26,8 @@ type Options = {
 };
 
 /** Shared IME, shortcut and FAB ownership. Preserve the query when closing,
- * like Twidget's floating search. A modal temporarily owns Back and focus. */
-export function useSearchView({ inputRef: fieldRef, inline, editing, visible = true, onOpen, onClose, onShortcut }: Options) {
+ * like Twidget's floating search. */
+export function useSearchView({ inputRef: fieldRef, inline, expanded, hasSearch, shortcutEnabled = true, visible = true, onOpen, onClose, onShortcut }: Options) {
   const localRef = useRef<HTMLInputElement>(null);
   const inputRef = fieldRef ?? localRef;
   const anchorRef = useRef<HTMLDivElement>(null);
@@ -63,22 +65,44 @@ export function useSearchView({ inputRef: fieldRef, inline, editing, visible = t
   useLayoutEffect(() => {
     if (!fabMode) return;
     if (!visible) return searchFab.suppress();
-    return searchFab.register(() => focus());
-  }, [fabMode, visible]);
+    const unregister = searchFab.register(() => focus());
+    // Crossing the phone breakpoint while typing must not hide the focused field.
+    if (inputRef.current === document.activeElement) searchFab.open();
+    return unregister;
+  }, [fabMode, visible, inputRef]);
 
+  const mobileOpen = mobile && !inline && (fabMode ? fabState === 'open' : expanded);
+  const dismissing = useRef(false);
   function collapse() {
-    if (editing || !fabMode || !open || closing) return;
-    searchFab.startClosing();
+    if (dismissing.current) return;
+    dismissing.current = true;
+    if (fabState === 'open') searchFab.startClosing();
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && anchorRef.current?.contains(active)) active.blur();
     onClose?.();
-    inputRef.current?.blur();
+    dismissing.current = false;
+  }
+  function onBlur(event: FocusEvent<HTMLElement>) {
+    if (event.currentTarget.contains(event.relatedTarget)) return;
+    // The IME can release focus without moving it to another control.
+    if (mobileOpen && hasSearch && !event.relatedTarget) return;
+    collapse();
   }
   useExitCompletion(searchBarRef, fabMode && closing, () => {
     if (searchFab.getState().closing) searchFab.close();
   });
 
   const dismiss = useEffectEvent(collapse);
+  const keyboardHidden = useEffectEvent(() => {
+    if (!hasSearch) collapse();
+  });
   useEffect(() => {
-    if (fabState !== 'open' || editing) return;
+    if (!mobileOpen) return;
+    // Outside taps still dismiss after the input has already lost focus.
+    const outside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !anchorRef.current?.contains(event.target)) dismiss();
+    };
+    document.addEventListener('pointerdown', outside, true);
     // CloseWatcher lets Android Back dismiss search without fake history entries.
     const Watcher = (window as Window & { CloseWatcher?: new () => EventTarget & { destroy(): void } }).CloseWatcher;
     const watcher = Watcher && new Watcher();
@@ -90,19 +114,20 @@ export function useSearchView({ inputRef: fieldRef, inline, editing, visible = t
     const resize = () => {
       const wasRaised = raised;
       raised = keyboardVisible();
-      if (wasRaised && !raised && document.hasFocus() && viewport?.scale === 1) dismiss();
+      if (wasRaised && !raised && document.hasFocus() && viewport?.scale === 1) keyboardHidden();
     };
     viewport?.addEventListener('resize', resize);
     return () => {
       watcher?.destroy();
+      document.removeEventListener('pointerdown', outside, true);
       viewport?.removeEventListener('resize', resize);
     };
-  }, [fabState, editing]);
+  }, [mobileOpen]);
 
   const shortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (editing || event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.shiftKey ||
+    if (event.defaultPrevented || event.isComposing || event.repeat || event.altKey || event.shiftKey ||
         document.querySelector('dialog[open]')) return;
-    if (event.key === 'Escape' && fabState === 'open') {
+    if (event.key === 'Escape' && mobileOpen) {
       event.preventDefault();
       collapse();
       return;
@@ -112,7 +137,6 @@ export function useSearchView({ inputRef: fieldRef, inline, editing, visible = t
     const input = inputRef.current;
     if (input && input === document.activeElement) {
       collapse();
-      input.blur();
       return;
     }
     onShortcut?.();
@@ -121,10 +145,11 @@ export function useSearchView({ inputRef: fieldRef, inline, editing, visible = t
     input?.select();
   });
   useEffect(() => {
+    if (!shortcutEnabled) return;
     const handle = (event: KeyboardEvent) => shortcut(event);
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
-  }, []);
+  }, [shortcutEnabled]);
 
-  return { inputRef, anchorRef, searchBarRef, mobile, fabState, collapse };
+  return { inputRef, anchorRef, searchBarRef, mobile, fabState, collapse, onBlur };
 }

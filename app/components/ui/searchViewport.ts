@@ -8,6 +8,7 @@ export function followSearchViewport(anchor: HTMLElement) {
   const reset = () => {
     anchor.style.removeProperty('top');
     anchor.style.removeProperty('bottom');
+    anchor.style.removeProperty('--search-keyboard-gap');
   };
   const update = () => {
     frame = 0;
@@ -17,6 +18,7 @@ export function followSearchViewport(anchor: HTMLElement) {
       const extent = anchor.getBoundingClientRect().bottom - anchor.offsetTop;
       anchor.style.top = `${Math.round(visibleBottom - extent - 8)}px`;
       anchor.style.bottom = 'auto';
+      anchor.style.setProperty('--search-keyboard-gap', '8px');
     } else {
       reset();
     }

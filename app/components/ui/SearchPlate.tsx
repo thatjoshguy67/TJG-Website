@@ -1,47 +1,59 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from 'react';
+import { useEffect, useImperativeHandle, useLayoutEffect, useState, type InputHTMLAttributes, type ReactNode, type RefObject } from 'react';
 import { searchFab } from '../../../lib/searchFab';
 import { useSearchView } from './useSearchView';
 import { useSesl } from '../ThemeProvider';
-import SearchShortcutChip from '../SearchShortcutChip';
-import { SearchIcon, SearchClearIcon } from './SearchIcons';
+import SearchField from './SearchField';
 import './SearchPlate.css';
 
 interface SearchPlateProps {
+  layout?: 'screen' | 'content';
   enabled?: boolean;
   semanticHint?: boolean;
   label: string;
   placeholder: string;
+  suggestions?: string[];
   value: string;
   onChange: (value: string) => void;
   inputRef?: RefObject<HTMLInputElement | null>;
   inputProps?: InputHTMLAttributes<HTMLInputElement>;
   popup?: ReactNode;
+  dismissRef?: RefObject<(() => void) | null>;
+  hasActiveFilter?: boolean;
+  onDismiss?: () => void;
   children?: ReactNode;
 }
 
 /** The edge FAB and expanding desktop field share a single input across breakpoints. */
 export default function SearchPlate({
-  enabled = true, semanticHint = false, label, placeholder, value, onChange, inputRef: fieldRef, inputProps, popup, children,
+  layout = 'content', enabled = true, semanticHint = false, label, placeholder, suggestions, value, onChange, inputRef: fieldRef, inputProps, popup, dismissRef, hasActiveFilter, onDismiss, children,
 }: SearchPlateProps) {
   const sesl = useSesl();
-  const positionerRef = useRef<HTMLDivElement>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileOpening, setMobileOpening] = useState(false);
   const [searchFocused, setSearchFocused] = useState(false);
   const [shortcutOpen, setShortcutOpen] = useState(false);
-  const [typed, setTyped] = useState(Boolean(value));
+  const [hintIndex, setHintIndex] = useState(0);
   const visible = enabled || shortcutOpen;
   const openMobile = () => { setMobileOpen(true); setMobileOpening(true); };
-  const dismiss = () => { setMobileOpen(false); setMobileOpening(false); setShortcutOpen(false); };
-  const { inputRef, anchorRef, searchBarRef, fabState, collapse, mobile } = useSearchView({
-    visible, inputRef: fieldRef, onOpen: openMobile, onClose: dismiss,
+  const { inputRef, anchorRef, searchBarRef, fabState, collapse, onBlur, mobile } = useSearchView({
+    visible, inputRef: fieldRef, onOpen: openMobile,
+    expanded: mobileOpen || searchFocused, hasSearch: !!value.trim() || !!hasActiveFilter,
+    onClose() {
+      setMobileOpen(false);
+      setMobileOpening(false);
+      setShortcutOpen(false);
+      if (suggestions) setHintIndex(i => i + 1);
+      onDismiss?.();
+    },
     onShortcut() {
       setShortcutOpen(true);
       if (mobile) openMobile();
     },
   });
+
+  useImperativeHandle(dismissRef, () => collapse, [collapse]);
 
   useEffect(() => {
     if (!shortcutOpen || mobile) return;
@@ -55,14 +67,6 @@ export default function SearchPlate({
     if (!bar) return;
     let cancelled = false;
 
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.target instanceof Node && !positionerRef.current?.contains(event.target)) dismiss();
-    };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); dismiss(); }
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('keydown', onKeyDown);
     const focusAfterExpansion = async () => {
       // Read layout to start the CSS transition before checking its completion.
       // Recheck after cancellation: rotating/resizing can replace a transition.
@@ -81,8 +85,6 @@ export default function SearchPlate({
     void focusAfterExpansion();
     return () => {
       cancelled = true;
-      document.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('keydown', onKeyDown);
     };
   }, [mobileOpen, inputRef, searchBarRef]);
 
@@ -90,70 +92,49 @@ export default function SearchPlate({
     if (fabState === 'closed' && mobileOpen) searchFab.open();
   }, [fabState, mobileOpen]);
 
-  if (!visible) return null;
-
   const hidden = fabState === 'closed' || fabState === 'closing';
-  const input = (
-    <input
-      ref={inputRef}
-      type="text"
-      role="searchbox"
-      {...inputProps}
-      className="post-search-input"
-      tabIndex={mobileOpening || hidden ? -1 : undefined}
-      placeholder={placeholder}
-      aria-label={label}
-      aria-keyshortcuts="Meta+k Control+k"
-      title={label}
-      onFocus={event => { setSearchFocused(true); inputProps?.onFocus?.(event); }}
-      onBlur={event => { setSearchFocused(false); inputProps?.onBlur?.(event); }}
-      value={value}
-      onChange={event => {
-        if (semanticHint && event.target.value) setTyped(true);
-        onChange(event.target.value);
-      }}
-    />
-  );
+  const count = suggestions?.length ?? 0;
+  // Keep the clock on the plate so rotating a hint doesn't rebuild results.
+  // Restart the interval on focus so there's time to accept the current hint.
+  useEffect(() => {
+    if (!visible || hidden || value || count < 2) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let timer: number | undefined;
+    const sync = () => {
+      window.clearInterval(timer);
+      if (!document.hidden && !reduced.matches) {
+        timer = window.setInterval(() => setHintIndex(i => (i + 1) % count), 5000);
+      }
+    };
+    sync();
+    reduced.addEventListener('change', sync);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      window.clearInterval(timer);
+      reduced.removeEventListener('change', sync);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [visible, hidden, value, count, searchFocused, suggestions]);
+
+  if (!visible) return null;
+  const suggestion = count && !value ? suggestions?.[hintIndex % count] : undefined;
   return (
-    <div ref={anchorRef} className="post-search-anchor" data-shortcut-open={shortcutOpen}
+    <div ref={anchorRef} className="post-search-anchor" data-search-layout={layout} data-shortcut-open={shortcutOpen}
       data-fab-handoff={fabState === 'closing' ? 'open' : fabState}>
-      <div ref={positionerRef} className="post-search-positioner">
+      <div className="post-search-positioner">
         <div className="post-search-field" data-mobile-open={mobileOpen} data-mobile-opening={mobileOpening}
-          onBlur={event => {
-            if (event.currentTarget.contains(event.relatedTarget)) return;
+          onBlur={onBlur} onKeyDown={event => {
+            if (event.key !== 'Escape' || event.nativeEvent.isComposing || event.defaultPrevented) return;
+            event.preventDefault();
             collapse();
-            dismiss();
           }}>
           {popup}
-          <div ref={searchBarRef} className="post-search-bar" aria-hidden={hidden || undefined}
-            onKeyDown={event => {
-              if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
-              event.preventDefault();
-              if (event.target instanceof HTMLElement) event.target.blur();
-            }}>
-            <SearchIcon className="post-search-icon" />
-            {sesl && semanticHint ? <span className="ui-search-editor">
-              {searchFocused && !value && placeholder && (
-                <span className="ui-search-hint" data-typed={typed || undefined} aria-hidden="true">
-                  <span data-text={placeholder}>{placeholder}</span>
-                </span>
-              )}
-              {input}
-            </span> : input}
-            <SearchShortcutChip focused={searchFocused} />
-            {children}
-            {value && <button type="button" className="post-search-clear" aria-label="Clear search"
-              tabIndex={hidden ? -1 : undefined}
-              onMouseDown={event => event.preventDefault()}
-              onClick={() => {
-                onChange('');
-                inputRef.current?.focus({ preventScroll: true });
-              }}>
-              {sesl ? <SearchClearIcon /> : <svg data-icon-motion="close" width="14" height="14" viewBox="0 0 24 24" fill="none"
-                stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
-                <path d="M18 6 6 18M6 6l12 12" />
-              </svg>}
-            </button>}
+          <div ref={searchBarRef} className="post-search-bar" aria-hidden={hidden || undefined}>
+            <SearchField variant="post" inputRef={inputRef} inputProps={inputProps}
+              label={label} placeholder={placeholder} suggestion={suggestion} value={value} onChange={onChange}
+              semanticHint={semanticHint} hidden={hidden} opening={mobileOpening} onFocusChange={setSearchFocused}>
+              {children}
+            </SearchField>
           </div>
         </div>
         {!sesl && <button type="button" className="post-search-open" aria-label="Open post search"
