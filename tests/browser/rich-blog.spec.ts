@@ -491,6 +491,20 @@ test('shared draft preview keeps media within the canvas and isolates legacy mar
   }
 });
 
+test('Figma waits until the deck clears the floating search area', async ({ page }) => {
+  await page.route('https://embed.figma.com/deck/test', route =>
+    route.fulfill({ contentType: 'text/html', body: '<p>Deck ready</p>' }));
+  await page.setViewportSize({ width: 1280, height: 1010 });
+  await fixture(page, 'figma-scroll');
+  const link = page.getByText('Deck preview');
+  await link.evaluate(el => window.scrollBy({ top: el.getBoundingClientRect().top - innerHeight + 185, behavior: 'instant' }));
+  // More than 35% of the deck is in the viewport, partly behind search.
+  await page.waitForTimeout(350);
+  await expect(page.locator('.blog-embed-slot iframe')).toHaveCount(0);
+  await link.scrollIntoViewIfNeeded();
+  await expect(page.frameLocator('.blog-embed-slot iframe').getByText('Deck ready')).toBeVisible();
+});
+
 test('reader skips fly-by embeds and preserves a player after stopping', async ({ page }) => {
   let starts = 0;
   await page.route('https://www.youtube.com/embed/test', route => {

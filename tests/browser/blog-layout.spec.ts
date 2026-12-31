@@ -704,6 +704,39 @@ test('media search prepares nearby rows and fades in a late thumbnail', async ({
     document.querySelector('.post-search-bar')!.getBoundingClientRect().top)).toBe(true);
 });
 
+test('long article search defers distant previews and supports scroll and keyboard jumps', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fixture(page);
+  await page.locator('.body-text').first().evaluate(root => root.insertAdjacentHTML('beforeend',
+    `<p>Paragraph for search ${'long lines '.repeat(20)}</p>`.repeat(150) +
+    '<img alt="Photo" src="/images/preview.png">'.repeat(90)));
+  const input = page.getByRole('combobox', { name: 'Search in post' });
+  await input.focus();
+  const results = page.locator('.post-search-results');
+  const options = results.getByRole('option');
+  await page.getByRole('button', { name: 'Media', exact: true }).click();
+  expect(await options.count()).toBeGreaterThanOrEqual(90);
+  await expect(options.first().locator('img')).toBeVisible();
+  await expect(options.last().locator('img')).toHaveCount(0);
+  await results.evaluate(el => { el.scrollTop = el.scrollHeight; });
+  await expect(options.last().locator('img')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Text', exact: true }).click();
+  expect(await options.count()).toBeGreaterThanOrEqual(150);
+  await expect(options.last().locator('strong')).toHaveCount(0);
+  await input.press('ArrowUp');
+  await expect(options.last()).toHaveAttribute('aria-selected', 'true');
+  await expect(options.last().locator('strong')).toBeInViewport();
+  await expect(options.nth(-2).locator('strong')).toBeVisible();
+  await expect.poll(() => results.evaluate(el => el.scrollHeight - el.clientHeight - el.scrollTop)).toBeLessThanOrEqual(1);
+  await input.press('ArrowDown');
+  await expect(options.first()).toHaveAttribute('aria-selected', 'true');
+  await expect(options.first().locator('strong')).toBeInViewport();
+  await input.fill('Paragraph for search');
+  await expect(options).toHaveCount(150);
+  await expect(options.first()).toContainText('Paragraph for search');
+});
+
 test('hovering another search result leaves the keyboard selection distinct', async ({ page }) => {
   await fixture(page);
   await page.locator('.body-text').first().evaluate(el => el.insertAdjacentHTML('beforeend', '<p>Third result</p>'));

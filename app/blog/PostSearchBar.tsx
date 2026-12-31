@@ -11,11 +11,11 @@ import { useReadingPreferences } from './useReadingPreferences';
 import { useFlexEffects, useSesl } from '../components/ThemeProvider';
 import { searchMatches } from '../components/SearchMatches';
 
-import { useMemo, useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { memo, useMemo, useState, useEffect, useLayoutEffect, useRef } from 'react';
 
 const icons = { Media: MediaIcon, Graphs: ManageStorage, Embeds: OpenSplitView, Links: InternetWebsite, Text, Quotes: Message };
 
-function MediaPreview({ target, label, eager }: { target: HTMLElement; label?: string; eager: boolean }) {
+const MediaPreview = memo(function MediaPreview({ target, label, eager }: { target: HTMLElement; label?: string; eager: boolean }) {
   const image = target instanceof HTMLImageElement ? target : null;
   const video = target instanceof HTMLVideoElement ? target : null;
   // WebKit may fetch a new, smaller candidate even when the article already
@@ -35,9 +35,9 @@ function MediaPreview({ target, label, eager }: { target: HTMLElement; label?: s
     </> : <span className="search-media-fallback"><Icon size={22} color="currentColor" aria-hidden="true" />{label}</span>}
     {video && src && src !== failed && <Video className="search-video-icon" size={20} color="white" aria-hidden="true" />}
   </>;
-}
+});
 
-function ArticleResultRow({ result, filter, query, highlight, eager }: {
+const ArticleResultRow = memo(function ArticleResultRow({ result, filter, query, highlight, eager }: {
   result: ArticleResult; filter: ArticleType | null; query: string; highlight: boolean; eager: boolean;
 }) {
   const { title, excerpt, target } = result;
@@ -60,6 +60,71 @@ function ArticleResultRow({ result, filter, query, highlight, eager }: {
   return <SearchResultContent
     leading={filter === 'Media' ? <MediaPreview target={target} eager={eager} /> : <Icon size={22} color="currentColor" aria-hidden="true" />}
     title={searchMatches(primary, highlight ? query : undefined)} detail={searchMatches(detail, highlight ? query : undefined)} />;
+});
+
+// Leave cheap, named options in the listbox so native scrolling and keyboard
+// jumps work even on long posts. Mount previews and rich rows just ahead of
+// the scroll position, keeping them mounted to preserve measured heights.
+function ResultOptions({ results, gallery, filter, query, highlight, active, select }: {
+  results: ArticleResult[]; gallery: boolean; filter: ArticleType | null; query: string;
+  highlight: boolean; active: number; select: (index: number) => void;
+}) {
+  const list = useRef<HTMLDivElement>(null);
+  const [loaded, setLoaded] = useState(() => new Set<number>());
+  const bottomOffset = useRef<number | null>(null);
+  // A jump to the end can fill in several variable-height rows above the
+  // selected option. Keep it clear of the search bar unless the user moved.
+  useLayoutEffect(() => {
+    const root = list.current?.parentElement;
+    if (root && bottomOffset.current === root.scrollTop) root.scrollTop = root.scrollHeight;
+    bottomOffset.current = null;
+  }, [loaded]);
+  // Five rows of thumbnails or about two screens of text.
+  const initial = gallery ? 15 : 10;
+  const eagerCount = gallery ? 6 : 5;
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  const preload = filter === 'Media' && !connection?.saveData && !connection?.effectiveType?.endsWith('2g');
+  const observeFrom = preload ? eagerCount : initial;
+  useEffect(() => {
+    const root = list.current?.parentElement;
+    if (!root || results.length <= observeFrom || !('IntersectionObserver' in window)) return;
+    const observer = new IntersectionObserver(entries => {
+      const nearby = entries.filter(entry => entry.isIntersecting);
+      if (!nearby.length) return;
+      const indices = nearby.map(({ target }) => {
+        observer.unobserve(target);
+        return Number(target.getAttribute('data-result-index'));
+      });
+      if (!gallery && root.scrollTop > 0 && root.scrollHeight - root.clientHeight - root.scrollTop <= 1) {
+        bottomOffset.current = root.scrollTop;
+      }
+      setLoaded(previous => {
+        const next = new Set(previous);
+        for (const index of indices) next.add(index);
+        return next;
+      });
+    }, { root, rootMargin: gallery ? '50% 0px' : '360px 0px' });
+    root.querySelectorAll('[data-result-index]').forEach(item => observer.observe(item));
+    return () => observer.disconnect();
+  }, [results, observeFrom, gallery]);
+
+  return <div ref={list} id="post-search-results" role="listbox" aria-label={filter || 'Matching sections'}
+    className={gallery ? 'search-media-grid' : undefined}>
+    {results.map((result, index) => {
+      const ready = index < initial || index === active || loaded.has(index) || !('IntersectionObserver' in window);
+      const eager = index < eagerCount || (preload && loaded.has(index));
+      const label = gallery ? result.excerpt + ' · ' + result.title : undefined;
+      return <button key={index} type="button" role="option" className={gallery ? 'search-media-tile' : 'search-result-row'}
+        data-result-index={index >= observeFrom ? index : undefined}
+        style={!ready && !gallery ? { height: 82 } : undefined}
+        id={`post-search-result-${index}`} aria-selected={index === active}
+        aria-label={ready || gallery ? label : resultSnippet(result.excerpt, query) + ' · ' + result.title} title={label}
+        onPointerDown={event => event.preventDefault()} onClick={() => select(index)} tabIndex={-1}>
+        {ready && (gallery ? <MediaPreview target={result.target} label={label} eager={eager} /> :
+          <ArticleResultRow result={result} filter={filter} query={query} highlight={highlight} eager={eager} />)}
+      </button>;
+    })}
+  </div>;
 }
 
 // The original H1 sections are rendered as H2s for the page hierarchy.
@@ -113,6 +178,7 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
       .filter(link => link.textContent?.toLocaleLowerCase().includes(searchQuery.trim().toLocaleLowerCase()))
       .map(target => ({ target, title: target.textContent!.trim(), excerpt: '' }));
     if (!filter) return sections;
+    if (!searchQuery.trim()) return article[filter] ?? [];
     const terms = searchQuery.toLocaleLowerCase().trim().split(/\s+/);
     return (article[filter] ?? []).filter(item => {
       const text = (item.title + ' ' + item.excerpt).toLocaleLowerCase();
@@ -144,24 +210,6 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
   const popup = useRef<HTMLDivElement>(null);
   const gallery = filter === 'Media' && !searchQuery;
   const resultsVisible = searchFocused && (filter !== null || (!!searchQuery.trim() && (!!article.sections || resultsQuery === searchQuery)));
-  // Native lazy loading can wait until a tile crosses the nested scroll
-  // boundary. Give nearby rows a head start without fetching the whole post.
-  useEffect(() => {
-    const root = popup.current;
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    if (!root || filter !== 'Media' || !resultsVisible || !('IntersectionObserver' in window)
-      || connection?.saveData || connection?.effectiveType?.endsWith('2g')) return;
-    // Two rows of 4:3 tiles at three columns, or two compact list items.
-    const observer = new IntersectionObserver(entries => {
-      for (const { target, isIntersecting } of entries) {
-        if (!isIntersecting) continue;
-        observer.unobserve(target);
-        (target as HTMLImageElement).loading = 'eager';
-      }
-    }, { root, rootMargin: gallery ? '50% 0px' : '120px 0px' });
-    root.querySelectorAll('img[loading="lazy"]').forEach(image => observer.observe(image));
-    return () => observer.disconnect();
-  }, [filter, gallery, resultsVisible, results]);
   const filters = article.sections ? article.sections.map(link => ({
     id: link.href, label: link.textContent!.trim(), icon: SectionIcon, selected: false, select: () => { dismissRef.current?.(); link.click(); },
   })) : articleTypes.filter(type => article[type]?.length).map(type => {
@@ -391,22 +439,12 @@ export default function PostSearchBar({ enabledByDefault = true }: { enabledByDe
       popup={searchFocused && <SearchPanel heading={article.sections ? 'Sections' : 'Filters'} shortcuts={!article.sections}
         filters={article.sections && searchQuery ? [] : filters} history={!filter && !searchQuery ? history : undefined}
         recall={term => { setSearchQuery(term); setActiveResult(0); inputRef.current?.focus({ preventScroll: true }); }}>
-        {resultsVisible && <div ref={popup} className="post-search-results">
+        {resultsVisible && <div ref={popup} className="post-search-results" data-no-smooth-corners="">
           <div className="post-search-results-title" role="status">
             {results.length ? <>{filter || 'Relevant sections'} <small>{results.length}</small></> : 'No matches. Try another word or filter.'}
           </div>
-          <div id="post-search-results" role="listbox" aria-label={filter || 'Matching sections'}
-            className={gallery ? 'search-media-grid' : undefined}>
-            {results.map((result, index) => {
-              const label = gallery ? result.excerpt + ' · ' + result.title : undefined;
-              return <button key={index} type="button" role="option" className={gallery ? 'search-media-tile' : 'search-result-row'}
-                id={`post-search-result-${index}`} aria-selected={index === activeResult} aria-label={label} title={label}
-                onPointerDown={event => event.preventDefault()} onClick={() => goToResult(index)} tabIndex={-1}>
-                {gallery ? <MediaPreview target={result.target} label={result.excerpt} eager={index < 6} /> :
-                  <ArticleResultRow result={result} filter={filter} query={searchQuery} highlight={flexEffects} eager={index < 5} />}
-              </button>;
-            })}
-          </div>
+          <ResultOptions key={gallery ? 'gallery' : filter} results={results} gallery={gallery} filter={filter}
+            query={searchQuery} highlight={flexEffects} active={activeResult} select={goToResult} />
         </div>}
       </SearchPanel>}
     >
