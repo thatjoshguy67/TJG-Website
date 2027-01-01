@@ -1,12 +1,11 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useSelectionPanel } from '@thatjoshguy/oneui/composition';
 import EmptyState from './EmptyState';
 import { searchMatches } from '../SearchMatches';
 import { Badge, EditText, ExpandableGroup, Subtabs } from './Controls';
-import { useOverlayDismiss } from './useOverlayDismiss';
-import { SelectionActions, SelectionToolbar, useSelection, useSelectionPress } from './Selection';
-import { changeList, ListMotion, useListQuery } from './ListMotion';
+import { SelectionActions, SelectionToolbar } from './Selection';
+import { changeList, ListMotion } from './ListMotion';
 import { CheckboxRow, ItemGroup } from './Rows';
 
 type Option = { key: string; name: string };
@@ -14,23 +13,7 @@ type Option = { key: string; name: string };
 export default function SelectionPanel({ options, label, action, onApply }: {
   options: Option[]; label: string; action: string; onApply: (keys: string[]) => void;
 }) {
-  const panel = useRef<HTMLDivElement>(null);
-  const selection = useSelection(options.map(option => option.key));
-  const { selected, toggle } = selection;
-  const press = useSelectionPress(key => toggle([key], true), selection, true);
-  const [query, setQuery] = useState('');
-  const [tab, setTab] = useState<'all' | 'selected'>('all');
-  const term = useListQuery(query);
-  const visible = options.filter(option => tab !== 'selected' || selected.includes(option.key))
-    .filter(option => option.name.toLowerCase().includes(term));
-  function clear() {
-    selection.clear();
-    setTab('all');
-  }
-  useOverlayDismiss(selected.length > 0, panel, () => {
-    clear();
-    panel.current?.querySelector<HTMLElement>('.ui-selection-toolbar input')?.focus({ preventScroll: true });
-  });
+  const { panel, selection, selected, toggle, press, query, setQuery, tab, setTab, term, visible, clear } = useSelectionPanel(options);
 
   return <ExpandableGroup label={label} onCollapse={clear}>
     <div className="ui-selection" ref={panel}>

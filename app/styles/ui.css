@@ -1,3 +1,27 @@
+/* Resolve the kit's semantic roles from the current site theme and custom accent. */
+:root {
+  --oneui-font-family: var(--sesl-font-family);
+  --oneui-bg: var(--sesl-sys-background);
+  --oneui-surface: var(--sesl-sys-surface);
+  --oneui-text: var(--sesl-text1);
+  --oneui-secondary: var(--sesl-text3);
+  --oneui-subtab-fill: var(--sesl-subtab-fill);
+  --oneui-accent: var(--sesl-sys-primary);
+  --oneui-inactive: var(--sesl-sys-surface-container-higher);
+  --oneui-orange: var(--sesl-sys-orange);
+  --oneui-ripple: var(--sesl-state-pressed-on-surface);
+  --oneui-custom-accent: var(--custom-accent);
+}
+
+[data-now-bar] {
+  --oneui-font-family: var(--one-ui-sans);
+  --oneui-surface: var(--container-background);
+}
+html[data-theme="dark"] [data-now-bar] { --oneui-now-glass: rgb(10 14 28 / 18%); }
+html[data-theme="light"] [data-now-bar] { --oneui-now-glass: rgb(10 20 38 / 48%); }
+
+.theme-card-preview .oneui-theme-preview { border-radius: inherit; }
+
 /* SESL9 component contracts for the web. Geometry, motion and colour roles come
  * from sesl-tokens.css; legacy site classes (.list, .panel, .blog-button…) remain
  * available unchanged. Values in comments name the SESL resource they follow. */
@@ -38,9 +62,10 @@
   margin: 0; padding: var(--sesl-space-xs-40) var(--sesl-list-padding-start) var(--sesl-space-sm-80);
   color: var(--sesl-text4); font: var(--sesl-type-caption);
 }
+.ui-group, .ui-expand { border-radius: var(--ui-radius-group); background: var(--sesl-content-surface); }
 .ui-group {
   position: relative; display: flex; flex-direction: column; width: 100%; min-width: 0; box-sizing: border-box;
-  overflow: hidden; border-radius: var(--ui-radius-group); background: var(--sesl-content-surface); container-type: inline-size;
+  overflow: hidden; container-type: inline-size;
 }
 
 /* ------------------------------------------------------------------ */
@@ -102,22 +127,36 @@ a.ui-row:any-link { color: var(--sesl-text1); }
 @container (max-width: 250px) {
   .ui-row { --sesl-list-padding-start: 12px; --sesl-list-padding-end: 2px; --sesl-list-divider-inset: 10px; }
 }
-/* Match the library's narrowest layout. Let the text wrap beside the
- * fixed-width switch at phone widths, including with larger text. */
+/* A reset and switch need the same space in selection and edit modes. */
+[data-row-accessories="reset"] .ui-row-inner { flex-wrap: wrap; }
+[data-row-accessories="reset"] .ui-row-trailing {
+  min-width: calc(74px + var(--sesl-list-widget-padding-start) + var(--sesl-list-widget-padding-end));
+  box-sizing: border-box;
+}
+[data-row-accessories="reset"] .ui-row-trailing .ui-compound { margin-inline: 0; }
+@container (max-width: 24rem) {
+  [data-row-editor] .ui-row-content { flex-basis: 100%; padding-bottom: 0; }
+  [data-row-editor] .ui-row-trailing { margin-inline-start: auto; padding-block: var(--sesl-space-sm-60); max-width: 100%; }
+}
+/* Keep compact controls beside the text down to the SESL stacking threshold. */
 @container (width < 195px) {
   .ui-row[data-row-kind="switch"] .ui-row-inner { flex-wrap: wrap; }
-  .ui-row[data-row-kind="switch"] .ui-row-content { flex-basis: 100%; padding-bottom: 0; }
-  .ui-row[data-row-kind="switch"] .ui-row-trailing { margin-inline-start: auto; padding-block: var(--sesl-space-sm-60); }
+  .ui-row[data-row-kind="switch"] .ui-row-content,
+  [data-row-accessories] .ui-row-inner:has(.ui-row-trailing) .ui-row-content { flex-basis: 100%; padding-bottom: 0; }
+  .ui-row[data-row-kind="switch"] .ui-row-trailing,
+  [data-row-accessories] .ui-row-trailing { margin-inline-start: auto; padding-block: var(--sesl-space-sm-60); }
+  [data-row-accessories] .ui-row-trailing { max-width: 100%; }
 }
 @container (max-width: 20rem) {
   .ui-row[data-row-kind="information"] .ui-row-trailing { max-width: 100%; }
 }
 
 /* Empty state (Gallery NoItemView): centred on the page, no panel. */
-.ui-empty-state { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 15vh 45px; text-align: center; }
-.ui-empty-state-label { margin: 0; font: 400 var(--sesl-font-size-md)/1.35 var(--sesl-font-family); color: var(--sesl-text3); }
-.ui-empty-state-description { margin: 0; font: 400 var(--sesl-font-size-2xs)/calc(1em + 4px) var(--sesl-font-family); color: var(--sesl-text4); }
-.ui-empty-state-action { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 6px; }
+.ui-empty-state { padding-inline: 45px; }
+.ui-empty-state > div:first-child { display: flex; flex-direction: column; gap: 10px; }
+.ui-empty-state :is(h1, h2) { margin: 0; font: 400 var(--sesl-font-size-md)/1.35 var(--sesl-font-family); color: var(--sesl-text3); }
+.ui-empty-state p { margin: 0; font: 400 var(--sesl-font-size-2xs)/calc(1em + 4px) var(--sesl-font-family); color: var(--sesl-text4); }
+
 
 /* Go-to-top (sesl_go_to_top_*): 40dp, 24dp above the floating controls. */
 .ui-go-to-top {
@@ -163,19 +202,16 @@ a.ui-row:any-link { color: var(--sesl-text1); }
 /*  Buttons: high (filled), medium (neutral contained), low (flat)    */
 /* ------------------------------------------------------------------ */
 .ui-button {
-  --ui-button-fill: var(--sesl-sys-primary-high);
-  --ui-button-ink: var(--on-accent);
-  display: inline-flex; justify-content: center; align-items: center; gap: var(--sesl-space-xs-40);
-  max-width: 100%; min-height: 36px; box-sizing: border-box; padding: var(--sesl-space-xs-40) var(--sesl-space-sm-80); /* 16/8dp, min 36dp */
-  border: 0; border-radius: var(--sesl-radius-md); /* sesl_button_corner_radius 18dp */
-  color: var(--ui-button-ink); background-color: var(--ui-button-fill);
-  font: var(--sesl-type-button); text-decoration: none; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  --oneui-control: var(--sesl-sys-primary-high);
+  --oneui-link: var(--sesl-sys-primary-bright);
+  --oneui-on-accent: var(--on-accent);
+  --oneui-divider: var(--sesl-sys-surface-container);
+  font: var(--sesl-type-button);
 }
-a.ui-button:any-link { color: var(--ui-button-ink); }
+a.ui-button:any-link { color: var(--oneui-ink, var(--oneui-on-accent)); }
 .ui-button--high { --ui-state-color: var(--sesl-state-pressed-on-color); }
-.ui-button--medium { --ui-button-fill: var(--sesl-sys-surface-container); --ui-button-ink: var(--sesl-text1); } /* sesl_btn_background_color */
-.ui-button--low { --ui-button-fill: transparent; --ui-button-ink: var(--sesl-sys-primary-bright); }
-.ui-button--compact { border-radius: 16px; } /* sesl_button_small_corner_radius */
+/* Compact site actions use the same hit area with smaller corners. */
+.ui-button--compact { min-height: 36px; padding: var(--sesl-space-xs-40) var(--sesl-space-sm-80); }
 .ui-button:disabled { opacity: var(--sesl-disabled-alpha); cursor: default; }
 .ui-button:focus-visible, .ui-chip:focus-visible::before { outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: calc(-1 * var(--sesl-focus-stroke-width)); }
 
@@ -204,10 +240,12 @@ a.ui-button:any-link { color: var(--ui-button-ink); }
 /* ------------------------------------------------------------------ */
 /*  Switch: 32x20 track, 16dp thumb inside 20dp bounds, 12dp travel   */
 /* ------------------------------------------------------------------ */
-/* Only the input/menu item is interactive; the track is a shared drawing. */
-.switch.ui-switch { display: inline-flex; position: relative; flex: 0 0 auto; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -12px -6px; touch-action: pan-y; }
-.ui-switch > input { position: absolute; width: 100%; height: 100%; inset: 0; margin: 0; opacity: 0; pointer-events: none; }
-.ui-switch:has(input:focus-visible) .ui-switch-indicator { outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: 2px; } /* sesl_switch_focus_stroke_gap */
+.ui-switch-host { display: inline-flex; align-items: center; }
+.ui-switch { margin: -12px -6px; }
+.ui-switch > input:focus-visible + .oneui-switch-track {
+  outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color);
+}
+/* Non-interactive drawing for menu items. */
 .ui-switch-indicator {
   --switch-travel: 12px;
   --switch-track-off: var(--sesl-sys-surface-container-higher); /* sesl_switch_track_off_color #a3a3a7 / #636368 */
@@ -225,14 +263,10 @@ a.ui-button:any-link { color: var(--ui-button-ink); }
   /* Position 300ms standard; press shrink .25->.2 (scale .8) 200ms; overlay 100/350ms. */
   transition: translate 300ms var(--sesl-ease-standard), scale 200ms cubic-bezier(.4, 0, .6, 1), box-shadow 350ms var(--sesl-ease-recoil-fade);
 }
-.ui-switch:is(.is-active, .is-pressed) { --knob-scale: .8; }
-/* 13.5dp hotspot overlay around the thumb bounds (scaled with the thumb). */
-.ui-switch:is(.is-active, .is-pressed) .ui-switch-thumb { box-shadow: 0 0 0 4.4px var(--sesl-state-pressed-on-surface); transition-duration: 300ms, 200ms, 100ms; }
-.ui-switch.is-dragging .ui-switch-thumb { transition: scale 200ms cubic-bezier(.4, 0, .6, 1), box-shadow 100ms linear; }
-.ui-switch:has(input:disabled) .ui-switch-indicator { --switch-track-off: #99999e66; --switch-track-on: color-mix(in srgb, var(--sesl-sys-primary) 40%, transparent); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ui-switch:has(input:disabled) .ui-switch-indicator { --switch-track-off: #63636866; } :root:not([data-theme="light"]) .ui-switch:has(input:disabled) .ui-switch-thumb { background-color: #858585; } }
-html[data-theme="dark"] .ui-switch:has(input:disabled) .ui-switch-indicator { --switch-track-off: #63636866; }
-html[data-theme="dark"] .ui-switch:has(input:disabled) .ui-switch-thumb { background-color: #858585; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ui-switch:has(input:disabled) .oneui-switch-thumb { background-color: #858585; }
+}
+html[data-theme="dark"] .ui-switch:has(input:disabled) .oneui-switch-thumb { background-color: #858585; }
 
 /* ------------------------------------------------------------------ */
 /*  Floating surfaces and the SESL9.5 decorative rim                  */
@@ -346,7 +380,7 @@ a.ui-menu-item:any-link { color: var(--sesl-text1); }
 }
 /* Safari paints document content beyond the fixed viewport under its bars.
    Keep the scrim in document coordinates while the dialog stays fixed. */
-:is(.ui-dialog, #hero-now-bar dialog)::backdrop {
+:is(.ui-dialog, [data-now-bar] dialog)::backdrop {
   position: absolute;
   inset: -100lvh 0;
   translate: 0 var(--scrim-scroll, 0px);

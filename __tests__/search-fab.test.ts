@@ -12,6 +12,14 @@ describe('routeHasSearchFab', () => {
     expect(routeHasSearchFab('/settings/feature-flags/')).toBe(true);
   });
 
+  it('offers search on the showcase and full gallery, outside the individual examples', () => {
+    for (const path of ['/playground', '/playground/', '/playground/all', '/playground/all/']) {
+      expect(routeHasSearchFab(path)).toBe(true);
+    }
+    expect(routeHasSearchFab('/playground/switch')).toBe(false);
+    expect(routeHasSearchFab('/playground/search-field')).toBe(false);
+  });
+
   it('sends it away everywhere else', () => {
     for (const path of [null, '/', '/shop', '/settings', '/settings/feature-flags/extra', '/blogroll', '/blog/a/b/c']) {
       expect(routeHasSearchFab(path)).toBe(false);

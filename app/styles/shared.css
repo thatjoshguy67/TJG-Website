@@ -1606,7 +1606,10 @@ body.nav-collapsed .desktop-nav-shadow {
     transition-timing-function: cubic-bezier(0.22, 1.35, 0.36, 1), ease-out, linear;
     transition-delay: 0ms;
   }
+}
 
+/* The rail itself can also be embedded without the fixed mobile shell. */
+@media screen {
   .mobile-nav-tabs {
     --mobile-nav-rail-padding: 8px;
     --mobile-nav-animation-duration: 560ms;
@@ -2245,26 +2248,9 @@ mask-image: linear-gradient(to bottom, black 0%, transparent 100%) !important;
 -webkit-mask-image: linear-gradient(to bottom, black 0%, transparent 100%) !important;
 }
 
-.settings-layout,
-.card-columns-layout {
-  display: grid;
-  column-gap: 24px;
-  align-items: start;
+.oneui-columns {
   justify-content: center;
   align-self: center;
-  width: 100%;
-  max-width: 1144px;
-  /* Split only when two usable columns fit inside the navigation gutter. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
-}
-.settings-column,
-.card-column {
-  width: 100%;
-  max-width: 560px;
-  justify-self: center;
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
 }
 
 * {

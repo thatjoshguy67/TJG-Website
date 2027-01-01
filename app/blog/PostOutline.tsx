@@ -1,7 +1,8 @@
 'use client';
 
-import { memo, useEffect, useMemo, useId, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
+import { memo, useEffect, useId, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { TableOfContents } from '@thatjoshguy/oneui';
 import { ArrowRight, Link, Selected } from '@thatjoshguy/oneui-icons';
 import { copyHeadingLink } from '../../lib/articleActions';
 import { headingSlug } from '../../lib/headings';
@@ -22,18 +23,11 @@ const wideSnapshot = () => matchMedia(WIDE).matches;
 const desktopSnapshot = () => matchMedia(DESKTOP).matches;
 const serverSnapshot = () => false;
 type Heading = { id: string; title: string; depth: number; element: HTMLElement };
-type OutlineNode = Heading & { children: OutlineNode[] };
 
-function outlineTree(headings: Heading[]) {
-  const roots: OutlineNode[] = [], parents: OutlineNode[] = [];
-  for (const heading of headings) {
-    const node = { ...heading, children: [] };
-    while (parents.length && parents.at(-1)!.depth >= heading.depth) parents.pop();
-    (parents.at(-1)?.children || roots).push(node);
-    parents.push(node);
-  }
-  return roots;
-}
+const outlineClasses = {
+  root: 'reader-section', fold: 'reader-fold', panel: 'post-outline-panel', scroll: 'post-outline-scroll',
+  branch: 'reader-branch', row: 'post-outline-row', title: 'post-outline-title', expand: 'post-outline-expand',
+};
 
 /** The page's authored headings only; rich-block labels never become sections. */
 function collectHeadings(root: HTMLElement): Heading[] {
@@ -54,23 +48,13 @@ export default function PostOutline() {
   const desktop = useSyncExternalStore(subscribeDesktop, desktopSnapshot, serverSnapshot);
   const wide = useSyncExternalStore(subscribeWide, wideSnapshot, serverSnapshot);
   const [sources, setSources] = useState<Source[]>([]);
-  const [expandedContents, setExpandedContents] = useState(true);
-  const contents = useRef<HTMLDivElement>(null);
   const anchor = useRef<HTMLSpanElement>(null), shell = useRef<HTMLDivElement>(null), trigger = useRef<HTMLButtonElement>(null), panel = useRef<HTMLElement>(null);
   const markers = useRef<HTMLDivElement>(null);
   const panelScroll = useRef<HTMLDivElement>(null);
   const [headings, setHeadings] = useState<Heading[]>([]), [active, setActive] = useState(''), [open, setOpen] = useState(false);
   const pinned = useRef(false), suppressFocus = useRef(false), closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cancelJump = useRef<(() => void) | undefined>(undefined);
-  const [expansion, setExpansion] = useState<{ active: string; overrides: Record<string, boolean> }>({ active: '', overrides: {} });
   const id = useId();
-  const tree = useMemo(() => outlineTree(headings), [headings]);
-  const activePath = new Set<string>();
-  let depth = Infinity;
-  for (let index = headings.findIndex(heading => heading.id === active); index >= 0; index--) {
-    const heading = headings[index];
-    if (heading.depth < depth) { activePath.add(heading.id); depth = heading.depth; }
-  }
 
   useEffect(() => {
     const media = matchMedia(DESKTOP);
@@ -161,26 +145,6 @@ export default function PostOutline() {
     return () => { observer.disconnect(); resize.disconnect(); clearTimeout(settleTimer); cancelAnimationFrame(trackFrame); cancelAnimationFrame(collectFrame); window.removeEventListener('scroll', scheduleTrack); window.removeEventListener('resize', scheduleTrack); for (const heading of current) heading.element.classList.remove('post-linkable-heading'); pinned.current = false; };
   }, [desktop, wide]);
 
-  useEffect(() => {
-    const list = contents.current;
-    if (!list) return;
-    const reveal = () => {
-      const row = list.querySelector<HTMLElement>('[aria-current=location]');
-      if (!row || list.contains(document.activeElement) || row.closest('[inert]')) return;
-      const bounds = list.getBoundingClientRect(), rect = row.getBoundingClientRect();
-      if (rect.top < bounds.top || rect.bottom > bounds.bottom) {
-        list.scrollBy({
-          top: rect.top - bounds.top - (list.clientHeight - rect.height) / 2,
-          behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-        });
-      }
-    };
-    reveal();
-    const settled = (event: TransitionEvent) => { if (event.propertyName === 'grid-template-rows') reveal(); };
-    list.addEventListener('transitionend', settled);
-    return () => list.removeEventListener('transitionend', settled);
-  }, [active, wide, headings, expandedContents]);
-
   useEffect(() => () => { clearTimeout(closeTimer.current); cancelJump.current?.(); }, []);
   useEffect(() => {
     const selected = markers.current?.querySelector<HTMLElement>('[data-current=true]');
@@ -211,34 +175,14 @@ export default function PostOutline() {
     cancelJump.current = scrollToPostHeading(heading.element);
   }
 
-  function renderNode(node: OutlineNode, level: number): ReactNode {
-    const expanded = expansion.active === active && node.id in expansion.overrides ? expansion.overrides[node.id] : activePath.has(node.id);
-    const childrenId = `${id}-${node.id}`;
-    return <li key={node.id} style={{ '--outline-level': level } as CSSProperties}>
-      <div className="post-outline-row" data-current={node.id === active || undefined}><a href={`#${encodeURIComponent(node.id)}`} title={node.title} aria-current={node.id === active ? 'location' : undefined}
-        onClick={event => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && event.button === 0) { event.preventDefault(); goTo(node); } }}><span className="post-outline-title">{node.title}</span></a>
-        {node.children.length ? <button type="button" className="post-outline-expand" aria-label={`${expanded ? 'Collapse' : 'Expand'} ${node.title}`} aria-expanded={expanded} aria-controls={childrenId}
-          onClick={() => setExpansion(current => ({ active, overrides: { ...(current.active === active ? current.overrides : {}), [node.id]: !expanded } }))}><ArrowRight data-icon-motion="next" size={16} color="currentColor" aria-hidden="true" /></button> : null}
-      </div>
-      {node.children.length > 0 && (wide
-        ? <div className="reader-branch" id={childrenId} inert={!expanded}>
-            <ol>{node.children.map(child => renderNode(child, level + 1))}</ol>
-          </div>
-        : <ol id={childrenId} hidden={!expanded}>{node.children.map(child => renderNode(child, level + 1))}</ol>)}
-    </li>;
-  }
+  const outline = <TableOfContents items={headings} active={active} onNavigate={goTo}
+    listOnly={!wide} classes={outlineClasses}
+    chevron={<ArrowRight data-icon-motion="next" size={16} color="currentColor" aria-hidden="true" />} />;
 
   const sidebar = wide && (headings.length >= 2 || sources.length > 0 || extras.resources.length > 0 || extras.images.length > 0);
   return <><span hidden ref={anchor} data-has-outline={desktop && headings.length >= 2 || undefined} /><HeadingLinks headings={headings} />{sidebar ? (
     <aside className="reader-sidebar" aria-label="Article navigation">
-      {headings.length >= 2 && <div className="reader-section" data-open={expandedContents || undefined}>
-        <button type="button" aria-expanded={expandedContents} aria-controls={id} onClick={() => setExpandedContents(!expandedContents)}>On this page</button>
-        <div id={id} className="reader-fold" inert={!expandedContents}>
-        <nav className="post-outline-panel" aria-label="Table of contents">
-          <div ref={contents} className="post-outline-scroll"><ol>{tree.map(node => renderNode(node, 0))}</ol></div>
-        </nav>
-        </div>
-      </div>}
+      {headings.length >= 2 && outline}
       {sources.length > 0 && <ReaderBibliography sources={sources} />}
       {extras.resources.length > 0 && <ReaderResources links={extras.resources} />}
       {extras.images.length > 0 && <ReaderMedia images={extras.images} />}
@@ -267,7 +211,7 @@ export default function PostOutline() {
         event.preventDefault(); const links = [...event.currentTarget.querySelectorAll<HTMLElement>('a, button')].filter(element => element.getClientRects().length), index = links.indexOf(document.activeElement as HTMLElement);
         const next = event.key === 'Home' ? 0 : event.key === 'End' ? links.length - 1 : (index + (event.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
         links[next]?.focus();
-      }}><div ref={panelScroll} className="post-outline-scroll"><ol>{tree.map(node => renderNode(node, 0))}</ol></div></nav>
+      }}><div ref={panelScroll} className="post-outline-scroll">{outline}</div></nav>
     </div>, document.body) : null}</>;
 }
 

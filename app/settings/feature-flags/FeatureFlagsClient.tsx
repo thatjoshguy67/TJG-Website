@@ -19,8 +19,9 @@ import { useSearchSuggestions } from '../../components/ui/useSearchSuggestions';
 import SearchPlate from '../../components/ui/SearchPlate';
 import { changeList, ListMotion, useListQuery } from '../../components/ui/ListMotion';
 import Toast from '../../components/Toast';
-import Switch from "../../components/Switch";
-import { ActionRow, Caption, CheckboxRow, ChoiceRow, InformationRow, ItemSection } from "../../components/ui/Rows";
+import OverrideControl, { type OverrideState } from './OverrideControl';
+import { ItemColumns } from '../../components/ui/ItemColumns';
+import { ActionRow, Caption, CategoryHeader, CheckboxRow, ChoiceRow, InformationRow, ItemSection } from "../../components/ui/Rows";
 import PageTransition from "../../components/ui/PageTransition";
 import GoToTop from "../../components/ui/GoToTop";
 import type { FlagDef, FlagCatalog } from '../../../lib/flagCatalog';
@@ -48,7 +49,6 @@ const CONTENT_PREVIEW: FlagDef = {
   ],
 };
 
-type OverrideState = 'cloud' | 'on' | 'off';
 const CLOUD_VALUE = '\u0000cloud';
 
 function getCookieValue(key: string, cookieString: string): string | null {
@@ -105,43 +105,6 @@ function setStringCookieOverride(key: string, value: string | null) {
   } else {
     document.cookie = `${cookieName}=${encodeURIComponent(value)}; path=/; max-age=${FLAG_COOKIE_MAX_AGE}`;
   }
-}
-
-function OverrideControl({
-  flagKey,
-  labelledBy,
-  label,
-  state,
-  baseline,
-  onSelect,
-}: {
-  flagKey: string;
-  labelledBy: string;
-  label: string;
-  state: OverrideState;
-  baseline: boolean;
-  onSelect: (next: OverrideState) => void;
-}) {
-  const isOverriding = state !== 'cloud';
-  const isOn = state === 'cloud' ? baseline : state === 'on';
-
-  const handleToggleChange = () => {
-    onSelect(isOn ? 'off' : 'on');
-  };
-
-  return (
-    <div className="flag-controls">
-      <ClearButton label={`Revert ${label} to cloud value`} hidden={!isOverriding} onClear={() => onSelect('cloud')} />
-      <Switch
-        id={`flag-toggle-${flagKey}`}
-        checked={isOn}
-        onChange={() => handleToggleChange()}
-        ariaLabelledBy={labelledBy}
-        asLabel
-        style={{ opacity: state === 'cloud' ? 0.4 : 1, transition: 'opacity 0.15s ease-out', cursor: 'pointer' }}
-      />
-    </div>
-  );
 }
 
 function StringOverrideControl({
@@ -350,41 +313,45 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
             <TopAppBarTextAction ref={toolbarAction} onClick={finish}>Cancel</TopAppBarTextAction>
           </> : null}
         />
-        <Caption>Override this site’s Vercel feature flags locally. Changes take effect on the next page load. Overrides are stored as cookies and do not affect other users.</Caption>
-        {sesl && <div className="ui-flag-filters">
-          <ChipGroup label="Filter flags" value={filter} options={selecting ? [...filters, 'Selected'] : filters}
-            onChange={next => changeList(() => setFilter(next))} />
-        </div>}
-        {sesl && types.length > 1 && <MultiSelectPreference label="Flag types" allLabel="All types" options={types}
-          value={typeFilter ?? types.map(option => option.value)}
-          onChange={next => changeList(() => setTypeFilter(next.length === types.length ? null : next))} />}
-        <ItemSection {...(sesl ? press : {})} className="feature-flags" title="Flags"
-          summary={sesl && filtered ? <span role="status">{visible.length} of {flags.length} flags</span> : undefined}
-          headerAction={sesl && filtered && <Button emphasis="low" onClick={() => {
-            setQuery('');
-            setTypeFilter(null);
-            setFilter('All');
-          }}>Clear filters</Button>}
-          caption={<span role="status">{catalog.source === 'vercel'
-          ? 'Values loaded from Vercel for this environment.'
-          : catalog.source === 'unavailable'
-            ? 'Vercel is temporarily unavailable. Showing application defaults.'
-            : 'Vercel is not configured. Showing application defaults.'}</span>}>
-          {!visible.length && <EmptyState compact label={filter === 'Selected' && !selected.length ? 'Nothing selected' : 'No matching flags'} />}
-          {visible.map(flag => <ListMotion key={flag.key} id={`flag-${flag.key}`}>{renderFlag(flag)}</ListMotion>)}
-        </ItemSection>
+        <ItemColumns>
+          <>
+            <Caption>Override this site’s Vercel feature flags locally. Changes take effect on the next page load. Overrides are stored as cookies and do not affect other users.</Caption>
+            {sesl && <div className="ui-flag-filters">
+              <ChipGroup label="Filter flags" value={filter} options={selecting ? [...filters, 'Selected'] : filters}
+                onChange={next => changeList(() => setFilter(next))} />
+            </div>}
+            {sesl && types.length > 1 && <MultiSelectPreference label="Flag types" allLabel="All types" options={types}
+              value={typeFilter ?? types.map(option => option.value)}
+              onChange={next => changeList(() => setTypeFilter(next.length === types.length ? null : next))} />}
+            <ItemSection {...(sesl ? press : {})} className="feature-flags" data-row-accessories="reset" title="Flags"
+              summary={sesl && filtered ? <span role="status">{visible.length} of {flags.length} flags</span> : undefined}
+              headerAction={sesl && filtered && <Button emphasis="low" onClick={() => {
+                setQuery('');
+                setTypeFilter(null);
+                setFilter('All');
+              }}>Clear filters</Button>}
+              caption={<span role="status">{catalog.source === 'vercel'
+              ? 'Values loaded from Vercel for this environment.'
+              : catalog.source === 'unavailable'
+                ? 'Vercel is temporarily unavailable. Showing application defaults.'
+                : 'Vercel is not configured. Showing application defaults.'}</span>}>
+              {!visible.length && <EmptyState compact label={filter === 'Selected' && !selected.length ? 'Nothing selected' : 'No matching flags'} />}
+              {visible.map(flag => <ListMotion key={flag.key} id={`flag-${flag.key}`}>{renderFlag(flag)}</ListMotion>)}
+            </ItemSection>
+            {!selecting && overrides.length > 0 && (
+              <ItemSection>
+                <ActionRow onClick={() => reset(overrides.map(flag => flag.key))} data-tone="destructive" label="Reset all overrides" description="Restore all flags to their cloud values" />
+              </ItemSection>
+            )}
+            <CategoryHeader />
+          </>
+        </ItemColumns>
         {selecting && !!selected.length && <SelectionActions count={selected.length} total={overrides.length} action="Reset selected" clear={() => {
           selection.clear();
           if (filter === 'Selected') setFilter('Overridden');
         }} apply={() => reset(selected)} />}
         {showSelectionHint && <Toast message="Change a flag first to select overrides." onClose={() => setShowSelectionHint(false)} />}
         {undo && <Toast message="Overrides reset" action={{ label: 'Undo', run: () => changeList(undo.run) }} onClose={() => setUndo(null)} />}
-        {!selecting && overrides.length > 0 && (
-          <ItemSection>
-            <ActionRow onClick={() => reset(overrides.map(flag => flag.key))} data-tone="destructive" label="Reset all overrides" description="Restore all flags to their cloud values" />
-          </ItemSection>
-        )}
-        <div className="section-header" />
       </div>
       {!selecting && <GoToTop />}
       {sesl && <SearchPlate layout="screen" {...suggestions} semanticHint label="Search flags" placeholder="Search flags" value={query} onChange={setQuery} />}
@@ -412,7 +379,7 @@ function FeatureFlagsContent({ catalog }: { catalog: FlagCatalog }) {
           onChange={next => next === CLOUD_VALUE ? handleStringClear(flag.key) : handleStringChange(flag.key, next)} />;
       }
       return (
-        <InformationRow label={label} description={description}
+        <InformationRow label={label} description={description} data-row-editor=""
           trailing={<StringOverrideControl
               key={`${flag.key}:${JSON.stringify(value)}`}
               flagKey={flag.key}

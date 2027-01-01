@@ -1,5 +1,6 @@
 'use client';
 
+import { IconButton } from '../components/ui/IconButton';
 import { List, ListGrid } from '@thatjoshguy/oneui-icons';
 import TopAppBar from '../components/TopAppBar';
 import Menu, { type MenuItem } from '../components/ui/Menu';
@@ -18,9 +19,9 @@ function BlogLayoutMenu() {
 
   return (
     <Menu label="Blog layout" items={items} trigger={props => (
-      <button {...props} className="top-app-bar-icon" aria-label="Change blog layout" title="Change blog layout">
+      <IconButton {...props} aria-label="Change blog layout" title="Change blog layout">
         <LayoutIcon data-icon-motion={layout} color="var(--primary)" />
-      </button>
+      </IconButton>
     )} />
   );
 }

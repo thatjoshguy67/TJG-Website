@@ -39,7 +39,7 @@ export function ShopContentCard({ product }: { product: GumroadProduct }) {
   return (
     <a
       href={product.url}
-      className="shop-product-card"
+      data-pressable="" className="shop-product-card"
       aria-label={product.name}
       target="_blank"
       rel="noopener noreferrer"
@@ -88,7 +88,7 @@ export function BlogContentCard({ eager = false, post, categories = [], preload 
   const featuredImageUrl = post.featuredImageUrl;
   return (
     <ArticleLink href={`/blog/${post.slug}`} prefetch={eager} transitionTypes={OPEN_TRANSITION} className="list blog-index-card">
-      <div className={`blog-card-container${featuredImageUrl ? ' blog-card-container--image' : ' blog-card-container--fallback'}`}>
+      <div data-pressable="" className={`blog-card-container${featuredImageUrl ? ' blog-card-container--image' : ' blog-card-container--fallback'}`}>
         <div className="blog-card-background" aria-hidden="true">
           <BlogThumbnail
             src={featuredImageUrl}
@@ -125,7 +125,7 @@ export function BlogContentCard({ eager = false, post, categories = [], preload 
 
 export function CarouselContentCard({ post, ...linkProps }: { post: RecentBlogPost } & Omit<ComponentProps<typeof ArticleLink>, 'href' | 'children'>) {
   return (
-    <ArticleLink {...linkProps} href={`/blog/${post.slug}`} transitionTypes={OPEN_TRANSITION} className={`design-project-card${linkProps.className ? ` ${linkProps.className}` : ''}`}>
+    <ArticleLink {...linkProps} href={`/blog/${post.slug}`} transitionTypes={OPEN_TRANSITION} data-pressable="" className={`design-project-card${linkProps.className ? ` ${linkProps.className}` : ''}`}>
       <div className="design-project-thumbnail">
         {post.thumbnail && (
           <Image

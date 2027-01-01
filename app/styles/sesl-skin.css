@@ -92,25 +92,6 @@
 /* ------------------------------------------------------------------ */
 /*  Buttons and chips                                                 */
 /* ------------------------------------------------------------------ */
-/* Legacy .blog-button follows the SESL button contract: 36dp min, 16/8dp, 18dp,
- * state overlay instead of a brightness hover. */
-:root[data-sesl-redesign] .blog-button {
-  --ui-state-alpha: 0%;
-  min-height: 36px; padding: var(--sesl-space-xs-40) var(--sesl-space-sm-80); border: 0; border-radius: var(--sesl-radius-md);
-  background: var(--sesl-sys-primary-high); color: var(--on-accent); font: var(--sesl-type-button); filter: none;
-  box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--sesl-state-pressed-on-color) var(--ui-state-alpha), transparent) !important;
-  transition: box-shadow 350ms var(--sesl-ease-recoil-fade), transform var(--sesl-duration-recoil-release) var(--sesl-ease-standard) !important;
-}
-:root[data-sesl-redesign] .blog-button--secondary { background: var(--sesl-sys-surface-container); color: var(--sesl-text1); }
-:root[data-sesl-redesign] .blog-button--secondary { box-shadow: inset 0 0 0 100vmax color-mix(in srgb, var(--sesl-state-pressed-on-surface) var(--ui-state-alpha), transparent) !important; }
-@media (hover: hover) { :root[data-sesl-redesign] .blog-button:hover:not(:disabled) { --ui-state-alpha: 60%; filter: none; transition-duration: 100ms, var(--sesl-duration-recoil-release) !important; } }
-:root[data-sesl-redesign] .blog-button:focus-visible { --ui-state-alpha: 80%; outline: var(--sesl-focus-stroke-width) solid var(--sesl-focus-stroke-color); outline-offset: calc(-1 * var(--sesl-focus-stroke-width)); }
-:root[data-sesl-redesign] .blog-button:is(:active, .is-pressed):not(:disabled) {
-  --ui-state-alpha: 100%; transform: scale(var(--sesl-recoil-button)) !important;
-  transition-duration: 100ms, var(--sesl-duration-recoil-press) !important; transition-timing-function: linear !important;
-}
-:root[data-sesl-redesign] .blog-button:disabled { opacity: var(--sesl-disabled-alpha); }
-
 :root[data-sesl-redesign] :is(.playground-chip, .blog-card-pill, .post-hero-chip, .design-project-tag, .shop-product-pill) {
   border-radius: var(--sesl-radius-full); font-family: var(--sesl-font-family);
 }
@@ -276,7 +257,7 @@
   --sesl-main-tab-selected: var(--sesl-state-selected-on-surface);
   --sesl-ease-recoil-fade: cubic-bezier(.17, .17, .67, 1);
 }
-@media screen and (max-width: 699px) {
+@media screen {
   :root[data-sesl-redesign] .mobile-nav-tabs {
     --mobile-nav-rail-padding: var(--sesl-main-tab-inset);
     min-height: var(--sesl-main-tab-height); border-radius: var(--sesl-radius-full); max-width: none;
@@ -313,7 +294,7 @@
   :root[data-sesl-redesign] .mobile-nav-tab--active .mobile-nav-label { font-weight: 600; }
   /* The compact selection extends beyond the icon spacing. Reserve that
    * overhang at both ends so the first and last pills follow the rail. */
-  :root[data-sesl-redesign] .mobile-nav-bar:has(> [data-scroll-labels="hidden"]):not(:has(:focus-visible)) {
+  :root[data-sesl-redesign] .mobile-nav-row:has(> [data-scroll-labels="hidden"]):not(:has(:focus-visible)) {
     --tab-overhang: 4px;
     --compact-tabs: calc(var(--compact-tab-count, 4) * 52px + 2 * (var(--sesl-main-tab-inset) + var(--tab-overhang)));
     --sesl-tab-width: min(100% - 32px, var(--compact-tabs));
@@ -321,7 +302,7 @@
     --sesl-main-tab-height: 52px;
     --compact-tab-margin: 2px;
   }
-  :root[data-sesl-redesign] .mobile-nav-bar:has(> [data-scroll-labels="hidden"][data-item-count="3"]) {
+  :root[data-sesl-redesign] .mobile-nav-row:has(> [data-scroll-labels="hidden"][data-item-count="3"]) {
     --compact-tab-count: 3;
   }
   :root[data-sesl-redesign] .mobile-nav-tabs {
@@ -583,7 +564,7 @@
   }
 }
 
-/* Only floating controls reserve space. Playground embeds the same search input inline. */
+/* Only floating controls reserve space. */
 :root[data-sesl-redesign] body:has(.floating-search-anchor:not(.floating-search-anchor--inline), .settings-page .post-search-anchor) { --ui-bottom-gap: calc(24px + 52px + 12px); }
 @media screen and (max-width: 699px) {
   :root[data-sesl-redesign] body:has(.mobile-nav-bar) { --ui-bottom-gap: calc(16px + 56px + 12px); }
@@ -703,7 +684,7 @@
 }
 
 /* Hover = the press overlay at 60% (SeslRecoilDrawable), 100ms in / 350ms out. */
-@media (hover: hover) and (max-width: 699px) {
+@media (hover: hover) {
   :root[data-sesl-redesign] .mobile-nav-tab:hover:not(.is-pressed)::after {
     --tab-feedback: 100ms linear;
     background-color: color-mix(in srgb, var(--sesl-state-pressed-on-surface) 60%, transparent);
@@ -848,7 +829,7 @@
  * travels between those positions while the tabs fade in or out in place. */
 @media screen and (max-width: 699px) {
   html[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) .mobile-nav-bar { transition: none; }
-  html[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) .mobile-nav-tabs { view-transition-name: sesl-nav-tabs; }
+  html[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) .mobile-nav-bar > .mobile-nav-tabs { view-transition-name: sesl-nav-tabs; }
   html[data-sesl-redesign]:active-view-transition-type(sesl-open, sesl-close) .mobile-search-fab[data-state="shown"] { view-transition-name: sesl-search-fab; }
   /* Paint the rounded controls before capture. The snapshot also includes
    * shadow bounds, so filling it directly flashes a rectangular background. */

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-test('flag overrides persist, affect the home page, and reset to the baseline', async ({ page, context }) => {
+test('flag overrides persist, affect the home page, and reset to the baseline', async ({ page, context, baseURL }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/settings/feature-flags');
@@ -12,6 +12,8 @@ test('flag overrides persist, affect the home page, and reset to the baseline', 
   expect((await context.cookies()).find(cookie => cookie.name === 'ff-misc-section-enabled')?.value).toBe(String(!baseline));
   await page.reload();
   await expect(toggle).toBeChecked({ checked: !baseline });
+  // The activity profile replaces the static facts when enabled.
+  await context.addCookies([{ name: 'ff-home-activity-enabled', value: 'false', url: baseURL! }]);
   await page.goto('/');
   await expect(page.locator('.home-facts-list:visible')).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Misc', exact: true })).toHaveCount(baseline ? 0 : 1);

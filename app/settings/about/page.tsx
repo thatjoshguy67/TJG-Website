@@ -1,4 +1,7 @@
 "use client";
+import { useSesl } from '../../components/ThemeProvider';
+import { Button } from '../../components/ui/Button';
+import { ItemColumns } from '../../components/ui/ItemColumns';
 import { ItemSection, NavigationRow } from '../../components/ui/Rows';
 import PageTransition from '../../components/ui/PageTransition';
 
@@ -14,6 +17,7 @@ import { LoadingDots } from "../../components/LoadingAnim";
 import TopAppBar from "../../components/TopAppBar";
 
 function AboutContent() {
+  const sesl = useSesl();
   const searchParams = useSearchParams();
   const from = searchParams.get("from") || "/settings";
   const [tapCount, setTapCount] = useState(0);
@@ -97,18 +101,22 @@ function AboutContent() {
             <div className="title" style={{ paddingBottom: 0 }}>
               <AnimatedText text="That Josh Guy" inverse />
             </div>
-            <div
-              className="information-wrapper"
-              style={{ alignContent: "center", textAlign: "center" }}
-            >
-              <button type="button" className="information about-version ui-recoil" onClick={handleVersionTap}>
+            {sesl ? (
+              <Button emphasis="low" onClick={handleVersionTap} style={{ minHeight: 44 }}>
                 Version 4.0
-              </button>
-            </div>
+              </Button>
+            ) : (
+              <div className="information-wrapper" style={{ alignContent: "center", textAlign: "center" }}>
+                <button type="button" className="information about-version ui-recoil" onClick={handleVersionTap}>
+                  Version 4.0
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
-        <ItemSection title="Credits">
+        <ItemColumns>
+          <ItemSection title="Credits">
             <NavigationRow href="https://ui.shadcn.com" label={<>shadcn/ui</>} description={<>Blog components, charts, and content editor controls · MIT licensed</>} />
             <NavigationRow href="https://x.com/BennettBuhner" label={<>Bennett Buhner</>} description={<>Made the animations and desktop layout
                   </>} leading={<div
@@ -156,7 +164,8 @@ function AboutContent() {
                   />
                 </svg>
               </div>} />
-        </ItemSection>
+          </ItemSection>
+        </ItemColumns>
       </div>
 
       {showDevDialog && <ConfirmDialog title="Enable developer options?" text="Enable experimental features and preview design options. These features may be unstable or change without warning." confirmLabel="Enable" onCancel={() => setShowDevDialog(false)} onConfirm={handleDevOptionsAccept} />}

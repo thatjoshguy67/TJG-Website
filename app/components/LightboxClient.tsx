@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Add, ArrowLeft, ArrowRight, Close, Minus, Open } from '@thatjoshguy/oneui-icons';
 import { isArticleImage as eligible } from '../../lib/articleImages';
 import { safeContentHref } from '../../lib/contentUrls';
-import { Filmstrip } from './ui/oneui/MediaControls';
-import './ui/oneui/media.css';
+import { Filmstrip } from '@thatjoshguy/oneui';
 import { useLightboxGestures } from './useLightboxGestures';
 import { usePathname } from 'next/navigation';
 

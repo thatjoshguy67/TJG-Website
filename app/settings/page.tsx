@@ -1,4 +1,5 @@
 "use client";
+import { ItemColumns } from '@thatjoshguy/oneui';
 import { CategoryHeader, ItemGroup, ItemSection, NavigationRow, SwitchRow } from '../components/ui/Rows';
 import PageTransition from '../components/ui/PageTransition';
 import GoToTop from '../components/ui/GoToTop';
@@ -122,8 +123,8 @@ function SettingsContent() {
           title="Settings"
           backHref={backHref}
         />
-        <div className="settings-layout">
-          <div className="settings-column">
+        <ItemColumns className="settings-layout" columnClassName="settings-column">
+          <>
             <CategoryHeader>Theme</CategoryHeader>
             <div className="panel" style={{ padding: 'var(--padding-xll)' }}>
               {mounted && <ThemeChoices value={theme} onChange={setTheme} accent={accentColor} />}
@@ -163,8 +164,8 @@ function SettingsContent() {
 
             {devOptionsEnabled && blogSettings}
 
-          </div>
-          <div className="settings-column">
+          </>
+          <>
             {!devOptionsEnabled && blogSettings}
             {devOptionsEnabled && (
               <>
@@ -180,8 +181,8 @@ function SettingsContent() {
             <ItemSection>
               <NavigationRow href="/settings/about" label={<>About this site</>} />
             </ItemSection>
-          </div>
-        </div>
+          </>
+        </ItemColumns>
         </div>
     </>
   );

@@ -45,7 +45,7 @@
 
 .hero :global(.ui-empty-state) { padding: 0; }
 
-.hero :global(.ui-empty-state-label) {
+.hero :global(.ui-empty-state) h1 {
   margin: 0;
   color: var(--primary);
   font-size: 36px;
@@ -54,7 +54,7 @@
   letter-spacing: 0;
 }
 
-.hero :global(.ui-empty-state-description) {
+.hero :global(.ui-empty-state) p {
   max-width: 822px;
   margin: 0;
   color: var(--primary);
@@ -91,11 +91,11 @@
     height: 84px;
   }
 
-  .hero :global(.ui-empty-state-label) {
+  .hero :global(.ui-empty-state) h1 {
     font-size: clamp(32px, 9vw, 36px);
   }
 
-  .hero :global(.ui-empty-state-description) {
+  .hero :global(.ui-empty-state) p {
     max-width: 440px;
     font-size: clamp(17px, 4.8vw, 20px);
     line-height: 1.4;

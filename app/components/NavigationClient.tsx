@@ -3,23 +3,19 @@ import { localPreferences, sessionPreferences } from '../../lib/browserStorage';
 import { rememberSettingsReturnPath } from '../../lib/settingsNavigation';
 import Link from "next/link";
 import { CLOSE_TRANSITION, OPEN_TRANSITION } from './ui/transitionTypes';
-import { DrawerTip } from './ui/Hints';
 import ShortcutPopover from "./ShortcutPopover";
-import { isKeyboardInput } from "../../lib/keyboard";
 import { usePathname, useRouter } from 'next/navigation';
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react';
 import type {
   CSSProperties,
-  KeyboardEvent,
   MouseEvent,
-  PointerEvent as ReactPointerEvent,
   ReactNode,
-  Ref,
 } from 'react';
 import { useBlogEnabled } from './BlogFlagProvider';
-import { HomeIcon, ShopIcon, BlogIcon, ContactIcon } from './NavIcons';
+import { navigationItems } from './NavIcons';
+import { MobileNavTab } from './MobileNavTab';
 import MobileSearchFab from './MobileSearchFab';
-import { useOverlayDismiss } from './ui/useOverlayDismiss';
+import { DrawerTip, useNavigationDrawer } from '@thatjoshguy/oneui/composition';
 import { useCompactMobileNav } from './useCompactMobileNav';
 import { routeHasSearchFab, useSearchFab } from '../../lib/searchFab';
 import { Drawer, Settings } from '@thatjoshguy/oneui-icons';
@@ -43,66 +39,13 @@ const MOBILE_NAV_TRANSITION_KEY = 'mobile-nav-transition';
 const MOBILE_NAV_ANIMATION_MS = 560;
 const MOBILE_NAV_TRANSITION_TTL = 1500;
 const SIDEBAR_WIDTH_STORAGE_KEY = 'tjg-website-sidebar-expanded-width';
-const SIDEBAR_MIN_EXPANDED_WIDTH = 160;
-const SIDEBAR_MAX_EXPANDED_WIDTH = 360;
 const SIDEBAR_CONTENT_GUTTER = 18;
-const RAIL_WIDTH = 72;
-const DRAWER_WIDTH = 300;
-
-// Both ResponsivePaneElevation curves have control points (x, y), (0, 1).
-// Their input is the visible fraction, including during a drag or reversal.
-function paneAlpha(fraction: number, x: number, y: number) {
-  if (fraction <= 0) return 0;
-  if (fraction >= 1) return 1;
-  let low = 0, high = 1;
-  for (let i = 0; i < 12; i++) {
-    const t = (low + high) / 2;
-    if (3 * (1 - t) ** 2 * t * x + t ** 3 < fraction) low = t;
-    else high = t;
-  }
-  const t = (low + high) / 2;
-  return 3 * (1 - t) ** 2 * t * y + t ** 2 * (3 - 2 * t);
-}
 
 type PendingMobileNavTransition = {
   fromHref: string;
   toHref: string;
   createdAt: number;
 };
-
-function MobileNavTab({
-  href,
-  isSelected,
-  onClick,
-  onNavigateIntent,
-  tabRef,
-  children
-}: {
-  href: string;
-  isSelected: boolean;
-  onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
-  onNavigateIntent?: () => void;
-  tabRef?: Ref<HTMLAnchorElement>;
-  children: ReactNode;
-}) {
-  return (
-    <Link
-      ref={tabRef}
-      href={href}
-      prefetch={false}
-      className={`mobile-nav-tab${isSelected ? ' mobile-nav-tab--active' : ''}`}
-      aria-current={isSelected ? 'page' : undefined}
-      onClick={onClick}
-      onFocus={onNavigateIntent}
-      onMouseEnter={onNavigateIntent}
-      onPointerDown={onNavigateIntent}
-    >
-      <div className="mobile-nav-tab-content">
-        {children}
-      </div>
-    </Link>
-  );
-}
 
 function DesktopNavButton({
   href,
@@ -131,7 +74,7 @@ function DesktopNavButton({
       href={href}
       transitionTypes={transitionTypes}
       prefetch={false}
-      className={`${isSelected ? 'nav-icon-container-selected' : 'nav-icon-container'}${indicatorManaged ? ' desktop-nav-core-tab' : ''}`}
+      data-pressable="" className={`${isSelected ? 'nav-icon-container-selected' : 'nav-icon-container'}${indicatorManaged ? ' desktop-nav-core-tab' : ''}`}
       aria-current={isSelected ? 'page' : undefined}
       data-hover-suppressed={suppressHover || undefined}
       onClick={onClick}
@@ -183,13 +126,6 @@ export default function NavigationClient({
   const previousDesktopNavIndexRef = useRef<number | null>(null);
   const previousDesktopNavCountRef = useRef<number | null>(null);
   const previousDesktopIndicatorLayoutRef = useRef<{ left: number; top: number; width: number; height: number } | null>(null);
-  const sidebarResizePointerIdRef = useRef<number | null>(null);
-  const resizeHandle = useRef<HTMLDivElement>(null);
-  const drawerDrag = useRef({ start: 0, width: 0, requested: 0 });
-  const sidebarResizeBoundsRef = useRef({
-    min: SIDEBAR_MIN_EXPANDED_WIDTH,
-    max: SIDEBAR_MAX_EXPANDED_WIDTH,
-  });
   const mobileNavRailRef = useRef<HTMLDivElement | null>(null);
   const mobileNavTabRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const previousMobileNavIndexRef = useRef<number | null>(null);
@@ -214,7 +150,6 @@ export default function NavigationClient({
     instant: true,
   });
   const [desktopNavIsResizing, setDesktopNavIsResizing] = useState(false);
-  const [desktopNavIsDragging, setDesktopNavIsDragging] = useState(false);
   const [optimisticDesktopNavIndex, setOptimisticDesktopNavIndex] = useState<number | null>(null);
   const [hoverSuppressedDesktopNavIndex, setHoverSuppressedDesktopNavIndex] = useState<number | null>(null);
   const [desktopIndicatorLayout, setDesktopIndicatorLayout] = useState({
@@ -307,24 +242,6 @@ export default function NavigationClient({
     return () => phone.removeEventListener('change', closeDrawer);
   }, [hideDesktop]);
 
-  useLayoutEffect(() => {
-    const nav = desktopNavRef.current;
-    const shadow = shadowRef.current;
-    if (!sesl || !nav || !shadow || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(([entry]) => {
-      const width = entry.borderBoxSize?.[0]?.inlineSize ?? entry.contentRect.width;
-      const fraction = (width - RAIL_WIDTH) / ((expandedSidebarWidth ?? DRAWER_WIDTH) - RAIL_WIDTH);
-      nav.style.setProperty('--pane-alpha', String(paneAlpha(fraction, .22, .25)));
-      shadow.style.opacity = String(paneAlpha(fraction, .03, .86));
-    });
-    observer.observe(nav);
-    return () => {
-      observer.disconnect();
-      nav.style.removeProperty('--pane-alpha');
-      shadow.style.removeProperty('opacity');
-    };
-  }, [sesl, hideDesktop, expandedSidebarWidth]);
-
   // Full-bleed content and page gutters always reserve only the rail.
   const railLayout = sesl || collapsed;
   useLayoutEffect(() => {
@@ -335,30 +252,16 @@ export default function NavigationClient({
 
   const applySidebarWidth = useCallback((width: number | null) => {
     const value = width === null ? '' : width + 'px';
-    if (sesl) {
-      // Keep drag updates local to the two fixed layers.
-      desktopNavRef.current?.style.setProperty('--sidebar-width', value);
-      shadowRef.current?.style.setProperty('--sidebar-width', value);
-      return;
-    }
     document.body.style.setProperty('--sidebar-width', value);
     document.body.style.setProperty('--sidebar-content-offset', width === null ? '' : (width + SIDEBAR_CONTENT_GUTTER) + 'px');
     document.body.classList.toggle('sidebar-custom-width', width !== null);
-  }, [sesl]);
-
-  useLayoutEffect(() => {
-    if (hideDesktop) return;
-    applySidebarWidth(expandedSidebarWidth);
-    return () => applySidebarWidth(null);
-  }, [expandedSidebarWidth, hideDesktop, applySidebarWidth]);
+  }, []);
 
   useEffect(() => {
     return () => {
       if (mobileNavigationFrameRef.current !== null) {
         cancelAnimationFrame(mobileNavigationFrameRef.current);
       }
-      document.body.style.removeProperty('cursor');
-      document.body.style.removeProperty('user-select');
     };
   }, []);
 
@@ -368,36 +271,11 @@ export default function NavigationClient({
     setCollapsed(true);
   }, [pathname]);
 
-  const desktopNavItems = useMemo(() => [
-    {
-      href: '/',
-      label: 'Home',
-      matchesPath: pathname === '/',
-      icon: (selected: boolean) => <HomeIcon selected={selected} />,
-    },
-    {
-      href: '/shop',
-      label: 'Shop',
-      matchesPath: pathname === '/shop',
-      icon: (selected: boolean) => <ShopIcon selected={selected} />,
-    },
-    ...(showBlog ? [{
-      href: '/blog',
-      label: 'Blog',
-      matchesPath: pathname === '/blog' || pathname?.startsWith('/blog/'),
-      icon: (selected: boolean) => <BlogIcon selected={selected} />,
-    }] : []),
-    {
-      href: '/contact',
-      label: 'Contact',
-      matchesPath: pathname === '/contact',
-      icon: (selected: boolean) => <ContactIcon selected={selected} />,
-    },
-  ], [pathname, showBlog]);
-  const activeDesktopNavIndex = desktopNavItems.findIndex((item) => item.matchesPath);
-  const displayedDesktopNavIndex = optimisticDesktopNavIndex ?? activeDesktopNavIndex;
-  const desktopNavCount = desktopNavItems.length;
-  desktopNavItemRefs.current.length = desktopNavCount;
+  const navItems = useMemo(() => navigationItems(pathname, showBlog), [pathname, showBlog]);
+  const activeNavIndex = navItems.findIndex((item) => item.matchesPath);
+  const displayedDesktopNavIndex = optimisticDesktopNavIndex ?? activeNavIndex;
+  const navCount = navItems.length;
+  desktopNavItemRefs.current.length = navCount;
 
   useEffect(() => {
     if (!hideDesktop && displayedDesktopNavIndex >= 0) {
@@ -498,7 +376,7 @@ export default function NavigationClient({
     const previousIndex = previousDesktopNavIndexRef.current;
     const previousCount = previousDesktopNavCountRef.current;
     const previousLayout = previousDesktopIndicatorLayoutRef.current;
-    const countChanged = previousCount !== null && previousCount !== desktopNavCount;
+    const countChanged = previousCount !== null && previousCount !== navCount;
     const canAnimate = Boolean(
       previousLayout &&
       previousIndex !== null &&
@@ -535,11 +413,11 @@ export default function NavigationClient({
     }
 
     previousDesktopNavIndexRef.current = displayedDesktopNavIndex;
-    previousDesktopNavCountRef.current = desktopNavCount;
+    previousDesktopNavCountRef.current = navCount;
     previousDesktopIndicatorLayoutRef.current = nextLayout;
 
     return observeDesktopNavLayout();
-  }, [desktopNavCount, desktopNavIsResizing, desktopNavItems, displayedDesktopNavIndex, hideDesktop, sesl]);
+  }, [navCount, desktopNavIsResizing, navItems, displayedDesktopNavIndex, hideDesktop, sesl]);
 
   useLayoutEffect(() => {
     if (hoverSuppressedDesktopNavIndex === null || optimisticDesktopNavIndex !== null) return;
@@ -555,38 +433,10 @@ export default function NavigationClient({
     return () => { cancelled = true; };
   }, [desktopIndicatorState.animationKey, desktopIndicatorState.instant, hoverSuppressedDesktopNavIndex, optimisticDesktopNavIndex]);
 
-  const mobileNavItems = useMemo(() => [
-    {
-      href: '/',
-      label: 'Home',
-      matchesPath: pathname === '/',
-      icon: (selected: boolean) => <HomeIcon selected={selected} />,
-    },
-    {
-      href: '/shop',
-      label: 'Shop',
-      matchesPath: pathname === '/shop',
-      icon: (selected: boolean) => <ShopIcon selected={selected} />,
-    },
-    ...(showBlog ? [{
-      href: '/blog',
-      label: 'Blog',
-      matchesPath: pathname === '/blog' || pathname?.startsWith('/blog/'),
-      icon: (selected: boolean) => <BlogIcon selected={selected} />,
-    }] : []),
-    {
-      href: '/contact',
-      label: 'Contact',
-      matchesPath: pathname === '/contact',
-      icon: (selected: boolean) => <ContactIcon selected={selected} />,
-    },
-  ], [pathname, showBlog]);
-  const activeMobileNavIndex = mobileNavItems.findIndex((item) => item.matchesPath);
   const displayedMobileNavIndex = optimisticMobileNavIndex
-    ?? (activeMobileNavIndex >= 0
-      ? activeMobileNavIndex
+    ?? (activeNavIndex >= 0
+      ? activeNavIndex
       : previousMobileNavIndexRef.current ?? 0);
-  const mobileNavCount = mobileNavItems.length;
   const shouldHideMobileNav = hideMobile || Boolean(
     pathname?.startsWith('/blog/') ||
     pathname?.startsWith('/settings') ||
@@ -595,7 +445,7 @@ export default function NavigationClient({
     pathname?.startsWith('/work/')
   );
   useCompactMobileNav(mobileNavRailRef, compactMobileNav && !shouldHideMobileNav && !searchFabOpen, pathname);
-  mobileNavTabRefs.current.length = mobileNavCount;
+  mobileNavTabRefs.current.length = navCount;
 
   useEffect(() => {
     if (!shouldHideMobileNav) {
@@ -679,7 +529,7 @@ export default function NavigationClient({
     const previousCount = previousMobileNavCountRef.current;
     let previousLayout = previousMobileIndicatorLayoutRef.current;
     let transitionFromIndex = previousIndex;
-    const countChanged = previousCount !== null && previousCount !== mobileNavCount;
+    const countChanged = previousCount !== null && previousCount !== navCount;
     let pendingTransition: PendingMobileNavTransition | null = null;
 
     if (typeof window !== 'undefined') {
@@ -692,9 +542,9 @@ export default function NavigationClient({
     }
 
     const transitionToHref = displayedMobileNavIndex >= 0
-      ? mobileNavItems[displayedMobileNavIndex]?.href
+      ? navItems[displayedMobileNavIndex]?.href
       : null;
-    const pathMatchesDisplayedIndex = activeMobileNavIndex === displayedMobileNavIndex;
+    const pathMatchesDisplayedIndex = activeNavIndex === displayedMobileNavIndex;
     const pendingAge = pendingTransition
       ? pendingTransition.createdAt > 1_000_000_000_000
         ? Date.now() - pendingTransition.createdAt
@@ -714,7 +564,7 @@ export default function NavigationClient({
     }
 
     if (pendingMatchesRoute && pendingTransition) {
-      const fromIndex = mobileNavItems.findIndex((item) => item.href === pendingTransition.fromHref);
+      const fromIndex = navItems.findIndex((item) => item.href === pendingTransition.fromHref);
       const fromLayout = fromIndex >= 0 ? measureTabAtIndex(fromIndex) : null;
       const shouldReplayRouteTransition = previousIndex !== displayedMobileNavIndex
         && pendingAge < MOBILE_NAV_ANIMATION_MS;
@@ -785,11 +635,11 @@ export default function NavigationClient({
     }
 
     previousMobileNavIndexRef.current = displayedMobileNavIndex;
-    previousMobileNavCountRef.current = mobileNavCount;
+    previousMobileNavCountRef.current = navCount;
     previousMobileIndicatorLayoutRef.current = nextLayout;
 
     return observeMobileNavLayout();
-  }, [activeMobileNavIndex, displayedMobileNavIndex, mobileNavCount, mobileNavItems, sesl, shouldHideMobileNav]);
+  }, [activeNavIndex, displayedMobileNavIndex, navCount, navItems, sesl, shouldHideMobileNav]);
 
   const handleDesktopNavClick = (event: MouseEvent<HTMLAnchorElement>, index: number) => {
     if (
@@ -818,6 +668,21 @@ export default function NavigationClient({
     setCollapsed(!collapsed);
   }, [collapsed, sesl]);
 
+  const { dragging: desktopNavIsDragging, resizeHandle, resizeProps } = useNavigationDrawer({
+    desktopNavRef, shadowRef, collapsed, toggleDesktopNav, expandedSidebarWidth,
+    enabled: !hideDesktop, overlay: sesl, applyWidth: sesl ? undefined : applySidebarWidth, onResize: setDesktopNavIsResizing,
+    onOutside() {
+      setDesktopNavIsResizing(true);
+      setDesktopIndicatorState(state => ({ ...state, instant: true }));
+      setCollapsed(true);
+    },
+    onWidthChange(width) {
+      setExpandedSidebarWidth(width);
+      if (width === null) localPreferences.removeItem(SIDEBAR_WIDTH_STORAGE_KEY);
+      else localPreferences.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(width));
+    },
+  });
+
   // Cancellation can mean another spring has already started in reverse.
   // Keep the selection indicator still until the current width settles.
   useEffect(() => {
@@ -830,219 +695,6 @@ export default function NavigationClient({
     });
     return () => { cancelled = true; };
   }, [desktopNavIsResizing, desktopNavIsDragging, collapsed, expandedSidebarWidth]);
-
-  useEffect(() => {
-    if (hideDesktop) return;
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.defaultPrevented || event.isComposing || event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey || isKeyboardInput(event.target)) return;
-      if (event.key === '/' && !document.querySelector('dialog[open], [role=menu]') && window.matchMedia('(min-width: 700px)').matches) {
-        event.preventDefault();
-        toggleDesktopNav();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [hideDesktop, toggleDesktopNav]);
-
-  useOverlayDismiss(!hideDesktop && !collapsed, desktopNavRef, () => {
-    toggleDesktopNav();
-    desktopNavRef.current?.querySelector<HTMLElement>('.sidebar-toggle')?.focus();
-  });
-
-  useEffect(() => {
-    if (hideDesktop || collapsed) return;
-    const nav = desktopNavRef.current;
-    if (sesl && nav && !nav.contains(document.activeElement)) {
-      nav.querySelector<HTMLElement>('.sidebar-toggle')?.focus();
-    }
-    const navigateTabs = (event: globalThis.KeyboardEvent) => {
-      if (!nav?.contains(document.activeElement)) return;
-      if (sesl && event.key === 'Tab' && !event.defaultPrevented) {
-        const controls = Array.from(nav.querySelectorAll<HTMLElement>('a[href], button:enabled, [tabindex="0"]'))
-          .filter(control => control.getClientRects().length);
-        const first = controls[0], last = controls.at(-1);
-        if (document.activeElement === (event.shiftKey ? first : last)) {
-          event.preventDefault();
-          (event.shiftKey ? last : first)?.focus();
-        }
-        return;
-      }
-      if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight'].includes(event.key)
-        || event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey
-        || event.altKey || event.shiftKey || isKeyboardInput(event.target)
-        || !window.matchMedia('(min-width: 700px)').matches) return;
-      // Leave arrow handling to other controls such as sliders and radio groups.
-      if (event.target instanceof Element && event.target.closest('[role="slider"], [role="separator"], [role="listbox"], [role="radiogroup"], [role="tablist"], [role="combobox"]')) return;
-      const tabs = Array.from(desktopNavRef.current?.querySelectorAll<HTMLAnchorElement>('a[href]') ?? [])
-        .filter(tab => tab.getClientRects().length > 0);
-      if (!tabs.length) return;
-      event.preventDefault();
-      const direction = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1;
-      let index = tabs.indexOf(document.activeElement as HTMLAnchorElement);
-      if (index < 0) index = tabs.findIndex(tab => tab.classList.contains('nav-icon-container-selected'));
-      const next = index < 0 ? (direction > 0 ? 0 : tabs.length - 1) : (index + direction + tabs.length) % tabs.length;
-      tabs[next].focus();
-    };
-    window.addEventListener('keydown', navigateTabs);
-    return () => window.removeEventListener('keydown', navigateTabs);
-  }, [hideDesktop, collapsed, sesl]);
-
-  useEffect(() => {
-    if (hideDesktop || collapsed) {
-      return;
-    }
-
-    const handlePointerDownOutside = (event: PointerEvent) => {
-      const nav = desktopNavRef.current;
-      const target = event.target;
-
-      if (
-        !window.matchMedia('(min-width: 700px)').matches ||
-        !nav ||
-        !(target instanceof Node) ||
-        nav.contains(target)
-      ) {
-        return;
-      }
-
-      setDesktopNavIsResizing(true);
-      setDesktopIndicatorState((state) => ({
-        ...state,
-        instant: true,
-      }));
-      setCollapsed(true);
-    };
-
-    document.addEventListener('pointerdown', handlePointerDownOutside, true);
-    return () => document.removeEventListener('pointerdown', handlePointerDownOutside, true);
-  }, [collapsed, hideDesktop]);
-
-  const getSidebarResizeBounds = () => {
-    const nav = desktopNavRef.current;
-    if (!nav) {
-      return sidebarResizeBoundsRef.current;
-    }
-
-    const requiredWidths = Array.from(nav.querySelectorAll<HTMLElement>('.desktop-nav-content'))
-      .map((content) => {
-        const label = content.querySelector<HTMLElement>('.nav-label, .nav-label-selected');
-        const icon = content.querySelector<SVGElement>('svg');
-        const control = content.closest<HTMLElement>('a, button, [role="button"]');
-        const section = content.closest<HTMLElement>('.icon-container, .nav-footer');
-        if (!label || !icon || !control || !section) {
-          return 0;
-        }
-
-        const contentStyles = getComputedStyle(content);
-        const controlStyles = getComputedStyle(control);
-        const sectionStyles = getComputedStyle(section);
-        const gap = Number.parseFloat(contentStyles.columnGap || contentStyles.gap) || 0;
-        const horizontalPadding = [
-          controlStyles.paddingLeft,
-          controlStyles.paddingRight,
-          sectionStyles.paddingLeft,
-          sectionStyles.paddingRight,
-        ].reduce((total, value) => total + (Number.parseFloat(value) || 0), 0);
-
-        return icon.getBoundingClientRect().width + gap + label.scrollWidth + horizontalPadding;
-      });
-    const measuredMinimum = Math.ceil(Math.max(0, ...requiredWidths) + 4);
-    const min = Math.min(
-      SIDEBAR_MAX_EXPANDED_WIDTH,
-      Math.max(SIDEBAR_MIN_EXPANDED_WIDTH, measuredMinimum),
-    );
-    const bounds = { min, max: Math.max(min, SIDEBAR_MAX_EXPANDED_WIDTH) };
-    sidebarResizeBoundsRef.current = bounds;
-    return bounds;
-  };
-
-  const resizeSidebarTo = (requestedWidth: number) => {
-    const { min, max } = sidebarResizeBoundsRef.current;
-    const nextWidth = Math.min(max, Math.max(min, Math.round(requestedWidth)));
-    setExpandedSidebarWidth(nextWidth);
-    localPreferences.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(nextWidth));
-  };
-
-  const handleSidebarResizePointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (collapsed || event.button !== 0) {
-      return;
-    }
-
-    getSidebarResizeBounds();
-    const width = desktopNavRef.current?.offsetWidth ?? DRAWER_WIDTH;
-    drawerDrag.current = { width, start: event.clientX, requested: width };
-    sidebarResizePointerIdRef.current = event.pointerId;
-    event.currentTarget.setPointerCapture(event.pointerId);
-    document.body.style.cursor = 'col-resize';
-    document.body.style.userSelect = 'none';
-    setDesktopNavIsResizing(true);
-    setDesktopNavIsDragging(true);
-    event.preventDefault();
-  };
-
-  const handleSidebarResizePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (sidebarResizePointerIdRef.current !== event.pointerId) {
-      return;
-    }
-
-    const nav = desktopNavRef.current;
-    if (!nav) {
-      return;
-    }
-
-    const drag = drawerDrag.current;
-    const requested = drag.width + event.clientX - drag.start;
-    const { min, max } = sidebarResizeBoundsRef.current;
-    drag.requested = Math.max(sesl ? RAIL_WIDTH : min, requested > max ? max + (requested - max) * .02 : requested);
-    // Keep the handle under the pointer without writing storage on each move.
-    applySidebarWidth(drag.requested);
-  };
-
-  const finishSidebarResize = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (sidebarResizePointerIdRef.current !== event.pointerId) {
-      return;
-    }
-
-    sidebarResizePointerIdRef.current = null;
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-    document.body.style.removeProperty('cursor');
-    document.body.style.removeProperty('user-select');
-    const drag = drawerDrag.current;
-    const collapse = sesl && event.type === 'pointerup' && drag.requested < (drag.width + RAIL_WIDTH) / 2;
-    applySidebarWidth(expandedSidebarWidth);
-    setDesktopNavIsDragging(false);
-    if (collapse) toggleDesktopNav();
-    else {
-      if (event.type === 'pointerup' && drag.requested !== drag.width) resizeSidebarTo(drag.requested);
-      setDesktopNavIsResizing(false);
-    }
-  };
-
-  const handleSidebarResizeKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    if (collapsed || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
-      return;
-    }
-
-    const bounds = getSidebarResizeBounds();
-    const currentWidth = expandedSidebarWidth
-      ?? desktopNavRef.current?.getBoundingClientRect().width
-      ?? bounds.max;
-    const nextWidth = event.key === 'Home'
-      ? bounds.min
-      : event.key === 'End'
-        ? bounds.max
-        : currentWidth + (event.key === 'ArrowLeft' ? -8 : 8);
-
-    resizeSidebarTo(nextWidth);
-    event.preventDefault();
-  };
-
-  const resetSidebarWidth = () => {
-    setExpandedSidebarWidth(null);
-    localPreferences.removeItem(SIDEBAR_WIDTH_STORAGE_KEY);
-  };
 
   const handleMobileNavClick = (event: MouseEvent<HTMLAnchorElement>, index: number, href: string) => {
     if (
@@ -1064,7 +716,7 @@ export default function NavigationClient({
       mobileNavigationFrameRef.current = null;
     }
 
-    const currentItem = mobileNavItems[displayedMobileNavIndex];
+    const currentItem = navItems[displayedMobileNavIndex];
 
     if (!sesl && typeof window !== 'undefined' && currentItem) {
       sessionPreferences.setItem(MOBILE_NAV_TRANSITION_KEY, JSON.stringify({
@@ -1126,7 +778,7 @@ export default function NavigationClient({
             <ShortcutPopover title="Navigation" placement="right" content={<span>Press <kbd className="keyboard-shortcut-chip">/</kbd> to expand or collapse navigation.</span>}>
             {(descriptionId) => <div
               data-smooth-corners
-              className={`sidebar-toggle nav-icon-container ${collapsed ? 'sidebar-toggle-collapsed' : 'sidebar-toggle-expanded'}`}
+              data-pressable="" className={`sidebar-toggle nav-icon-container ${collapsed ? 'sidebar-toggle-collapsed' : 'sidebar-toggle-expanded'}`}
               tabIndex={0}
               role="button"
               aria-expanded={!collapsed}
@@ -1145,7 +797,7 @@ export default function NavigationClient({
             </div>}
             </ShortcutPopover>
 
-            {desktopNavItems.map((item, index) => {
+            {navItems.map((item, index) => {
               const isSelected = index === displayedDesktopNavIndex;
               return (
                 <DesktopNavButton
@@ -1162,7 +814,7 @@ export default function NavigationClient({
                   onNavigateIntent={() => router.prefetch(item.href)}
                 >
                   {item.icon(isSelected)}
-                  <div className={isSelected ? 'nav-label-selected' : 'nav-label'}>{item.label}</div>
+                  <div data-drawer-label="" className={isSelected ? 'nav-label-selected' : 'nav-label'}>{item.label}</div>
                 </DesktopNavButton>
               );
             })}
@@ -1175,42 +827,28 @@ export default function NavigationClient({
               onNavigateIntent={() => router.prefetch('/settings')}
             >
               <Settings data-icon-motion="settings" size={24} color="var(--primary)" />
-              <div className={pathname === '/settings' || pathname?.startsWith('/settings/') ? 'nav-label-selected' : 'nav-label'} style={{ color: 'var(--primary)' }}>Settings</div>
+              <div data-drawer-label="" className={pathname === '/settings' || pathname?.startsWith('/settings/') ? 'nav-label-selected' : 'nav-label'} style={{ color: 'var(--primary)' }}>Settings</div>
             </DesktopNavButton>
           </div>
           {!collapsed && (
             <div
               ref={resizeHandle}
               className="desktop-nav-resize-handle"
-              role="separator"
-              aria-label="Resize navigation"
-              aria-orientation="vertical"
-              aria-valuemin={SIDEBAR_MIN_EXPANDED_WIDTH}
-              aria-valuemax={SIDEBAR_MAX_EXPANDED_WIDTH}
-              aria-valuenow={Math.round(expandedSidebarWidth ?? (sesl ? DRAWER_WIDTH : SIDEBAR_MAX_EXPANDED_WIDTH))}
-              tabIndex={0}
-              title="Drag to resize navigation. Double-click to reset."
-              onPointerDown={handleSidebarResizePointerDown}
-              onPointerMove={handleSidebarResizePointerMove}
-              onPointerUp={finishSidebarResize}
-              onPointerCancel={finishSidebarResize}
-              onLostPointerCapture={finishSidebarResize}
-              onKeyDown={handleSidebarResizeKeyDown}
-              onDoubleClick={resetSidebarWidth}
+              {...resizeProps}
             />
           )}
           </nav>
-          {sesl && !collapsed && <DrawerTip handle={resizeHandle} />}
+          {sesl && !collapsed && <DrawerTip handle={resizeHandle} preferences={localPreferences} className="ui-hint" />}
         </>
       )}
 
       {(!shouldHideMobileNav || searchFabRoute) && (
-        <nav className="mobile-nav-bar" data-search-fab={searchFabAvailable ? (searchFabOpen && !searchFabClosing ? 'open' : '') : undefined}
+        <nav className="mobile-nav-bar mobile-nav-row" data-search-fab={searchFabAvailable ? (searchFabOpen && !searchFabClosing ? 'open' : '') : undefined}
           data-fab-only={shouldHideMobileNav || undefined} aria-label={shouldHideMobileNav ? 'Search' : undefined}>
           {!shouldHideMobileNav && <div
             ref={mobileNavRailRef}
             className="mobile-nav-tabs"
-            data-item-count={mobileNavCount}
+            data-item-count={navCount}
             data-indicator-ready={mobileIndicatorLayout.width > 0 ? '' : undefined}
           >
             {!sesl && <div
@@ -1224,7 +862,7 @@ export default function NavigationClient({
                 className={`mobile-nav-indicator-pill${!mobileIndicatorState.instant && mobileIndicatorState.animationKey > 0 ? ' mobile-nav-indicator-pill--animate' : ''}`}
               />
             </div>}
-            {mobileNavItems.map((item, index) => {
+            {navItems.map((item, index) => {
               const isSelected = index === displayedMobileNavIndex;
               return (
                 <MobileNavTab

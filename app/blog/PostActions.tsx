@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton } from '../components/ui/IconButton';
 import { useReadingProgress } from './useReadingProgress';
 import { More, Copy, Open } from '@thatjoshguy/oneui-icons';
 import { useEffect, useState } from 'react';
@@ -65,6 +66,6 @@ export default function PostActions({ slug, postId, readingEnabled = false, prev
 
   return <div className="top-app-bar-action-group" role="group" aria-label="Post actions">
     {!preview && <ForceRefreshButton slug={slug} />}
-    <Menu label="Post options" items={items} status={notice} trigger={props => <button {...props} className="top-app-bar-icon" aria-label="More post options" title="More post options"><More data-icon-motion="more" color="var(--primary)" /></button>} />
+    <Menu label="Post options" items={items} status={notice} trigger={props => <IconButton {...props} aria-label="More post options" title="More post options"><More data-icon-motion="more" color="var(--primary)" /></IconButton>} />
   </div>;
 }

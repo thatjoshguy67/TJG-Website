@@ -8,7 +8,8 @@ import Footer from "./Footer";
 import { CarouselContentCard } from "./ContentCards";
 import { CSSProperties, ReactNode, RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { IconAction } from './ui/Button';
-import { InformationRow, ItemGroup, NavigationRow } from './ui/Rows';
+import { ItemColumns } from './ui/ItemColumns';
+import { InformationRow, ItemSection, NavigationRow } from './ui/Rows';
 import { useSesl } from './ThemeProvider';
 import type { FeaturedStory } from "../../lib/featured-stories";
 import type { Project } from "../../lib/projects";
@@ -451,7 +452,7 @@ function EdgeMaskedCarousel({
 function StoryCard({ story }: { story: FeaturedStory }) {
   return (
     <div className="home-hover-card">
-      <a href={story.url} target="_blank" rel="noopener noreferrer" className="story-card" data-smooth-corners>
+      <a href={story.url} target="_blank" rel="noopener noreferrer" data-pressable="" className="story-card" data-smooth-corners>
         <div className="story-card-thumbnail">
           <Image
             src={story.thumbnail}
@@ -527,7 +528,7 @@ function ProjectCard({ project, twidgetStoreButtonsEnabled = false }: {
   return (
     <div className="home-hover-card">
       <article
-        className={`design-project-card project-app-card project-app-card--${project.tone}${showStoreButtons ? ' project-app-card--store-buttons' : ''}`}
+        data-pressable="" className={`design-project-card project-app-card project-app-card--${project.tone}${showStoreButtons ? ' project-app-card--store-buttons' : ''}`}
       >
         <div className="design-project-thumbnail">
           <Image
@@ -770,7 +771,7 @@ export default function HomeClient({
               ].map((pub, index) => (
                 <a
                   key={`${copy}-${index}`}
-                  className="publication-item"
+                  data-pressable="" className="publication-item"
                   href={PUBLICATION_URLS[pub.name]}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -794,7 +795,7 @@ export default function HomeClient({
                 {SECONDARY_PUBLICATIONS.map((pub, index) => (
                   <a
                     key={`${copy}-${index}`}
-                    className="publication-item"
+                    data-pressable="" className="publication-item"
                     href={PUBLICATION_URLS[pub.name]}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -863,30 +864,28 @@ export default function HomeClient({
       {recentPosts}
 
       {miscSectionEnabled && (
-        <div className="section">
-          <div className="section-header">
-            <h2 className="title">Misc</h2>
+        <ItemColumns>
+          <div className="section">
+            <ItemSection title="Misc">
+              <NavigationRow href="https://legacy.tjg.gg" label="My old site"
+                description="legacy.tjg.gg, made in conjunction with Dhiren Vasnani"
+                leading={<div className="list-item-icon">
+                  <svg data-icon-motion="wrap" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <mask id="mask0_misc_home" style={{ maskType: 'alpha' }} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+                      <rect width="24" height="24" fill="#D9D9D9" />
+                    </mask>
+                    <g mask="url(#mask0_misc_home)">
+                      <path
+                        d="M4.825 12.025L8.7 15.9C8.88334 16.0833 8.975 16.3167 8.975 16.6C8.975 16.8833 8.88334 17.1167 8.7 17.3C8.51667 17.4833 8.28334 17.575 8 17.575C7.71667 17.575 7.48334 17.4833 7.3 17.3L2.7 12.7C2.6 12.6 2.52917 12.4917 2.4875 12.375C2.44584 12.2583 2.425 12.1333 2.425 12C2.425 11.8667 2.44584 11.7417 2.4875 11.625C2.52917 11.5083 2.6 11.4 2.7 11.3L7.3 6.7C7.5 6.5 7.7375 6.4 8.0125 6.4C8.2875 6.4 8.525 6.5 8.725 6.7C8.925 6.9 9.025 7.1375 9.025 7.4125C9.025 7.6875 8.925 7.925 8.725 8.125L4.825 12.025ZM19.175 11.975L15.3 8.1C15.1167 7.91667 15.025 7.68333 15.025 7.4C15.025 7.11667 15.1167 6.88333 15.3 6.7C15.4833 6.51667 15.7167 6.425 16 6.425C16.2833 6.425 16.5167 6.51667 16.7 6.7L21.3 11.3C21.4 11.4 21.4708 11.5083 21.5125 11.625C21.5542 11.7417 21.575 11.8667 21.575 12C21.575 12.1333 21.5542 12.2583 21.5125 12.375C21.4708 12.4917 21.4 12.6 21.3 12.7L16.7 17.3C16.5 17.5 16.2667 17.5958 16 17.5875C15.7333 17.5792 15.5 17.475 15.3 17.275C15.1 17.075 15 16.8375 15 16.5625C15 16.2875 15.1 16.05 15.3 15.85L19.175 11.975Z"
+                        fill="var(--accent)"
+                      />
+                    </g>
+                  </svg>
+                </div>}
+              />
+            </ItemSection>
           </div>
-
-          <ItemGroup>
-            <NavigationRow href="https://legacy.tjg.gg" label="My old site"
-              description="legacy.tjg.gg, made in conjunction with Dhiren Vasnani"
-              leading={<div className="list-item-icon">
-                <svg data-icon-motion="wrap" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                  <mask id="mask0_misc_home" style={{ maskType: 'alpha' }} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
-                    <rect width="24" height="24" fill="#D9D9D9" />
-                  </mask>
-                  <g mask="url(#mask0_misc_home)">
-                    <path
-                      d="M4.825 12.025L8.7 15.9C8.88334 16.0833 8.975 16.3167 8.975 16.6C8.975 16.8833 8.88334 17.1167 8.7 17.3C8.51667 17.4833 8.28334 17.575 8 17.575C7.71667 17.575 7.48334 17.4833 7.3 17.3L2.7 12.7C2.6 12.6 2.52917 12.4917 2.4875 12.375C2.44584 12.2583 2.425 12.1333 2.425 12C2.425 11.8667 2.44584 11.7417 2.4875 11.625C2.52917 11.5083 2.6 11.4 2.7 11.3L7.3 6.7C7.5 6.5 7.7375 6.4 8.0125 6.4C8.2875 6.4 8.525 6.5 8.725 6.7C8.925 6.9 9.025 7.1375 9.025 7.4125C9.025 7.6875 8.925 7.925 8.725 8.125L4.825 12.025ZM19.175 11.975L15.3 8.1C15.1167 7.91667 15.025 7.68333 15.025 7.4C15.025 7.11667 15.1167 6.88333 15.3 6.7C15.4833 6.51667 15.7167 6.425 16 6.425C16.2833 6.425 16.5167 6.51667 16.7 6.7L21.3 11.3C21.4 11.4 21.4708 11.5083 21.5125 11.625C21.5542 11.7417 21.575 11.8667 21.575 12C21.575 12.1333 21.5542 12.2583 21.5125 12.375C21.4708 12.4917 21.4 12.6 21.3 12.7L16.7 17.3C16.5 17.5 16.2667 17.5958 16 17.5875C15.7333 17.5792 15.5 17.475 15.3 17.275C15.1 17.075 15 16.8375 15 16.5625C15 16.2875 15.1 16.05 15.3 15.85L19.175 11.975Z"
-                      fill="var(--accent)"
-                    />
-                  </g>
-                </svg>
-              </div>}
-            />
-          </ItemGroup>
-        </div>
+        </ItemColumns>
       )}
 
       <Footer />

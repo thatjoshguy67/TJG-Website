@@ -1,6 +1,7 @@
 'use client';
 
-import { useId, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { Badge as KitBadge, Progress, Tabs } from '@thatjoshguy/oneui';
+import { useId, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { SearchClearIcon } from './SearchIcons';
 import { useSesl } from '../ThemeProvider';
 
@@ -8,8 +9,8 @@ export function Badge({ count, label = 'New', dot = false, host = 'row' }: {
   count?: number; label?: string; dot?: boolean; host?: 'row' | 'menu' | 'tab' | 'navigation';
 }) {
   const digits = count === undefined ? 'N' : count > 99 && host !== 'menu' ? '99+' : String(Math.min(99, count));
-  return <span data-badge-host={host} style={host === 'menu' && !dot ? { minWidth: 13 + digits.length * 4 } : undefined} role="img" aria-label={count === undefined ? label : String(count)}
-    className={dot ? 'ui-row-dot' : 'ui-badge'}>{dot ? null : digits}</span>;
+  return <KitBadge dot={dot} data-badge-host={host} style={host === 'menu' && !dot ? { minWidth: 13 + digits.length * 4 } : undefined} role="img" aria-label={count === undefined ? label : String(count)}
+    className={dot ? 'ui-row-dot' : 'ui-badge'}>{digits}</KitBadge>;
 }
 
 export function ClearButton({ label, onClear, hidden = false }: {
@@ -55,52 +56,18 @@ export function LinearProgress({ label, value, max = 100 }: { label: string; val
   if (!useSesl()) return value === undefined ? <p role="status">{label}…</p>
     : <progress className="ui-progress" aria-label={label} max={max} value={value} />;
   const limit = max > 0 ? max : 1;
-  const current = value === undefined ? undefined : Math.max(0, Math.min(limit, value));
-  return <span role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={limit}
-    aria-valuenow={current} className="ui-progress">
-    <span style={current === undefined ? undefined : { transform: `scaleX(${current / limit})` }} />
-  </span>;
+  return <Progress label={label} value={value} max={limit} className="ui-progress" />;
 }
 
 export function Subtabs<T extends string>({ label, options, value, onChange, children }: {
   label: string; options: readonly { id: T; label: ReactNode; description?: ReactNode }[]; value: T;
   onChange: (id: T) => void; children: ReactNode;
 }) {
-  const id = useId();
-  const tabs = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const list = tabs.current!;
-    function reveal() {
-      const active = list.querySelector('[aria-selected=true]');
-      if (!active || list.scrollWidth <= list.clientWidth) return;
-      const chip = active.getBoundingClientRect();
-      const box = list.getBoundingClientRect();
-      if (chip.left < box.left || chip.right > box.right) list.scrollLeft += chip.left - box.left + (chip.width - box.width) / 2;
-    }
-    reveal();
-    const observer = new ResizeObserver(reveal);
-    observer.observe(list);
-    return () => observer.disconnect();
-  }, [value]);
-  return <>
-    <div className="ui-tab-width">
-    <div ref={tabs} role="tablist" aria-label={label} className="ui-subtabs" data-secondary={options.some(option => option.description) || undefined}>
-      {options.map((option, index) => <button key={option.id} id={id + option.id} type="button"
-        role="tab" aria-selected={value === option.id} aria-controls={id} tabIndex={value === option.id ? 0 : -1}
-        onClick={() => onChange(option.id)} onKeyDown={event => {
-          const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
-          const delta = (event.key === 'ArrowRight' ? 1 : -1) * (rtl ? -1 : 1);
-          const target = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1
-            : ['ArrowLeft', 'ArrowRight'].includes(event.key) ? (index + delta + options.length) % options.length : -1;
-          if (target < 0) return;
-          event.preventDefault();
-          onChange(options[target].id);
-          document.getElementById(id + options[target].id)?.focus();
-        }}>{option.label}{option.description && <small>{option.description}</small>}</button>)}
-    </div>
-    </div>
-    <div id={id} role="tabpanel" aria-labelledby={id + value}>{children}</div>
-  </>;
+  return <Tabs label={label} value={value} onChange={onChange} className="ui-subtabs"
+    items={options.map(option => ({
+      value: option.id,
+      label: <>{option.label}{option.description && <small>{option.description}</small>}</>,
+    }))}>{children ?? null}</Tabs>;
 }
 
 export function ExpandableGroup({ label, children, onCollapse, leading, description }: {

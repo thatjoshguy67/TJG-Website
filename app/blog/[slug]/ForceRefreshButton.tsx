@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton } from '../../components/ui/IconButton';
 import { Refresh } from "@thatjoshguy/oneui-icons";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -24,11 +25,9 @@ export default function ForceRefreshButton({ slug }: { slug: string }) {
   };
 
   return (
-    <button
-      type="button"
+    <IconButton
       onClick={handleClick}
       disabled={loading}
-      className="top-app-bar-icon"
       aria-label="Refresh blog post"
       title="Refresh content"
       style={{
@@ -48,6 +47,6 @@ export default function ForceRefreshButton({ slug }: { slug: string }) {
           color="var(--primary)"
         />
       </div>
-    </button>
+    </IconButton>
   );
 }

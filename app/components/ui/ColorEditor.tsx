@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type CSSProperties, type PointerEvent } from 'react';
+import { useState, type PointerEvent } from 'react';
 import { fromHex, toHex, type HSV } from '../../../lib/colorSpectrum';
 import { localPreferences } from '../../../lib/browserStorage';
 import { ACCENT_COLORS, isAccentHex } from '../../../lib/themeColors';
@@ -40,7 +40,7 @@ function Spectrum({ hsv, change, preview }: {
     change({ hue: unit((event.clientX - rect.left) / rect.width) * 360,
       saturation: unit((event.clientY - rect.top) / rect.height) * 100, brightness });
   }
-  return <div className="ui-spectrum" style={{ '--bright-color': toHex({ ...hsv, brightness: 100 }) } as CSSProperties}>
+  return <div className="ui-spectrum">
     <div className="ui-spectrum-pad" data-sheet-interactive role="group" aria-label="Color spectrum"
       onPointerDown={event => {
         if (!event.isPrimary || event.button !== 0) return;
@@ -54,7 +54,7 @@ function Spectrum({ hsv, change, preview }: {
       <input type="range" aria-label="Saturation" max={100} value={Math.round(saturation)}
         onChange={event => change({ ...hsv, saturation: event.target.valueAsNumber })} />
     </div>
-    <SeekBar label="Brightness" min={0} max={100} value={Math.round(brightness)} format={n => Math.round(n) + '%'}
+    <SeekBar label="Brightness" spectrum={toHex({ ...hsv, brightness: 100 })} min={0} max={100} value={Math.round(brightness)} format={n => Math.round(n) + '%'}
       onChange={n => change({ ...hsv, brightness: n })}
       onPreview={n => preview(n === null ? null : toHex({ ...hsv, brightness: n }))} />
   </div>;

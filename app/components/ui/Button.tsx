@@ -2,6 +2,8 @@
 
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react';
 import Link from 'next/link';
+import { Button as KitButton, LinkButton as KitLinkButton } from '@thatjoshguy/oneui';
+import { IconButton } from './IconButton';
 import { OPEN_TRANSITION } from './transitionTypes';
 import { useSesl } from '../ThemeProvider';
 
@@ -13,10 +15,14 @@ function classes(sesl: boolean, { emphasis = 'high', size = 'normal', className 
 }
 export function Button({ emphasis, size, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & Appearance) {
   const sesl = useSesl();
+  if (sesl) return <KitButton {...props} emphasis={emphasis} size={size}
+    className={classes(true, { emphasis, size, className })} data-smooth-corners />;
   return <button type="button" {...props} className={classes(sesl, { emphasis, size, className })} data-smooth-corners />;
 }
 export function LinkButton({ emphasis, size, className, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & Appearance) {
   const sesl = useSesl();
+  if (sesl && props.href != null) return <KitLinkButton {...props} href={props.href} emphasis={emphasis} size={size}
+    className={classes(true, { emphasis, size, className })} data-smooth-corners />;
   return <a {...props} className={classes(sesl, { emphasis, size, className })} data-smooth-corners />;
 }
 /** Selection chip. Legacy styling comes from the caller's class, or the playground chip. */
@@ -37,7 +43,7 @@ export function IconAction({ label, className, children, href, onPress }: {
     'aria-label': label, 'data-hint': sesl || undefined, title: sesl ? undefined : label,
     onClick(event: React.MouseEvent) { event.stopPropagation(); onPress?.(); },
   };
-  if (onPress) return <button {...props} type="button" />;
+  if (onPress) return <IconButton {...props} />;
   if (!href) return null;
   return href.startsWith('/') && !href.startsWith('//')
     ? <Link {...props} href={href} transitionTypes={OPEN_TRANSITION} />

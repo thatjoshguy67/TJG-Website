@@ -1,9 +1,10 @@
 'use client';
 
+import { IconButton } from '../components/ui/IconButton';
 import { useEffect, useState } from 'react';
 import type { Activity } from '../../lib/home-activity';
-import { useTheme } from '../components/ThemeProvider';
-import HomeNowBar from '../components/HomeNowBar';
+import HomeNowBar, { NowBarStack } from '../components/HomeNowBar';
+import { useThemeMenuItems } from '../components/ui/useThemeMenuItems';
 import { NowBarRow } from '../components/HomeActivity';
 import { games, presenceExamples, spotify } from './activitySamples';
 import Menu, { type MenuItem } from '../components/ui/Menu';
@@ -29,17 +30,11 @@ function samples(seconds: number, now: number): Activity[] {
 }
 
 function DebugMenu({ items }: { items: MenuItem[] }) {
-  const { theme, setTheme } = useTheme();
-  const themes = (['light', 'dark', 'auto'] as const).map((mode): MenuItem => ({
-    id: mode, section: mode === 'light' ? 'Theme' : undefined,
-    label: { light: 'Light', dark: 'Dark', auto: 'Use system setting' }[mode],
-    kind: 'radio', checked: theme === mode, keepOpen: true,
-    onSelect: () => setTheme(mode),
-  }));
+  const themes = useThemeMenuItems();
   return <Menu label="Home debug" items={[...themes, ...items]} trigger={props =>
-    <button {...props} className="top-app-bar-icon" aria-label="Home debug" data-hint>
+    <IconButton {...props} aria-label="Home debug" data-hint>
       <Tool size={24} color="currentColor" aria-hidden="true" />
-    </button>} />;
+    </IconButton>} />;
 }
 
 export default function HomeDebug({ demo, enabled }: { demo: boolean; enabled: boolean }) {
@@ -50,15 +45,17 @@ export default function HomeDebug({ demo, enabled }: { demo: boolean; enabled: b
   }]} />;
 }
 
-function NowBarDemo() {
+export function NowBarDemo({ inline = false }: { inline?: boolean }) {
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => setSeconds(value => value + 1), 1000);
     return () => clearInterval(timer);
   }, []);
   const now = (7200 + seconds) * 1000;
-  return <HomeNowBar activities={samples(seconds, now)} now={now} allowInvite
-    renderRow={activity => <NowBarRow activity={activity} now={now} />}
+  const activities = samples(seconds, now);
+  const renderRow = (activity: Activity) => <NowBarRow activity={activity} now={now} />;
+  if (inline) return <NowBarStack activities={activities} now={now} renderRow={renderRow} />;
+  return <HomeNowBar activities={activities} now={now} renderRow={renderRow} allowInvite
     picker={(labels, index, select) => <DebugMenu items={[
       { id: 'exit', section: true, label: 'Return to live activity', href: '/', onSelect: () => {} },
       ...labels.map((label, i) => ({

@@ -6,7 +6,8 @@ test.beforeEach(async ({ context, baseURL }) => {
 });
 
 test('the Now Bar follows Activity through playback, gestures, pause and idle', async ({ page, context, baseURL }) => {
-  await context.addCookies([{ name: 'ff-home-activity-enabled', value: 'true', url: baseURL! }]);
+  await context.addCookies(['home-activity-enabled', 'home-wallpaper-enabled', 'sesl-redesign-enabled'].map(key =>
+    ({ name: 'ff-' + key, value: 'true', url: baseURL! })));
   await page.routeWebSocket(/lanyard/, () => {});
   let state = 'playing';
   await page.route('**/api/home-activity*', route => route.fulfill({
@@ -31,14 +32,14 @@ test('the Now Bar follows Activity through playback, gestures, pause and idle', 
   await expect.poll(() => wave.evaluate(canvas =>
     canvas.closest('button')!.getBoundingClientRect().bottom - canvas.getBoundingClientRect().bottom,
   )).toBeCloseTo(1, 2);
-  const box = (await card.boundingBox())!;
   const shadow = await card.evaluate(el => getComputedStyle(el).boxShadow);
   await card.hover();
   await expect(card).toHaveCSS('scale', '1.025');
   await expect(card).not.toHaveCSS('box-shadow', shadow);
-  await page.mouse.move(box.x + 80, box.y + 32);
+  const box = (await card.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.mouse.move(box.x + 80, box.y - 75, { steps: 9 });
+  await page.mouse.move(box.x + box.width / 2, box.y - 75, { steps: 9 });
   await page.mouse.up();
   await expect(card).toContainText('Figma');
   await card.click();
@@ -185,7 +186,9 @@ test('Discord sits behind live activity and dismissing it returns to playback', 
 });
 
 test('About ranks Steam games while the Now Bar owns live cards', async ({ page, context, baseURL }) => {
-  await context.addCookies([{ name: 'ff-home-activity-enabled', value: 'true', url: baseURL! }]);
+  await context.addCookies(['home-activity', 'sesl-redesign'].map(flag => ({
+    name: `ff-${flag}-enabled`, value: 'true', url: baseURL!,
+  })));
   await page.routeWebSocket(/lanyard/, socket => {
     socket.onMessage(message => {
       const id = JSON.parse(String(message)).d?.subscribe_to_ids?.[0];
@@ -212,10 +215,12 @@ test('About ranks Steam games while the Now Bar owns live cards', async ({ page,
   await expect(about.getByLabel('Discord status')).toHaveCount(0);
   const games = about.getByLabel('My games');
   await expect(games.getByText('12h total playtime')).toBeVisible();
-  await games.getByRole('button', { name: 'Most played' }).click();
+  const recent = games.getByRole('tab', { name: 'Recently played' });
+  await recent.press('ArrowRight');
+  await expect(games.getByRole('tab', { name: 'Most played' })).toHaveAttribute('aria-selected', 'true');
   await expect(games.getByText('3h in the last 2 weeks')).toBeVisible();
   await expect(games.getByRole('link')).toHaveAttribute('href', 'https://store.steampowered.com/app/70/');
-  await games.getByRole('button', { name: 'Recently played' }).click();
+  await recent.click();
   await expect(about).not.toContainText('Afterglow');
   await expect(about.getByLabel('Discord activity')).toHaveCount(0);
   playing = true;

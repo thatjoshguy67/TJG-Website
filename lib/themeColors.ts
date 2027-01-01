@@ -1,45 +1,18 @@
-export type AccentColor = 'blue' | 'coral' | 'mint' | 'lilac' | 'mono';
+import { themeColors } from '@thatjoshguy/oneui/colors';
 
-export const ACCENT_COLORS: Record<AccentColor, string> = {
-  blue: '#387aff',
-  coral: '#ff6b6b',
-  mint: '#4ecdc4',
-  lilac: '#a78bfa',
-  mono: '#808080',
-};
+export type AccentColor = keyof typeof themeColors;
 
-// Keep tinted canvases close to black and panels close to SESL surface luminance.
-export const ACCENT_DARK_BACKGROUNDS: Record<AccentColor, string> = {
-  blue: '#000',
-  coral: '#080304',
-  mint: '#020706',
-  lilac: '#060309',
-  mono: '#000',
-};
+// The site boot script consumes role maps before React hydrates.
+function palette(role: keyof typeof themeColors[AccentColor]) {
+  return Object.fromEntries(Object.entries(themeColors).map(([name, colors]) =>
+    [name, colors[role]])) as Record<AccentColor, string>;
+}
 
-export const ACCENT_DARK_CONTAINER_BACKGROUNDS: Record<AccentColor, string> = {
-  blue: '#17171a',
-  coral: '#1b1416',
-  mint: '#111b1a',
-  lilac: '#18141e',
-  mono: '#17171a',
-};
-
-export const ACCENT_LIGHT_BACKGROUNDS: Record<AccentColor, string> = {
-  blue: '#f1f1f3',
-  coral: '#F2E5E6',
-  mint: '#D0EAEA',
-  lilac: '#EAE5F2',
-  mono: '#f1f1f3',
-};
-
-export const ACCENT_LIGHT_CONTAINER_BACKGROUNDS: Record<AccentColor, string> = {
-  blue: '#fff',
-  coral: '#FFFAFA',
-  mint: '#EBFFFD',
-  lilac: '#FCF8FF',
-  mono: '#fff',
-};
+export const ACCENT_COLORS = palette('accent');
+export const ACCENT_DARK_BACKGROUNDS = palette('dark');
+export const ACCENT_DARK_CONTAINER_BACKGROUNDS = palette('darkSurface');
+export const ACCENT_LIGHT_BACKGROUNDS = palette('light');
+export const ACCENT_LIGHT_CONTAINER_BACKGROUNDS = palette('lightSurface');
 
 export const LEGACY_ACCENTS: Record<string, AccentColor> = {
   red: 'coral',

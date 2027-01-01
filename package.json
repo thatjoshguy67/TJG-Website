@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "sesl:update": "node scripts/update-sesl.mjs",
     "prebuild": "node scripts/check-rich-blog.mjs && node scripts/prepare-blog-images.mjs",
     "build": "npm run typecheck && next build",
     "start": "next start",
@@ -26,6 +27,7 @@
     "@sanity/client": "^8.9.0",
     "@sanity/image-url": "^2.1.1",
     "@sanity/webhook": "^4.0.4",
+    "@thatjoshguy/oneui": "file:vendor/oneui-0.1.0-alpha.4-ab1a87ba811e.tgz",
     "@thatjoshguy/oneui-icons": "^1.4.0",
     "@vercel/analytics": "^2.0.1",
     "@vercel/edge-config": "^1.5.1",

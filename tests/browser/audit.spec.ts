@@ -204,6 +204,7 @@ test('article lightbox filmstrip follows the opened image and scrubs without cha
  await expect(buttons.nth(5)).toHaveAttribute('aria-current', 'true');
  const rail = strip.locator('.oneui-film-rail');
  await expect.poll(() => rail.evaluate(el => el.scrollLeft)).toBeCloseTo(220, 0);
+ await expect(viewer.locator('.lightbox-img')).toHaveAttribute('data-ready', 'true');
  await viewer.getByRole('button', { name: 'Zoom in' }).click();
  await expect(viewer.getByRole('button', { name: 'Reset zoom' })).toHaveText('150%');
  await buttons.nth(4).click();

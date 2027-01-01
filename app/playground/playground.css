@@ -70,7 +70,7 @@
 
 .playground-options-progress .ui-progress { grid-column: 1 / -1; }
 
-.blog-button.playground-action-button {
+.playground-action-button {
   width: fit-content;
   align-self: center;
   justify-content: center;
@@ -91,6 +91,13 @@
   width: 100%;
   min-width: 0;
   justify-content: center;
+}
+
+/* Keep the sample stack's gutter between the tab strip and its panel. */
+:is(.playground-demo-stack, .showcase-sample) > .oneui-tab-view {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
 }
 
 .playground-demo-stack {
@@ -374,3 +381,99 @@ html[data-corner-smoothing="true"] .playground-chip:focus-visible {
   background: var(--oneui-bg);
   color: var(--oneui-accent);
 }
+
+/* The Settings grid supplies the column sizes, gutter and split point. */
+.showcase-stream {
+  row-gap: 48px;
+  padding-bottom: 112px;
+  color: var(--primary);
+  container-type: inline-size;
+}
+.showcase-stream > :not([data-paired]) { grid-column: 1 / -1; }
+.showcase-stream > .showcase-link { padding-inline: var(--sesl-list-padding-start); }
+.showcase-example, .showcase-example h2 { scroll-margin-block: 92px 112px; }
+@container (width >= 744px) {
+  .showcase-stream > .card-column:not([data-paired]) { max-width: none; }
+}
+@media (max-width: 699px) {
+  .showcase-stream { row-gap: 36px; }
+}
+.showcase-example h2 a:any-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.showcase-example h2 svg { width: 1em; height: 1em; flex-shrink: 0; }
+.showcase-example h2 a:is(:hover, :focus-visible), .showcase-link { color: var(--accent-link); }
+.showcase-sample {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+/* Match the category heading and row text. Rounded groups own their inset. */
+:root[data-sesl-redesign] .showcase-sample:not(:has(> :is(.showcase-list-items, .ui-group, .ui-expand, .panel, .palette-groups, .font-playground))) {
+  padding-inline: var(--sesl-list-padding-start);
+}
+.showcase-sample > * { max-width: 100%; }
+.showcase-sample > .ui-edit { width: 100%; flex-wrap: nowrap; }
+.showcase-sample > :is(.ui-group, .ui-expand, .list-group, .playground-media, .playground-demo-stack, .floating-search-anchor, .font-playground) {
+  width: 100%;
+  max-width: 560px;
+}
+.showcase-sample .playground-demo-centered { justify-content: flex-start; align-items: center; }
+.showcase-controls { min-height: 44px; }
+.showcase-controls :is(.ui-compound, .ui-switch) { margin: 0; margin-inline-start: -6px; }
+.showcase-list-items, .showcase-tabs {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+  gap: 16px 24px;
+}
+.showcase-list-items .playground-media { gap: 8px; }
+.showcase-tabs > * { min-width: 0; align-content: start; }
+.showcase-tabs .playground-media { padding-top: 8px; gap: 8px; }
+.showcase-tabs .ui-caption { padding-inline: 0; }
+.showcase-list-items .oneui-action-card + .oneui-action-card { margin-top: 0; }
+.showcase-navigation { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 16px 24px; width: 100%; }
+.showcase-nav { width: min(100%, var(--compact-tabs, var(--sesl-mobile-row-max-width, 348px))); }
+.showcase-animated { container-type: inline-size; }
+.showcase-animated > span { font-size: min(var(--title-size), 10cqi); }
+.showcase-hero { font-size: min(98px, 16cqi); }
+.showcase-types > span { padding: 0; min-height: 0; }
+.showcase-sample > .showcase-types {
+  max-width: none;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(5, auto);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: baseline;
+  gap: 12px 24px;
+}
+@container (width >= 744px) {
+  .showcase-sample > .showcase-types { column-gap: calc(24px + 2 * var(--sesl-list-padding-start)); }
+}
+@container (width < 560px) {
+  .showcase-sample > .showcase-types { gap: 12px; }
+}
+@container (width < 330px) {
+  .showcase-sample > .showcase-types { display: flex; gap: 10px; }
+}
+.showcase-detail { padding-bottom: 80px; }
+.showcase-detail .card-column > .information-wrapper { box-sizing: border-box; }
+.showcase-actions { display: flex; justify-content: flex-end; padding-block: 8px 16px; }
+.showcase-code { padding: 0 var(--sesl-list-padding-start) 16px; }
+.showcase-code > p.ui-caption { padding-inline: 0; }
+.showcase-token, .showcase-code pre {
+  margin: 0;
+  font-size: var(--sesl-font-size-xs);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  line-height: 1.6;
+  user-select: all;
+}
+.showcase-code pre { padding-block: 12px; }
+.showcase-detail .ui-expand { flex-shrink: 0; }

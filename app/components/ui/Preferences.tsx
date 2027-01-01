@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type ComponentProps, type ReactNode } from 'react';
+import { useId, useState, type ComponentProps } from 'react';
 import { Add, Minus, Refresh, ListFilter } from '@thatjoshguy/oneui-icons';
 import { ActionRow, CheckboxRow, SwitchRow } from './Rows';
 import { Button } from './Button';
@@ -16,22 +16,7 @@ export function SwitchBar({ label, checked, onChange }: {
   return <SwitchRow className="ui-switch-bar" id={id} label={label} checked={checked} onChange={onChange} />;
 }
 
-export function HorizontalRadioGroup<T extends string>({ label, options, value, onChange, render, className, optionProps, inputName }: {
-  label: string; options: readonly T[]; value: T | null; onChange: (value: T) => void;
-  render: (option: T, selected: boolean, input: { name: string; value: T; checked: boolean; onChange: () => void }) => ReactNode;
-  className: string; optionProps?: (value: T) => ComponentProps<'label'>; inputName?: string;
-}) {
-  const name = useId();
-  return <div className={className} role="radiogroup" aria-label={label}>
-    {options.map(option => {
-      const selected = value === option;
-      const props = optionProps?.(option);
-      return <label key={option} {...props} className={[props?.className, selected && 'selected'].filter(Boolean).join(' ')}>
-        {render(option, selected, { name: inputName ?? name, value: option, checked: selected, onChange: () => onChange(option) })}
-      </label>;
-    })}
-  </div>;
-}
+export { HorizontalRadioGroup } from '@thatjoshguy/oneui/composition';
 
 export function UpdatingPreference({ status, ...props }: ComponentProps<typeof ActionRow> & { status: string }) {
   return <ActionRow {...props} value={<span role="status" aria-atomic="true">{status}</span>} />;

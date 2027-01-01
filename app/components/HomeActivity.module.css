@@ -13,7 +13,7 @@
 .activityCards > div > :global(.section-header),
 .activity > section > :global(.ui-subheader),
 .activity > section > :global(.section-header) { padding-top: 0; }
-.activity button, .activity select {
+.activity button:where(:not([role="tab"])), .activity select {
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -89,16 +89,16 @@
 .activity .activityGroup { overflow: hidden; background: var(--surface); border-radius: 28px; }
 /* Let the dialog alone clip full-bleed artwork. A second rounded clip
    exposes the light group fill at the antialiased edges. */
-:global(#hero-now-bar) .activity .activityGroup:has([data-cover]) {
+:global([data-now-bar]) .activity .activityGroup:has([data-cover]) {
   overflow: visible;
   border-radius: 0;
   background: transparent;
 }
-:global(#hero-now-bar) .activityGroup:has([data-generic]) {
+:global([data-now-bar]) .activityGroup:has([data-generic]) {
   background: transparent;
   box-shadow: inset 0 0 0 1px #ffffff20;
 }
-:global(#hero-now-bar) .richPresence small { color: color-mix(in srgb, currentColor 78%, transparent); }
+:global([data-now-bar]) .richPresence small { color: color-mix(in srgb, currentColor 78%, transparent); }
 .activityRow { position: relative; min-width: 0; }
 .activityRow + .activityRow::before {
   content: '';
@@ -155,15 +155,15 @@
 }
 .details > :nth-child(n+3) { grid-column: 1 / -1; }
 .activityRow[data-cover] :is(.deviceChip, .action) {
-  --ui-button-fill: rgb(255 255 255 / 17%);
-  --ui-button-ink: white;
+  --oneui-button-fill: rgb(255 255 255 / 17%);
+  --oneui-ink: white;
   color: white;
-  background: var(--ui-button-fill);
+  background: var(--oneui-button-fill);
   backdrop-filter: blur(14px);
 }
 .brandArtwork[data-pending] { position: absolute; visibility: hidden; }
 /* Hold the title area at the logo height even on a cold first open. */
-:global(#hero-now-bar) .activityRow:has(.brandArtwork[data-pending]) .gameTitle {
+:global([data-now-bar]) .activityRow:has(.brandArtwork[data-pending]) .gameTitle {
   min-height: 72px;
   align-content: center;
   margin-bottom: 6px;
@@ -188,6 +188,10 @@
   font-variant-numeric: tabular-nums;
 }
 .gameStats b { color: var(--primary); font-weight: 600; }
+.activityRow[data-cover] .gameStats :global(.ui-progress) {
+  --sesl-sys-surface-container: rgb(255 255 255 / 25%);
+  --sesl-sys-primary: white;
+}
 .gameStats progress {
   appearance: none;
   width: 100%;
@@ -283,58 +287,11 @@
   margin-top: 12px;
   font-variant-numeric: tabular-nums;
 }
-.track {
-  color-scheme: light dark;
-  color: var(--accent);
-  position: relative;
-  display: grid;
-  align-items: center;
-  grid-column: 1 / -1;
-  height: 24px;
-  margin-inline: 7px;
-}
-:global(html[data-theme="dark"]) .track { color-scheme: dark; }
-:global(html[data-theme="light"]) .track { color-scheme: light; }
-.activity .activityRow[data-cover] .track { color-scheme: dark; color: #ddd; }
-.track progress { position: absolute; inset: 0; width: 100%; opacity: 0; }
-/* Keep the layout fixed while the fill, gap and thumb advance together. */
-.played, .remaining, .marker { grid-area: 1 / 1; height: 4px; border-radius: 4px; }
-.played { position: relative; transform-origin: left; background: currentColor; }
-.played canvas {
-  position: absolute;
-  bottom: 100%;
-  width: 100%;
-  height: 12px;
-  mask-image: linear-gradient(to right, transparent, black 6px, black calc(100% - 6px), transparent);
-}
-.marker::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 0;
-  transform: translate(-50%, -50%);
-  width: 14px;
-  height: 14px;
-  box-sizing: border-box;
-  border: 1.5px solid white;
-  border-radius: 50%;
-  background: currentColor;
-  box-shadow: 0 0 6px color-mix(in srgb, currentColor 65%, transparent);
-}
-.wave[data-paused] { opacity: 0; }
-.remaining { overflow: clip; }
-.remaining > div {
-  height: 100%;
-  position: relative;
-  left: 10px;
-  border-radius: inherit;
-  background: color-mix(in srgb, var(--primary) 26%, transparent);
-}
+.activity :global(.oneui-activity-track) { color: var(--accent); }
+:global(html[data-theme="dark"]) .activity :global(.oneui-activity-track) { color-scheme: dark; }
+:global(html[data-theme="light"]) .activity :global(.oneui-activity-track) { color-scheme: light; }
+.activity .activityRow[data-cover] :global(.oneui-activity-track) { color-scheme: dark; color: #ddd; }
 .activity .playback small { margin-top: -2px; font-size: 12px; }
-@media (prefers-reduced-motion: no-preference) {
-  .wave { transition: opacity 240ms ease-in-out; }
-  .track:not([data-paused]) :is(.played, .remaining > div, .marker) { transition: transform 1s linear; }
-}
 
 .artwork > img { border-radius: 14px; object-fit: contain; }
 .spotifyIcon, .steamIcon, .xboxIcon {
@@ -351,8 +308,7 @@
 .details { display: grid; min-width: 0; }
 .details > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (prefers-reduced-motion: no-preference) {
-  .details .line { text-overflow: clip; }
-  .line > span { display: block; width: max-content; }
+  .details :global(.oneui-activity-line) { text-overflow: clip; }
 }
 .details .gameTitle {
   display: -webkit-box;
@@ -376,6 +332,11 @@
   .tabs button:hover { background-color: color-mix(in srgb, currentColor 8%, transparent); }
   .tabs button[aria-pressed=true]:hover { background-color: color-mix(in srgb, currentColor 8%, var(--container-background)); }
 }
+/* The tabs reserve 4px for the focus ring. Count it in the card inset and
+   let the 60px rows supply the other 14px around their 32px artwork. */
+.music:has(> :global(.oneui-tab-view)) { padding-block-start: calc(var(--inset) - 4px); }
+.music :global(.ui-subtabs) { margin-block: 0; max-width: none; }
+.music [role="tabpanel"] ol { margin-block-start: 0; }
 .music ol { list-style: none; padding: 0; margin: 8px calc(-1 * var(--inset)) 0; }
 .music li { position: relative; }
 .music li + li::before {
@@ -440,17 +401,13 @@
 }
 @keyframes breathe { to { opacity: .45; } }
 
-:global(html:active-view-transition-type(now-bar)) :global(#hero-now-bar) .activityRow:not([data-game]) .details > :nth-child(1 of span.line) {
+:global(html:active-view-transition-type(now-bar)) :global([data-now-bar]) .activityRow:not([data-game]) .details > :nth-child(1 of span:global(.oneui-activity-line)) {
   view-transition-name: var(--now-subtitle);
 }
 
-:global(html:active-view-transition-type(now-bar)) :global(#hero-now-bar) .track {
-  view-transition-name: var(--now-track);
-}
-
-:global(html:active-view-transition-type(now-bar)) :global(#hero-now-bar) .brandArtwork:not([data-pending]) {
+:global(html:active-view-transition-type(now-bar)) :global([data-now-bar]) .brandArtwork:not([data-pending]) {
   view-transition-name: var(--now-title);
 }
-:global(html:active-view-transition-type(now-bar)) :global(#hero-now-bar) .activityRow[data-game] .details > small:first-of-type {
+:global(html:active-view-transition-type(now-bar)) :global([data-now-bar]) .activityRow[data-game] .details > small:first-of-type {
   view-transition-name: var(--now-subtitle);
 }

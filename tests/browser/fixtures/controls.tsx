@@ -1,3 +1,4 @@
+import '@thatjoshguy/oneui/layered.css';
 import { createRoot } from 'react-dom/client';
 import { useState } from 'react';
 import LightboxClient from '../../../app/components/LightboxClient';

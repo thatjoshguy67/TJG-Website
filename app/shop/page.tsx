@@ -1,5 +1,6 @@
 import './shop.css';
 import EmptyState from "../components/ui/EmptyState";
+import { ItemColumns } from "../components/ui/ItemColumns";
 import { LinkButton } from "../components/ui/Button";
 import Footer from "../components/Footer";
 import { ShopContentCard } from "../components/ContentCards";
@@ -30,9 +31,11 @@ export default async function Shop() {
             <div className="theme-container">
               {products.length > 0 ? (
                 <div className="shop-product-grid">
-                  {products.map((product) => (
-                    <ShopContentCard key={product.id} product={product} />
-                  ))}
+                  <ItemColumns>
+                    {products.map((product) => (
+                      <ShopContentCard key={product.id} product={product} />
+                    ))}
+                  </ItemColumns>
                   <LinkButton
                     href="https://thatjoshguy.gumroad.com/"
                     className="shop-gumroad-button"

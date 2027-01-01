@@ -10,15 +10,15 @@ test.beforeEach(async ({ page, context, baseURL }) => {
 
 test('narrow Settings rows wrap text beside the switch', async ({ page }) => {
   await page.goto('/settings');
-  const row = page.locator('label[for="button-shapes"]');
+  const row = page.locator('#main-content label[for="button-shapes"]');
   await expect(row).toBeVisible();
   for (const width of [390, 360, 320]) {
     await page.setViewportSize({ width, height: 800 });
     for (const size of [16, 22]) {
       await page.evaluate(px => document.documentElement.style.setProperty('font-size', px + 'px', 'important'), size);
-      const aligned = await page.locator('label[data-row-kind="switch"]').evaluateAll(rows => rows.every(el => {
+      const aligned = await page.locator('#main-content label[data-row-kind="switch"]').evaluateAll(rows => rows.every(el => {
         const text = el.querySelector('.ui-row-content')!.getBoundingClientRect();
-        const toggle = el.querySelector('.ui-switch-indicator')!.getBoundingClientRect();
+        const toggle = el.querySelector('.oneui-switch-track')!.getBoundingClientRect();
         return text.right <= toggle.left && toggle.right <= el.getBoundingClientRect().right &&
           Math.abs(text.y + text.height / 2 - toggle.y - toggle.height / 2) < 1;
       }));
@@ -42,7 +42,7 @@ test('narrow Feature flags rows keep switches, reset and selection beside the te
       const misplaced = await rows.evaluateAll(items => items.filter(row => {
         const text = row.querySelector('.ui-row-content')!.getBoundingClientRect();
         const reset = row.querySelector('.ui-clear')!.getBoundingClientRect();
-        const toggle = row.querySelector('.ui-switch-indicator')!.getBoundingClientRect();
+        const toggle = row.querySelector('.oneui-switch-track')!.getBoundingClientRect();
         return reset.left < text.right || toggle.right > row.getBoundingClientRect().right ||
           Math.abs(text.y + text.height / 2 - toggle.y - toggle.height / 2) > 1;
       }).map(row => row.querySelector('.ui-row-title')!.textContent));
@@ -121,7 +121,7 @@ test('home story and project cards lift and zoom only with hover and motion enab
 });
 
 test('corner smoothing follows expansion and skips full capsules', async ({ page }) => {
-  await page.goto('/playground');
+  await page.goto('/playground/selection');
   const group = page.locator('.ui-expand').first();
   const toggle = group.getByRole('button', { name: 'Select options' });
   await toggle.click();
@@ -390,12 +390,13 @@ for (const action of ['toolbar', 'browser']) {
 
 test('rapid presses, cancellation and reduced-motion dismissal release controls', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/playground');
+  await page.goto('/playground/all');
   const show = page.getByRole('button', { name: 'Show Dialog' });
   await expect(show).toBeVisible();
   await expect(page.locator('.progressive-blur-overlay')).toHaveCount(2);
   await expect(page.locator('.progressive-blur-layer')).toHaveCount(0);
   const controls = page.locator('.playground-demo-centered .ui-button');
+  await expect(controls.nth(1)).toBeVisible();
   const pressed = await controls.evaluateAll(([first, second]) => {
     for (const element of [first, second, second]) {
       for (const type of ['pointerdown', 'pointerup']) {
@@ -425,7 +426,7 @@ test('rapid presses, cancellation and reduced-motion dismissal release controls'
 
 test('dialog scrim covers the document behind Safari controls after scrolling', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 704 });
-  await page.goto('/playground');
+  await page.goto('/playground/all');
   const show = page.getByRole('button', { name: 'Show Dialog' });
   await show.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await show.click();
@@ -444,7 +445,7 @@ test('dialog scrim covers the document behind Safari controls after scrolling', 
 test('tablet dialog exits with a fade even if closed during entry', async ({ page }) => {
   await page.setViewportSize({ width: 900, height: 800 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/playground');
+  await page.goto('/playground/dialog');
   await page.getByRole('button', { name: 'Show Dialog' }).click();
   const dialog = page.locator('dialog[open]');
   await expect(dialog).toHaveCSS('animation-name', 'ui-fade-in');
@@ -1069,9 +1070,9 @@ test('split preference edits strength independently and restores the saved value
 test('Playground selection only reveals controls when the mouse can use them', async ({ page }) => {
   await page.setViewportSize({ width: 862, height: 1038 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  await page.goto('/playground');
+  await page.goto('/playground/selection');
   const toggle = page.getByRole('button', { name: 'Select options' });
-  const body = page.locator('.ui-expand > div');
+  const body = page.locator('.playground-section .ui-expand > div');
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(body).toHaveCSS('height', '0px');
   await toggle.click();
@@ -1090,7 +1091,7 @@ test('Playground selection only reveals controls when the mouse can use them', a
 });
 
 test('selection in Playground can be filtered, changed with tabs and undone', async ({ page }) => {
-  await page.goto('/playground');
+  await page.goto('/playground/selection');
   await page.getByRole('button', { name: 'Select options' }).click();
   const selection = page.locator('.ui-selection');
   await selection.getByRole('searchbox').fill('no results');
@@ -1165,7 +1166,7 @@ test('resetting selected overrides leaves other settings intact and supports Und
 });
 
 test('selection keeps filtered checks and exits on Escape without navigation', async ({ page }) => {
-  await page.goto('/playground');
+  await page.goto('/playground/selection');
   await page.getByRole('button', { name: 'Select options' }).click();
   const panel = page.locator('.ui-selection');
   const all = panel.getByRole('checkbox', { name: 'Select all' });
@@ -1178,7 +1179,7 @@ test('selection keeps filtered checks and exits on Escape without navigation', a
   await page.keyboard.press('Escape');
   await expect(panel.getByRole('status')).toHaveText('0 selected');
   await expect(all).toBeFocused();
-  await expect(page).toHaveURL(/playground$/);
+  await expect(page).toHaveURL(/playground\/selection$/);
 });
 
 test('sheet returns from a short drag and dismisses from the release point', async ({ page }) => {
@@ -1203,7 +1204,7 @@ test('sheet returns from a short drag and dismisses from the release point', asy
 });
 
 test('keyboard presses release and a drag cancels feedback before pointerup', async ({ page }) => {
-  await page.goto('/playground');
+  await page.goto('/playground/dialog');
   const show = page.getByRole('button', { name: 'Show Dialog' });
   // The 36px button can be a native capsule, which skips the smoothing path.
   await expect(page.locator('html')).toHaveAttribute('data-corner-smoothing', 'true');
@@ -1287,13 +1288,13 @@ test('Back to top stops at the compact Feature flags title and permits further e
   await expect(page.locator('.top-app-bar-hero-title')).toHaveCSS('opacity', '1');
 });
 
-test('Back to top follows the content and ignores inline search', async ({ page }) => {
+test('Back to top stays above the floating showcase search at every width', async ({ page }) => {
   await page.goto('/playground');
   const button = page.locator('.ui-go-to-top');
   for (const width of [390, 862, 1440, 1850]) {
     await page.setViewportSize({ width, height: 820 });
     await page.evaluate(() => window.scrollTo({ top: 1100, behavior: 'instant' }));
-    await expect(button).toHaveCSS('bottom', '24px');
+    await expect(button).toHaveCSS('bottom', '88px');
     await expect.poll(() => button.evaluate(node => {
       const content = document.querySelector('.main-content')!.getBoundingClientRect();
       const rect = node.getBoundingClientRect();
@@ -1304,7 +1305,7 @@ test('Back to top follows the content and ignores inline search', async ({ page 
 
 test('Samsung Internet keeps its native Back to top', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 16) SamsungBrowser/29.0 Chrome/136 Mobile Safari/537.36' }));
-  await page.goto('/playground');
+  await page.goto('/playground/all');
   await expect(page.getByRole('button', { name: 'Show Dialog' })).toBeVisible();
   await page.evaluate(() => window.scrollTo({ top: 1100, behavior: 'instant' }));
   await expect(page.locator('.ui-go-to-top')).toHaveCount(0);
@@ -1474,8 +1475,8 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme, reducedMotion: 'no-preference' });
     await page.goto('/settings');
     await page.getByRole('button', { name: /^Blur effects/ }).click();
-    const control = page.locator('.ui-seek-control');
-    const track = control.locator('.ui-seek-track');
+    const control = page.locator('.oneui-slider-control');
+    const track = control.locator('.oneui-slider-track');
     const slider = control.getByRole('slider');
     await expect(slider).toBeVisible();
     // The sheet slides up after its controls become visible.
@@ -1512,16 +1513,16 @@ test('seamless blur preview settles on release and respects keyboard stops', asy
   const y = bounds.y + bounds.height / 2;
   await page.mouse.move(bounds.x + bounds.width - 9, y);
   await page.mouse.down();
-  const track = (await page.locator('.ui-seek-track').boundingBox())!;
+  const track = (await page.locator('.oneui-slider-track').boundingBox())!;
   await page.mouse.move(track.x + track.width * .43, y, { steps: 8 });
-  await expect(page.locator('.ui-seek-track')).toHaveCSS('height', '22px');
+  await expect(page.locator('.oneui-slider-track')).toHaveCSS('height', '22px');
   const value = Number(await slider.inputValue());
   expect(value).toBeGreaterThan(56);
   expect(value).toBeLessThan(59);
   await expect(page.locator('.ui-blur-preview span')).toHaveCSS('filter', /^blur\(8\./);
   await page.mouse.up();
   await expect(slider).toHaveValue('55');
-  await expect(page.locator('.ui-seek-track')).toHaveCSS('height', '14px');
+  await expect(page.locator('.oneui-slider-track')).toHaveCSS('height', '14px');
   await slider.press('ArrowRight');
   await expect(slider).toHaveValue('60');
   await page.getByRole('button', { name: 'Cancel' }).click();
@@ -1543,7 +1544,7 @@ test('button shapes persist and highlight flat dialog actions', async ({ page })
 
 test('chip groups wrap, dismiss and return to one row on narrow screens', async ({ page }) => {
   await page.setViewportSize({ width: 350, height: 760 });
-  await page.goto('/playground');
+  await page.goto('/playground/chip-group');
   const group = page.getByRole('group', { name: 'Topics' });
   await group.getByRole('button', { name: 'Expand filters' }).click();
   const chip = group.getByRole('button', { name: 'Tutorials' });
@@ -1557,6 +1558,7 @@ test('chip groups wrap, dismiss and return to one row on narrow screens', async 
 
 test('sheets stay at the bottom and enclose the full checkbox target', async ({ page }) => {
   await page.goto('/playground');
+  await expect(page.locator('.top-app-bar')).toHaveAttribute('data-layout-ready', 'true');
   await page.getByRole('button', { name: /^Blur effects/ }).click();
   const sheet = page.getByRole('dialog');
   for (const width of [862, 1440, 390]) {
@@ -1591,19 +1593,21 @@ test('rail labels support hover and the drawer teaches resizing once', async ({ 
   expect(await page.evaluate(() => localStorage.getItem('drawerResizeTipSeen'))).toBe('true');
 });
 
-test('the home suggestion remembers dismissal independently of Playground', async ({ page }) => {
+test('the home suggestion remembers dismissal independently of Playground', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-home-activity-enabled', value: 'false', url: baseURL! }]);
   await page.goto('/');
   const dismiss = page.getByRole('button', { name: 'Dismiss suggestion' });
-  await expect(page.locator('.ui-suggestion')).toBeVisible();
-  await dismiss.click();
-  await expect(page.locator('.ui-suggestion')).toHaveCount(0);
+  const invite = page.getByRole('link', { name: 'Join the TJG Discord server' });
+  await expect(invite).toBeVisible();
+  await page.getByRole('button', { name: 'Dismiss Discord invitation' }).click();
+  await expect(invite).toHaveCount(0);
   await page.reload();
   // The streamed fallback also has .main-content. Wait for the hydrated home
   // section before checking a suggestion that only appears after hydration.
   await expect(page.locator('.home-facts-list:visible')).toHaveCSS('clip-path', /^path\(/);
   expect(await page.evaluate(() => localStorage.getItem('discordPopupDismissed'))).toBe('1');
-  await expect(dismiss).toHaveCount(0);
-  await page.goto('/playground');
+  await expect(invite).toHaveCount(0);
+  await page.goto('/playground/suggestions');
   await expect(dismiss).toBeVisible();
   await expect(page.locator('.discord-banner')).toHaveCount(0);
 });
@@ -1629,9 +1633,9 @@ test('switching to selection keeps the pressed flag and its action in view', asy
 
 test('slider variants fill their panel and keep the disabled level in sync', async ({ page }) => {
   await page.setViewportSize({ width: 862, height: 1038 });
-  await page.goto('/playground');
+  await page.goto('/playground/slider');
   const panel = page.locator('.panel').filter({ has: page.getByRole('slider', { name: 'Intensity' }) });
-  const tracks = panel.locator('.ui-seek-track');
+  const tracks = panel.locator('.oneui-slider-track');
   await expect(tracks).toHaveCount(3);
   const available = await panel.evaluate(el => {
     const style = getComputedStyle(el);
@@ -1641,8 +1645,12 @@ test('slider variants fill their panel and keep the disabled level in sync', asy
     expect(Math.abs((await track.boundingBox())!.width - (available - 6))).toBeLessThan(1);
   }
   await expect(tracks.first()).toHaveCSS('height', '3px');
-  await expect(tracks.nth(1).locator('.ui-seek-ticks i')).toHaveCount(6);
+  const ticks = tracks.nth(1).locator('.oneui-slider-ticks i');
+  await expect(ticks).toHaveCount(6);
+  await expect(ticks.nth(2)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(ticks.nth(4)).not.toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await panel.getByRole('slider', { name: 'Intensity' }).press('ArrowRight');
+  await expect(ticks.nth(3)).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   const disabled = panel.getByRole('slider', { name: 'Preview level' });
   await expect(disabled).toBeDisabled();
   await expect(disabled).toHaveValue('4');
@@ -1736,6 +1744,23 @@ test('Sites and tools expands into one flush list with matching section gaps', a
   }
 });
 
+test('Home Misc uses the shared category and column while preserving the legacy list', async ({ page, context, baseURL }) => {
+  await context.addCookies([
+    { name: 'ff-misc-section-enabled', value: 'true', url: baseURL! },
+    { name: 'ff-home-activity-enabled', value: 'false', url: baseURL! },
+  ]);
+  await page.goto('/');
+  const title = page.getByRole('heading', { name: 'Misc', exact: true });
+  const link = page.getByRole('link', { name: /^My old site/ });
+  await expect(title).toHaveClass('ui-subheader');
+  await expect(link).toHaveClass(/ui-row-interactive/);
+  expect((await link.boundingBox())!.width).toBeLessThanOrEqual(560);
+  await context.addCookies([{ name: 'ff-sesl-redesign-enabled', value: 'false', url: baseURL! }]);
+  await page.reload();
+  await expect(title).toHaveClass('title');
+  await expect(link).toHaveClass(/\blist\b/);
+});
+
 test('wide Settings opens Feature Flags and About as full pages', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 800 });
   await page.addInitScript(() => localStorage.setItem('developer-options-enabled', 'true'));
@@ -1751,6 +1776,13 @@ test('wide Settings opens Feature Flags and About as full pages', async ({ page 
     await expect(page.locator('a[href="/playground"]')).toHaveCount(0);
     await expect(content).toBeVisible();
     const detail = (await content.boundingBox())!;
+    const columns = content.locator('.card-column');
+    await expect(columns).toHaveCount(path === 'feature-flags' ? 1 : 2);
+    const first = (await columns.first().boundingBox())!;
+    expect(first.width).toBeLessThanOrEqual(560);
+    const last = (await columns.last().boundingBox())!;
+    expect(first.y).toBeCloseTo(last.y, 0);
+    expect((first.x + last.x + last.width) / 2).toBeCloseTo(settings.x + settings.width / 2, 0);
     expect(detail.x).toBeCloseTo(settings.x, 0);
     expect(detail.width).toBeCloseTo(settings.width, 0);
     if (path === 'feature-flags') {
@@ -1811,7 +1843,7 @@ test('contact actions adapt to available space and a held icon only shows a hint
 });
 
 test('swiping a snackbar dismisses it without applying Undo', async ({ page }) => {
-  await page.goto('/playground');
+  await page.goto('/playground/selection');
   await page.getByRole('button', { name: 'Select options' }).click();
   await page.getByRole('checkbox', { name: 'Notifications', exact: true }).click();
   await page.getByRole('button', { name: 'Remove selected' }).click();
@@ -1844,7 +1876,7 @@ test('spinners overlap the trigger and keep the current option focused', async (
   await page.route(/\/fonts\/(?:flex-(?:western|extended)-[a-f0-9]+|OneUISansFlex-(?:Latin|VF))\.woff2/, route => route.fulfill({
     path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2',
   }));
-  await page.goto('/playground');
+  await page.goto('/playground/type-lab');
   const spinner = page.getByRole('button', { name: 'Specimen', exact: true });
   await expect(page.locator('.top-app-bar')).toHaveAttribute('data-layout-ready', 'true');
   await spinner.click();
@@ -1970,6 +2002,10 @@ test('About version accepts keyboard activation and returns focus after cancella
   await page.goto('/settings/about');
   const version = page.getByRole('button', { name: /^Version/ });
   await expect(page.locator('html')).toHaveAttribute('data-progressive-blur', 'true');
+  await expect(version).toHaveClass(/ui-button--low/);
+  const title = (await page.locator('.about-identity-container .title').boundingBox())!;
+  const target = (await version.boundingBox())!;
+  expect(target.x + target.width / 2).toBeCloseTo(title.x + title.width / 2, 0);
   for (let i = 0; i < 7; i++) await version.press(i % 2 ? 'Enter' : 'Space');
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -1992,6 +2028,7 @@ test('Back to top pauses hiding on focus and returns keyboard navigation to main
   await top.press('Enter');
   await expect(page.locator('#main-content')).toBeFocused();
   await expect(page.locator('.top-app-bar')).toHaveAttribute('data-appbar-phase', 'collapsed');
+  await expect(page.locator('.top-app-bar-title')).toHaveCSS('opacity', '1');
   await expect(top).toHaveAttribute('aria-hidden', 'true');
 });
 
@@ -2146,11 +2183,66 @@ test('semantic hint animation stops on input and does not replay on clear', asyn
   await expect(hint).toHaveCSS('animation-name', 'none');
 });
 
+test('music rankings align the tab and artwork to the card inset', async ({ page }) => {
+  await page.goto('/playground/profile');
+  const tracks = page.getByRole('tab', { name: 'Top tracks' });
+  await expect(tracks).toBeVisible();
+  for (const width of [320, 539, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    await expect.poll(() => tracks.evaluate(tab => {
+      const card = tab.closest('.oneui-tab-view')!.parentElement!;
+      const box = card.getBoundingClientRect();
+      const button = tab.getBoundingClientRect();
+      const artwork = card.querySelector('ol img')!.getBoundingClientRect();
+      return [button.left - box.left, button.top - box.top, artwork.top - button.bottom].map(Math.round);
+    })).toEqual([18, 18, 18]);
+  }
+});
+
+test('Profile and music shares Discord views and retains each selection', async ({ page }, testInfo) => {
+  await page.goto('/playground?q=Discord+Rich+Presence');
+  const gallery = page.locator('.showcase-stream');
+  await expect(page.locator('.top-app-bar')).toHaveAttribute('data-layout-ready', 'true');
+  await expect(gallery.locator('.showcase-example')).toHaveCount(1);
+  await gallery.getByRole('link', { name: 'Profile and music' }).click();
+  const profile = page.locator('#profile-demo');
+  const status = profile.getByRole('tab', { name: 'Discord status' });
+  const presence = profile.getByRole('tab', { name: 'Rich Presence' });
+  const artists = profile.getByRole('tab', { name: 'Top artists' });
+  await expect(presence).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.top-app-bar')).toHaveAttribute('data-layout-ready', 'true');
+  await profile.getByRole('button', { name: 'Figma' }).click();
+  await profile.getByRole('button', { name: 'Privacy filter' }).click();
+  await artists.click();
+  if (testInfo.project.use.hasTouch) await status.tap();
+  else await status.click();
+  await expect(status).toHaveAttribute('aria-selected', 'true');
+  await profile.getByRole('button', { name: 'Idle', exact: true }).click();
+  await expect(profile.getByRole('region', { name: 'Discord status' })).toContainText('Idle');
+  await status.press('ArrowRight');
+  await expect(profile.getByRole('button', { name: 'Figma' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(profile.getByRole('button', { name: 'Privacy filter' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(artists).toHaveAttribute('aria-selected', 'true');
+  await presence.press('ArrowLeft');
+  await expect(profile.getByRole('button', { name: 'Idle', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Reset example' }).click();
+  await expect(profile.getByRole('button', { name: 'Visual Studio Code' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(artists).toHaveAttribute('aria-selected', 'false');
+});
+
+test('old Rich Presence links open the profile tab and retain the gallery filter', async ({ page }) => {
+  await page.goto('/playground/presence?group=Site+examples');
+  await expect(page).toHaveURL(/playground\/profile\?group=Site\+examples&view=presence$/);
+  await expect(page.getByRole('tab', { name: 'Rich Presence' })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('.top-app-bar a[aria-label=Back]')).toHaveAttribute('href', '/playground?group=Site+examples');
+});
+
 test('Spotify card stays mounted through pause and resume', async ({ page }) => {
   await page.goto('/playground#activity-cards');
   const demo = page.locator('#activity-cards');
   const player = demo.getByRole('listitem').filter({ hasText: 'Back To U' });
   await expect(player).toBeVisible();
+  await expect(page.locator('.top-app-bar')).toHaveAttribute('data-layout-ready', 'true');
   const original = await player.evaluateHandle(element => element);
   for (const [action, heading] of [['Pause', 'Paused'], ['Resume', 'Listening to']]) {
     await demo.getByRole('button', { name: action, exact: true }).click();
@@ -2161,7 +2253,8 @@ test('Spotify card stays mounted through pause and resume', async ({ page }) => 
 
 test('playground media controls retain state and keep contact actions independent', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/playground');
+  await page.goto('/playground/all');
+  await expect(page.locator('.top-app-bar')).toHaveAttribute('data-layout-ready', 'true');
   const demos = page.locator('.playground-media');
   const views = demos.getByRole('radiogroup', { name: 'Preview view' });
   await views.getByLabel('Home').press('ArrowRight');
@@ -2184,6 +2277,301 @@ test('playground media controls retain state and keep contact actions independen
   await page.setViewportSize({ width: 1200, height: 900 });
   await expect(film.getByRole('button').last()).toHaveAttribute('aria-current', 'true');
   await expect(views.getByLabel('Apps')).toBeChecked();
+});
+
+test('SESL index finds native terms, restores the filter and keeps preferences local', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/playground');
+  await expect(page.locator('.top-app-bar')).toHaveAttribute('data-layout-ready', 'true');
+  await expect(page.locator('.main-content h1')).toHaveCount(1);
+  await expect(page.locator('.top-app-bar-hero[data-expandable] h1')).toHaveText('SESL');
+  await expect(page.locator('.showcase-example h2').first()).toHaveText('Typography');
+  await expect(page.getByRole('button', { name: 'Primary', exact: true })).toBeInViewport();
+  await expect(page.locator('.showcase-example > .panel')).toHaveCount(0);
+  const preview = page.getByRole('button', { name: /^Blur effects/ });
+  await preview.click();
+  await page.getByRole('button', { name: 'Decrease Strength' }).click();
+  await page.getByRole('button', { name: 'Apply', exact: true }).click();
+  await expect(preview).toContainText('95%');
+  const fab = page.locator('.mobile-search-fab');
+  await fab.click();
+  const search = page.getByRole('searchbox', { name: 'Search examples' });
+  await expect(search).toBeFocused();
+  await search.fill('SwitchCompat');
+  const switches = page.getByRole('heading', { name: 'Switches', exact: true });
+  await expect(switches).toBeVisible();
+  await expect(switches.getByRole('link')).toHaveCount(0);
+  const toggle = page.getByRole('switch', { name: 'Notifications', exact: true });
+  await expect(toggle).toBeChecked();
+  await page.locator('label[for="demo-toggle-a"]').click();
+  await expect(toggle).not.toBeChecked();
+  await fab.click();
+  await search.fill('colour tokens');
+  await page.getByRole('link', { name: 'Colour tokens', exact: true }).click();
+  await expect(page).toHaveURL(/playground\/colours\?q=colour\+tokens/);
+  await page.getByRole('button', { name: 'Show all colours' }).click();
+  await expect(page.getByRole('region', { name: 'Current theme', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Reset example' }).click();
+  await expect(page.getByRole('region', { name: 'Current theme', exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: /View code/ }).click();
+  await expect(page.locator('.showcase-code code')).toContainText('--sesl-text1');
+  await page.locator('.top-app-bar a[aria-label="Back"]').click();
+  await fab.click();
+  await expect(search).toHaveValue('colour tokens');
+  await search.fill('missing-example');
+  await page.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(switches).toBeVisible();
+  await fab.click();
+  await expect(search).toHaveValue('');
+  await page.goto('/settings');
+  await expect(page.getByRole('button', { name: /^Blur effects/ })).toContainText('100%');
+});
+
+test('SESL index keeps simple experiments inline across breakpoints', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/playground?group=Experimental');
+  const list = page.locator('.showcase-example h2');
+  await expect(list).toHaveCount(2);
+  await expect(list.getByRole('link')).toHaveCount(0);
+  await expect(page.locator('.showcase-example .ui-caption').first()).toContainText('Experimental');
+  const views = page.getByRole('radiogroup', { name: 'Preview view' });
+  await views.getByLabel('Home').press('ArrowRight');
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expect(views.getByLabel('Apps')).toBeChecked();
+  await expect(page).toHaveURL(/playground\?group=Experimental/);
+});
+
+test('SESL index override uses independent reset and switch targets without saving a flag', async ({ page, context }) => {
+  await page.setViewportSize({ width: 320, height: 820 });
+  await page.goto('/playground/override');
+  const sample = page.locator('.showcase-detail');
+  const toggle = sample.getByRole('switch', { name: 'Show search while reading an article' });
+  const clear = sample.getByRole('button', { name: /Revert .* to cloud value/ });
+  await expect(toggle).toBeChecked();
+  await expect(clear).toHaveCount(0);
+  await toggle.press('Space');
+  await expect(toggle).not.toBeChecked();
+  await clear.click();
+  await expect(sample).toContainText('Using the cloud value');
+  await expect(toggle).toBeChecked();
+  await expect(clear).toHaveCount(0);
+  expect((await context.cookies()).some(cookie => cookie.name === 'ff-preview-enabled')).toBe(false);
+});
+
+test('SESL index identifies the legacy theme and fits the detail column', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-sesl-redesign-enabled', value: 'false', url: baseURL! }]);
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto('/playground/switch');
+  await expect(page.getByText('Legacy appearance', { exact: true })).toBeVisible();
+  const detail = page.locator('.showcase-detail');
+  await expect(detail).toBeVisible();
+  expect(await detail.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+});
+
+test('SESL gallery shares the Settings grid and only pairs related examples', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/playground');
+  const gallery = page.locator('.showcase-stream');
+  await expect(page.locator('.top-app-bar')).toHaveAttribute('data-layout-ready', 'true');
+  const row = (slug: string) => gallery.locator('[aria-labelledby="example-' + slug + '"]');
+  const width = (slug: string) => row(slug).evaluate(el => el.clientWidth);
+  await expect(gallery).toHaveCSS('width', '1144px');
+  expect(await width('typography')).toBe(1144);
+  expect(await width('button')).toBe(1144);
+  expect(await width('section')).toBe(1144);
+  expect(await width('switch')).toBe(560);
+  expect((await row('switch').boundingBox())!.y).toBe((await row('checkbox-row').boundingBox())!.y);
+  const search = page.getByRole('searchbox', { name: 'Search examples' });
+  await page.keyboard.press('Control+k');
+  await expect(search).toBeFocused();
+  await search.fill('SwitchScreenPreference');
+  await expect(gallery.locator('.showcase-example')).toHaveCount(1);
+  expect(await width('section')).toBe(1144);
+  await expect(row('section').getByRole('button', { name: /^Blur effects/ })).toBeVisible();
+  await page.locator('.post-search-clear').click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(row('checkbox-row')).toBeVisible();
+  expect((await row('checkbox-row').boundingBox())!.y).toBeGreaterThan((await row('switch').boundingBox())!.y);
+});
+
+test('SESL gallery shows native text colours, list variants and standalone controls', async ({ page }) => {
+  await page.setViewportSize({ width: 539, height: 870 });
+  await page.goto('/playground');
+  const example = (slug: string) => page.locator('[aria-labelledby="example-' + slug + '"]');
+  const heading = page.locator('#example-typography.ui-subheader');
+  await expect(heading).toBeVisible();
+  await expect(heading).toHaveCSS('color', /rgb/);
+  // Read the heading and sample together so a hydration remount cannot return a stale colour.
+  const sample = example('typography');
+  await expect.poll(() => sample.evaluate(section => {
+    const ink = getComputedStyle(section.querySelector('h2')!).color;
+    const text = [...section.querySelectorAll('.showcase-types > *')];
+    return ['Supporting text', 'Caption', 'Section heading', 'Page title'].map(label => {
+      const node = text.find(item => item.textContent === label);
+      return node && ink && getComputedStyle(node).color === ink;
+    });
+  })).toEqual([true, true, true, false]);
+  for (const slug of ['selection', 'switch-screen-row', 'expandable', 'expandable-action-row', 'override']) {
+    await expect(example(slug)).toHaveCount(0);
+  }
+  const list = example('section');
+  await expect(list.locator('.ui-row-leading svg')).toBeVisible();
+  await expect(list.locator('.ui-row[data-row-kind=navigation] .ui-row-trailing svg')).toBeVisible();
+  await expect(list.locator('.ui-split')).toBeVisible();
+  await expect(list.getByRole('button', { name: /^Email/ })).toBeVisible();
+  for (const slug of ['switch', 'checkbox-row', 'dialog', 'menu']) await expect(example(slug).locator('.ui-row')).toHaveCount(0);
+  const check = example('checkbox-row').getByRole('checkbox', { name: 'Adaptive blur' });
+  await check.click();
+  await expect(check).not.toBeChecked();
+  const menu = example('menu').getByRole('group', { name: 'Post actions' });
+  await expect(menu).toBeVisible();
+  expect((await menu.boundingBox())!.width).toBeLessThanOrEqual(56);
+  await menu.getByRole('button').click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+});
+
+test('SESL gallery combines labelled and icon-only tabs under one searchable heading', async ({ page }) => {
+  await page.goto('/playground?q=IconTabs');
+  const gallery = page.locator('.showcase-stream');
+  await expect(gallery.locator('.showcase-example h2')).toHaveText(['Tabs']);
+  await gallery.getByRole('tab', { name: 'Sliders' }).press('ArrowRight');
+  await expect(gallery.getByRole('tabpanel')).toHaveText('Choose a hue and saturation.');
+  const icons = gallery.getByRole('radiogroup', { name: 'Preview view' });
+  await icons.getByLabel('Home').press('ArrowRight');
+  await expect(icons.getByLabel('Apps')).toBeChecked();
+  await expect(gallery.getByRole('tab', { name: 'Spectrum' })).toHaveAttribute('aria-selected', 'true');
+  await page.setViewportSize({ width: 320, height: 820 });
+  expect(await gallery.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+});
+
+test('SESL gallery navigation bars share selection without leaving the page', async ({ page }) => {
+  await page.goto('/playground');
+  const bars = page.locator('.showcase-navigation');
+  const compact = bars.getByRole('navigation', { name: 'Compact navigation' });
+  const labelled = bars.getByRole('navigation', { name: 'Labelled navigation' });
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(compact.locator('.mobile-nav-tabs')).toHaveCSS('height', '52px');
+    await expect(labelled.locator('.mobile-nav-tabs')).toHaveCSS('height', '56px');
+    const label = width > 700 ? 'Shop' : 'Blog';
+    await labelled.getByRole('link', { name: label }).click();
+    await expect(compact.getByRole('link', { name: label })).toHaveAttribute('aria-current', 'page');
+    await expect(page).toHaveURL(/\/playground$/);
+  }
+});
+
+test('SESL gallery centres the navigation examples and feedback buttons', async ({ page }) => {
+  await page.goto('/playground');
+  const samples = page.locator('.showcase-navigation, .showcase-sample > .playground-action-button');
+  await expect(samples).toHaveCount(3);
+  for (const width of [539, 320, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    const offsets = await samples.evaluateAll(elements => elements.flatMap(element => {
+      const parent = element.parentElement!.getBoundingClientRect();
+      const tabs = Array.from(element.querySelectorAll('.mobile-nav-tabs'), tab => tab.getBoundingClientRect());
+      const lines = tabs.length === 2 && tabs[1].top >= tabs[0].bottom ? tabs : [tabs.length
+        ? { left: tabs[0].left, right: tabs[1].right } : element.getBoundingClientRect()];
+      return lines.map(line => Math.abs((line.left + line.right - parent.left - parent.right) / 2));
+    }));
+    expect(Math.max(...offsets)).toBeLessThan(1);
+  }
+});
+
+test('SESL gallery Now Bar opens in place and switches simulated cards by key and swipe', async ({ page, context, baseURL }) => {
+  test.skip(!process.env.PLAYWRIGHT_BASE_URL, 'The Home debug samples require the local development server');
+  await context.addCookies(['now-bar', 'debug-menu'].map(key =>
+    ({ name: 'ff-home-' + key + '-enabled', value: 'true', url: baseURL! })));
+  await page.goto('/playground');
+  const bar = page.locator('[aria-labelledby="example-now-bar"] [data-now-bar="inline"]');
+  const front = bar.locator('[data-rear=false] button[aria-haspopup=dialog]');
+  await expect(front).toHaveAccessibleName(/Back To U/);
+  await bar.evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await front.click();
+  const dialog = bar.getByRole('dialog', { name: 'Back To U' });
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  await expect(dialog.getByRole('progressbar')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(front).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(front).toHaveAccessibleName(/Steam/);
+  const box = (await bar.boundingBox())!;
+  await page.mouse.move(box.x + 60, box.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 60, box.y + 100, { steps: 8 });
+  await page.mouse.up();
+  await expect(front).toHaveAccessibleName(/Back To U/);
+  await expect(page).toHaveURL(/playground$/);
+});
+
+test('SESL gallery aligns standalone samples with the native list text inset', async ({ page }) => {
+  await page.goto('/playground');
+  await expect(page.locator('.top-app-bar')).toHaveAttribute('data-layout-ready', 'true');
+  for (const width of [539, 320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 850 });
+    const offsets = await page.locator('.showcase-stream').evaluate(stream => {
+      const start = (selector: string) => stream.querySelector(selector)!.getBoundingClientRect().left;
+      const origin = start('[aria-labelledby="example-section"] .ui-group');
+      const inset = start('#example-typography') - origin;
+      return ['.showcase-types > :first-child', '#example-button', '[aria-labelledby="example-button"] button',
+        '#example-section', '.showcase-list-items .ui-row-title', '#example-switch', '.showcase-animated > :first-child']
+        .map(selector => Math.abs(start(selector) - origin - inset));
+    });
+    expect(Math.max(...offsets)).toBeLessThan(1);
+    expect(await page.locator('.showcase-stream').evaluate(stream => stream.scrollWidth <= stream.clientWidth)).toBe(true);
+  }
+});
+
+test('SESL toolbar shares Light, Dark and system settings across the gallery and detail pages', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/playground');
+  const root = page.locator('html');
+  const trigger = page.getByRole('button', { name: 'Theme options' });
+  const menu = page.getByRole('menu', { name: 'Theme', exact: true });
+  const choice = (name: string) => menu.getByRole('menuitemradio', { name, exact: true });
+  await trigger.click();
+  await expect(choice('Use system setting')).toBeChecked();
+  await choice('Dark').click();
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await expect(choice('Dark')).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await page.goto('/playground/colours');
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await trigger.click();
+  await expect(choice('Dark')).toBeChecked();
+  await choice('Light').click();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await choice('Use system setting').click();
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await page.goto('/settings');
+  await expect(page.locator('[data-theme-option="auto"] input')).toBeChecked();
+});
+
+test('SESL Type Lab uses aligned navigation rows for its destinations and related examples', async ({ page, context, baseURL }) => {
+  await context.addCookies([{ name: 'ff-one-ui-sans-flex-enabled', value: 'true', url: baseURL! }]);
+  await page.goto('/playground/type-lab');
+  const notes = page.locator('.showcase-detail > .card-column').last();
+  const rows = notes.locator('a[data-row-kind="navigation"]');
+  await expect(rows).toHaveText(['Home', 'Settings', 'Typography', 'Animated text']);
+  await expect(rows.nth(0)).toHaveAttribute('href', '/');
+  await expect(rows.nth(1)).toHaveAttribute('href', '/settings');
+  for (const width of [539, 1440, 320]) {
+    await page.setViewportSize({ width, height: 850 });
+    const positions = await notes.locator('.ui-subheader, .ui-row-title').evaluateAll(elements =>
+      elements.map(el => el.getBoundingClientRect().left + parseFloat(getComputedStyle(el).paddingLeft)));
+    expect(Math.max(...positions) - Math.min(...positions)).toBeLessThan(1);
+    expect(await notes.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  await notes.getByRole('button', { name: /View code/ }).click();
+  await expect(notes.locator('.showcase-code pre')).toContainText('font-family');
+  await notes.getByRole('link', { name: 'Animated text' }).click();
+  await expect(page).toHaveURL(/playground#example-animated-text$/);
+  await expect(page.locator('#example-animated-text')).toBeInViewport();
 });
 
 test('blog search animates both ways and fades only the overflowing chip edges', async ({ page, context, baseURL }) => {

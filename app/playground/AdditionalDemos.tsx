@@ -1,16 +1,15 @@
 'use client';
 
-import '../shop/shop.css';
-import { useEffect, useState } from 'react';
+import { Activity as ReactActivity, useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ActivityCards, ActivityExamples, ActivitySkeleton, DiscordStatus, LocalTime, SpotifyMusic } from '../components/HomeActivity';
 import { games, presenceExamples, spotify } from './activitySamples';
 import { publicActivity, type Activity } from '../../lib/home-activity';
 import ShortcutPopover from '../components/ShortcutPopover';
 import SearchShortcutChip from '../components/SearchShortcutChip';
-import { ReadingPreferenceRows } from '../blog/ReadingPreferenceControls';
 import PostActions from '../blog/PostActions';
 import { Button, Chip } from '../components/ui/Button';
-import { ItemGroup } from '../components/ui/Rows';
+import { Subtabs } from '../components/ui/Controls';
 import { BlogContentCard, CarouselContentCard, ShopContentCard } from '../components/ContentCards';
 import type { BlogSummary } from '../../lib/blog';
 import './playground.css';
@@ -40,13 +39,7 @@ export function PopoverDemo() {
 }
 
 export function MenusDemo() {
-  const [preferences, setPreferences] = useState({ focus: false, search: true });
-  return <div className="playground-demo-stack">
-    <PostActions slug={examplePost.slug} preview />
-    <ItemGroup aria-label="Reading preferences">
-      <ReadingPreferenceRows preferences={preferences} setPreferences={setPreferences} />
-    </ItemGroup>
-  </div>;
+  return <div className="playground-demo-actions"><PostActions slug={examplePost.slug} preview /></div>;
 }
 
 export function ContentCardsDemo() {
@@ -112,7 +105,7 @@ export function ActivityCardsDemo() {
   );
 }
 
-export function RichPresenceDemo() {
+function RichPresenceDemo() {
   const [selected, setSelected] = useState(presenceExamples[0]);
   const [seconds, setSeconds] = useState(0);
   useEffect(() => {
@@ -172,10 +165,10 @@ const sampleRankings = [0, 1, 2].map(offset => ({
 }));
 const states = ['online', 'idle', 'dnd', 'offline', 'loading', 'unavailable'] as const;
 
-export function ProfileDemo() {
+function DiscordStatusDemo() {
   const [state, setState] = useState<typeof states[number]>('online');
   return (
-    <div className="playground-demo-stack" id="profile-demo">
+    <div className="playground-demo-stack">
       <div className="playground-demo-actions" role="group" aria-label="Discord availability">
         {states.map(value => (
           <Chip key={value} aria-pressed={state === value} onClick={() => setState(value)}>
@@ -184,7 +177,6 @@ export function ProfileDemo() {
         ))}
       </div>
       <ActivityExamples>
-        <LocalTime />
         <ActivityCards activities={[]} now={0} idle={state === 'loading' ? <ActivitySkeleton /> : (
           <DiscordStatus profile={{
             name: 'That Josh Guy', status: state === 'unavailable' ? undefined : state,
@@ -194,8 +186,29 @@ export function ProfileDemo() {
             icon: 'https://cdn.fastly.steamstatic.com/steamcommunity/public/images/apps/1462040/6c18dc2f0df085da17e70d379ba85815192d7160.ico',
           }} />
         )} />
-        <SpotifyMusic rankings={sampleRankings} />
       </ActivityExamples>
+    </div>
+  );
+}
+
+const discordViews = [
+  { id: 'status', label: 'Discord status' },
+  { id: 'presence', label: 'Rich Presence' },
+] as const;
+
+export function ProfileDemo() {
+  const params = useSearchParams();
+  const [view, setView] = useState<typeof discordViews[number]['id']>(
+    params.get('view') === 'presence' || /presence/i.test(params.get('q') ?? '') ? 'presence' : 'status',
+  );
+  return (
+    <div className="playground-demo-stack" id="profile-demo">
+      <ActivityExamples><LocalTime /></ActivityExamples>
+      <Subtabs label="Discord" options={discordViews} value={view} onChange={setView}>
+        <ReactActivity mode={view === 'status' ? 'visible' : 'hidden'}><DiscordStatusDemo /></ReactActivity>
+        <ReactActivity mode={view === 'presence' ? 'visible' : 'hidden'}><RichPresenceDemo /></ReactActivity>
+      </Subtabs>
+      <ActivityExamples><SpotifyMusic rankings={sampleRankings} /></ActivityExamples>
     </div>
   );
 }

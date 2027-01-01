@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { CategoryHeader as Header, RowContent as ContentLayout } from '@thatjoshguy/oneui/composition';
 import { useId, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type HTMLAttributes, type ReactNode, type ComponentPropsWithRef } from 'react';
 import { CompoundInput } from './CompoundInput';
 import { Badge } from './Controls';
@@ -26,18 +27,12 @@ function RowContent({ label, description, value, leading, trailing, dot, fitLabe
     </div>
     {trailing}
   </>;
-  return <span className="ui-row-inner">
-    {before}
-    {leading && <span className="ui-row-leading" aria-hidden="true">{leading}</span>}
-    <span className="ui-row-content">
-      {fitLabel
-        ? <FitTitle as="span" className="ui-row-title" id={labelId}>{label}{dot && <Badge dot />}</FitTitle>
-        : <span className="ui-row-title" id={labelId}>{label}{dot && <Badge dot />}</span>}
-      {value != null && <span className="ui-row-value">{value}</span>}
-      {description && <span className="ui-row-summary" id={descriptionId}>{description}</span>}
-    </span>
-    {trailing && <span className="ui-row-trailing">{trailing}</span>}
-  </span>;
+  const title = <>{label}{dot && <Badge dot />}</>;
+  return <ContentLayout before={before} leading={leading} trailing={trailing} value={value}
+    label={fitLabel ? <FitTitle as="span">{title}</FitTitle> : title} labelId={labelId}
+    description={description} descriptionId={descriptionId}
+    classes={{ root: 'ui-row-inner', leading: 'ui-row-leading', copy: 'ui-row-content',
+      title: 'ui-row-title', value: 'ui-row-value', description: 'ui-row-summary', trailing: 'ui-row-trailing' }} />;
 }
 
 function LegacyChevron() {
@@ -55,13 +50,9 @@ export function CategoryHeader({ children, id, as: Tag = 'h2', action, summary }
 }) {
   const sesl = useSesl();
   if (!sesl) return children ? <div className="section-header"><Tag className="title" id={id}>{children}</Tag></div> : <div className="section-header" />;
-  if (action || summary) return <div className="ui-category-header">
-    <div><Tag className="ui-subheader" id={id}>{children}</Tag>
-      {summary && <div className="ui-caption">{summary}</div>}
-    </div>
-    {action}
-  </div>;
-  return children ? <Tag className="ui-subheader" id={id}>{children}</Tag> : <div className="ui-subheader" aria-hidden="true" />;
+  if (!children && !action && !summary) return <div className="ui-subheader" aria-hidden="true" />;
+  return <Header as={Tag} id={id} title={children} summary={summary} headerAction={action}
+    classes={{ root: 'ui-category-header', title: 'ui-subheader', summary: 'ui-caption' }} />;
 }
 
 /** SeslListCaption: explanatory text below a group. */
@@ -96,12 +87,12 @@ export function InformationRow({ as: Tag = 'div', label, description, value, lea
 }
 
 /** PreferenceScreen: opens a destination. One UI shows no chevron on these rows. */
-export function NavigationRow({ label, description, value, leading, trailing, dot, fitLabel, className = '', href, transitionTypes = OPEN_TRANSITION, ...props }: Content & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'children'> & { href: string; transitionTypes?: string[] }) {
+export function NavigationRow({ label, description, value, leading, trailing, dot, fitLabel, className = '', href, prefetch, transitionTypes = OPEN_TRANSITION, ...props }: Content & Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'children'> & { href: string; prefetch?: boolean; transitionTypes?: string[] }) {
   const sesl = useSesl();
   const content = <RowContent {...{ label, description, value, leading, dot, fitLabel }} trailing={sesl ? trailing : <>{trailing}<LegacyChevron /></>} />;
   const attributes = { ...props, className: `${sesl ? 'ui-row ui-row-interactive' : 'list'} ${className}`, 'data-row-kind': 'navigation', 'data-smooth-corners': true };
   return href.startsWith('/') && !href.startsWith('//')
-    ? <Link {...attributes} href={href} transitionTypes={sesl ? transitionTypes : undefined}>{content}</Link>
+    ? <Link {...attributes} href={href} prefetch={prefetch} transitionTypes={sesl ? transitionTypes : undefined}>{content}</Link>
     : <a {...attributes} href={href}>{content}</a>;
 }
 

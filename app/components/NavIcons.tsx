@@ -24,3 +24,18 @@ export function ShopIcon({ selected }: { selected: boolean }) {
 export function ContactIcon({ selected }: { selected: boolean }) {
   return <Contact data-icon-motion="contact" size={24} color={selected ? "var(--primary)" : "var(--secondary)"} />;
 }
+
+const destinations = [
+  { href: '/', label: 'Home', Icon: HomeIcon },
+  { href: '/shop', label: 'Shop', Icon: ShopIcon },
+  { href: '/blog', label: 'Blog', Icon: BlogIcon },
+  { href: '/contact', label: 'Contact', Icon: ContactIcon },
+];
+
+export function navigationItems(pathname: string | null, showBlog: boolean) {
+  return destinations.filter(({ href }) => showBlog || href !== '/blog').map(({ href, label, Icon }) => ({
+    href, label,
+    matchesPath: pathname === href || (href === '/blog' && !!pathname?.startsWith('/blog/')),
+    icon: (selected: boolean) => <Icon selected={selected} />,
+  }));
+}

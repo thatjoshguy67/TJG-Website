@@ -1,13 +1,10 @@
 'use client';
 
 import { useRef, type CSSProperties, type PointerEvent } from 'react';
-import SwitchIndicator from './ui/SwitchIndicator';
+import { Switch as KitSwitch } from '@thatjoshguy/oneui';
 import { useSesl } from './ThemeProvider';
 
-/** Thumb travel inside the 32dp SESL track (32 - 20), and in the legacy slider. */
-const SESL_TRAVEL = 12;
-const LEGACY_TRAVEL = 14;
-// Prefer recent direction on release, including a reversal during a drag.
+const TRAVEL = 14; // Legacy slider
 const FLICK_SPEED = .3; // CSS px/ms
 
 interface SwitchProps {
@@ -23,9 +20,17 @@ interface SwitchProps {
   asLabel?: boolean;
 }
 
-export default function Switch({ id, checked, onChange, disabled, style, className = '', ariaLabel, ariaLabelledBy, ariaDescribedBy, asLabel }: SwitchProps) {
-  const sesl = useSesl();
-  const TRAVEL = sesl ? SESL_TRAVEL : LEGACY_TRAVEL;
+export default function Switch(props: SwitchProps) {
+  if (!useSesl()) return <LegacySwitch {...props} />;
+  const { id, checked, onChange, disabled, style, className = '', ariaLabel, ariaLabelledBy, ariaDescribedBy, asLabel } = props;
+  const control = <KitSwitch id={id} checked={checked} onChange={onChange} disabled={disabled}
+    label={ariaLabel ?? ''} aria-labelledby={ariaLabelledBy} aria-describedby={ariaDescribedBy}
+    className={`ui-switch ${className}`} />;
+  if (asLabel) return <label htmlFor={id} className="ui-switch-host" style={style}>{control}</label>;
+  return style ? <span className="ui-switch-host" style={style}>{control}</span> : control;
+}
+
+function LegacySwitch({ id, checked, onChange, disabled, style, className = '', ariaLabel, ariaLabelledBy, ariaDescribedBy, asLabel }: SwitchProps) {
   const container = useRef<HTMLDivElement & HTMLLabelElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const gesture = useRef<{ x: number; y: number; start: number; lastX: number; lastAt: number; speed: number; dragging: boolean; rtl: boolean } | null>(null);
@@ -77,7 +82,7 @@ export default function Switch({ id, checked, onChange, disabled, style, classNa
     reset();
   };
   const Tag = asLabel ? 'label' : 'div';
-  return <Tag ref={container} {...(asLabel ? { htmlFor: id } : {})} className={`switch${sesl ? ' ui-switch' : ''} ${className}`} style={style}
+  return <Tag ref={container} {...(asLabel ? { htmlFor: id } : {})} className={`switch ${className}`} style={style}
     onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onLostPointerCapture={cancel}
     onClick={event => {
       if (event.target === input.current) return;
@@ -86,6 +91,6 @@ export default function Switch({ id, checked, onChange, disabled, style, classNa
     }}>
     <input ref={input} type="checkbox" role="switch" id={id} checked={checked} onChange={event => onChange(event.target.checked)} disabled={disabled}
       aria-label={ariaLabel} aria-labelledby={ariaLabelledBy} aria-describedby={ariaDescribedBy} />
-    {sesl ? <SwitchIndicator checked={checked} /> : <span className="slider" />}
+    <span className="slider" />
   </Tag>;
 }

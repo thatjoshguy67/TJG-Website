@@ -1,5 +1,6 @@
 "use client";
 
+import { IconButton } from './ui/IconButton';
 import { ActionLabel, FitTitle } from './FlexTypography';
 import Menu from './ui/Menu';
 import { Back, More, Settings } from "@thatjoshguy/oneui-icons";
@@ -78,10 +79,10 @@ export type ToolbarAction = { id: string; label: string; icon: ReactNode; onSele
 function AdaptiveActions({ items, slots }: { items: ToolbarAction[]; slots: number }) {
   const count = items.length <= slots ? items.length : Math.max(0, slots - 1);
   return <>
-    {items.slice(0, count).map(item => <button key={item.id} className="top-app-bar-icon"
-      type="button" data-hint aria-label={item.label} onClick={item.onSelect}>{item.icon}</button>)}
+    {items.slice(0, count).map(item => <IconButton key={item.id}
+      data-hint aria-label={item.label} onClick={item.onSelect}>{item.icon}</IconButton>)}
     {count < items.length && <Menu label="More actions" items={items.slice(count)} trigger={props =>
-      <button {...props} className="top-app-bar-icon" data-hint aria-label="More actions"><More data-icon-motion="more" size={24} color="currentColor" aria-hidden="true" /></button>} />}
+      <IconButton {...props} data-hint aria-label="More actions"><More data-icon-motion="more" size={24} color="currentColor" aria-hidden="true" /></IconButton>} />}
   </>;
 }
 
@@ -109,7 +110,7 @@ interface TopAppBarProps {
 }
 
 export function TopAppBarTextAction({ children, ...props }: Omit<ComponentPropsWithRef<'button'>, 'className'>) {
-  return <button type="button" className="top-app-bar-icon top-app-bar-text-action" {...props}>
+  return <button type="button" data-pressable="" className="top-app-bar-icon top-app-bar-text-action" {...props}>
     {typeof children === 'string' ? <ActionLabel>{children}</ActionLabel> : children}
   </button>;
 }
@@ -390,7 +391,7 @@ export default function TopAppBar({
       href={mobileSettingsHref}
       data-float-on-scroll={floatOnScroll || undefined}
       transitionTypes={sesl ? OPEN_TRANSITION : undefined}
-      className="top-app-bar-icon top-app-bar-settings"
+      data-pressable="" className="top-app-bar-icon top-app-bar-settings"
       aria-label="Settings"
       data-hint={sesl || undefined} title={sesl ? undefined : "Open settings"}
     >
@@ -445,7 +446,7 @@ export default function TopAppBar({
                   href={backHref}
                   onNavigate={event => returnToParent(event, backHref, sesl)}
                   transitionTypes={sesl ? CLOSE_TRANSITION : undefined}
-                  className="top-app-bar-icon" aria-label="Back" data-hint={sesl || undefined} title={sesl ? undefined : "Back"}
+                  data-pressable="" className="top-app-bar-icon" aria-label="Back" data-hint={sesl || undefined} title={sesl ? undefined : "Back"}
                 >
                   <Back data-icon-motion="back" color="var(--primary)" />
                 </Link>

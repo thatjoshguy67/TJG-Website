@@ -1,3 +1,4 @@
+import { StatusLabel } from './ui/StatusLabel';
 
 import Image from "next/image";
 import { Education } from "@thatjoshguy/oneui-icons";
@@ -13,7 +14,7 @@ export default function HomeHero({ environmentLabel, wallpaper, isCollege = fals
   return (
     <div className="hero-role-wrapper">
       {environmentLabel && (
-        <span className="beta-chip hero-environment-chip">{isCollege ? `College ${environmentLabel}` : environmentLabel}</span>
+        <StatusLabel className="hero-environment-chip">{isCollege ? `College ${environmentLabel}` : environmentLabel}</StatusLabel>
       )}
       {/* Hero Section */}
       <div className="hero-section">

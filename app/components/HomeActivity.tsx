@@ -12,6 +12,8 @@ import type { SteamRankings } from '../../lib/steam-activity';
 import type { Rankings } from "../../lib/spotify-top";
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Spinner from './ui/Spinner';
+import { useSesl } from './ThemeProvider';
+import { LinearProgress, Subtabs } from './ui/Controls';
 import { CategoryHeader, ItemGroup, NavigationRow } from './ui/Rows';
 import { IconAction, LinkButton } from './ui/Button';
 import ActivityLine from './ActivityLine';
@@ -289,26 +291,23 @@ function SteamGames({ connected, activities }: { connected: boolean; activities:
         <span className={styles.iconHeading}><span className={styles.steamIcon} role="img" aria-label="Steam" />My games</span>
       </CategoryHeader>
       <div className={styles.music}>
-        {recent.length && mostPlayed.length ? (
-          <div className={`ui-rim ${styles.tabs}`}>
-            <button type="button" aria-pressed={!showTop} onClick={() => setTop(false)}>Recently played</button>
-            <button type="button" aria-pressed={showTop} onClick={() => setTop(true)}>Most played</button>
-          </div>
-        ) : <strong>{showTop ? 'Most played' : 'Recently played'}</strong>}
-        <ol>
-          {games.map(({ steamAppId, icon, name, playtime }, rank) => (
-            <li key={steamAppId}>
-              <a href={`https://store.steampowered.com/app/${steamAppId}/`} target="_blank" rel="noopener noreferrer">
-                <span>{rank + 1}</span>
-                <GameIcon src={icon} />
-                <div className={styles.details}>
-                  <ActivityLine title>{name}</ActivityLine>
-                  {playtime && <span>{playtime} {showTop ? 'in the last 2 weeks' : 'total playtime'}</span>}
-                </div>
-              </a>
-            </li>
-          ))}
-        </ol>
+        <RankingChoices label="Game rankings" labels={['Recently played', 'Most played']}
+          second={showTop} onChange={setTop} single={!recent.length || !mostPlayed.length}>
+          <ol>
+            {games.map(({ steamAppId, icon, name, playtime }, rank) => (
+              <li key={steamAppId}>
+                <a href={`https://store.steampowered.com/app/${steamAppId}/`} target="_blank" rel="noopener noreferrer">
+                  <span>{rank + 1}</span>
+                  <GameIcon src={icon} />
+                  <div className={styles.details}>
+                    <ActivityLine title>{name}</ActivityLine>
+                    {playtime && <span>{playtime} {showTop ? 'in the last 2 weeks' : 'total playtime'}</span>}
+                  </div>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </RankingChoices>
       </div>
     </section>
   );
@@ -776,7 +775,7 @@ function MediaRow({ activity, now, grouped, art }: RowProps & { art: ReturnType<
         <div className={styles.gameStats}>
           {playtime && <span><b>{playtime}</b> total playtime</span>}
           {achievements && <span><b>{achievements.earned} / {achievements.total}</b> achievements</span>}
-          {achievements && <progress aria-label="Steam achievements" value={achievements.earned} max={achievements.total} />}
+          {achievements && <LinearProgress label="Steam achievements" value={achievements.earned} max={achievements.total} />}
         </div>
       )}
       {timing && <MediaProgress timing={timing} artwork={artwork} />}
@@ -825,30 +824,48 @@ export function SpotifyMusic({ rankings }: { rankings: Rankings }) {
           onChange={value => setPeriod(Number(value))} />
       </div>
       <div className={styles.music}>
-        <div className={`ui-rim ${styles.tabs}`}>
-          {['Top tracks', 'Top artists'].map((label, i) => (
-            <button type="button" key={label} aria-pressed={showArtists === Boolean(i)}
-              onClick={() => setShowArtists(Boolean(i))}>{label}</button>
-          ))}
-        </div>
-        {items.length ? (
-          <ol>
-            {items.map(({ name, artist, image, url }, rank) => (
-              <li key={url}>
-                <a href={url} target="_blank" rel="noopener noreferrer" title={artist ? `${name} — ${artist}` : name}>
-                  <span>{rank + 1}</span>
-                  {image && <Image className={showArtists ? styles.artist : undefined}
-                    src={image} width={32} height={32} unoptimized alt="" />}
-                  <div className={styles.details}>
-                    <ActivityLine title>{name}</ActivityLine>
-                    {artist && <ActivityLine>{artist}</ActivityLine>}
-                  </div>
-                </a>
-              </li>
-            ))}
-          </ol>
-        ) : <p>No listening data for this period.</p>}
+        <RankingChoices label="Music rankings" labels={['Top tracks', 'Top artists']}
+          second={showArtists} onChange={setShowArtists}>
+          {items.length ? (
+            <ol>
+              {items.map(({ name, artist, image, url }, rank) => (
+                <li key={url}>
+                  <a href={url} target="_blank" rel="noopener noreferrer" title={artist ? `${name} — ${artist}` : name}>
+                    <span>{rank + 1}</span>
+                    {image && <Image className={showArtists ? styles.artist : undefined}
+                      src={image} width={32} height={32} unoptimized alt="" />}
+                    <div className={styles.details}>
+                      <ActivityLine title>{name}</ActivityLine>
+                      {artist && <ActivityLine>{artist}</ActivityLine>}
+                    </div>
+                  </a>
+                </li>
+              ))}
+            </ol>
+          ) : <p>No listening data for this period.</p>}
+        </RankingChoices>
       </div>
     </section>
   );
+}
+
+function RankingChoices({ label, labels, second, onChange, single, children }: {
+  label: string; labels: [string, string]; second: boolean; onChange: (second: boolean) => void;
+  single?: boolean; children: ReactNode;
+}) {
+  const sesl = useSesl();
+  if (single) return <><strong>{labels[second ? 1 : 0]}</strong>{children}</>;
+  if (sesl) return (
+    <Subtabs label={label} options={[{ id: 'first', label: labels[0] }, { id: 'second', label: labels[1] }]}
+      value={second ? 'second' : 'first'} onChange={id => onChange(id === 'second')}>
+      {children}
+    </Subtabs>
+  );
+  return <>
+    <div className={`ui-rim ${styles.tabs}`}>
+      {labels.map((name, i) => <button type="button" key={name} aria-pressed={second === Boolean(i)}
+        onClick={() => onChange(Boolean(i))}>{name}</button>)}
+    </div>
+    {children}
+  </>;
 }

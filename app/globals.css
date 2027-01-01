@@ -1,8 +1,9 @@
+@import '@thatjoshguy/oneui/layered.css';
 @import url('./styles/shared.css');
 @import url('./styles/ui-components.css');
-@import url('./styles/sesl-tokens.css');
+@import '@thatjoshguy/oneui/sesl-tokens.css';
 @import url('./styles/ui.css');
-@import url('./styles/sesl-typography.css');
+@import '@thatjoshguy/oneui/sesl-typography.css';
 @import url('./styles/sesl-motion.css');
 @import url('./styles/sesl-skin.css');
 @import url('./styles/sesl-controls.css');

@@ -12,6 +12,21 @@ The blog uses Sanity by default. Set the server environment variable
 
 The abstraction layer in `lib/blog.ts` normalizes both into `BlogPost` details and bounded `BlogSummary` pages. CMS configuration lives in `lib/blogSourceConfig.ts` and `.env.example`; browser cookies and Vercel flags cannot select the CMS. See `docs/ENVIRONMENTS.md` for normal/college edition setup.
 
+## Shared SESL components
+
+The site imports the React controls, styles, palette and search index from
+`@thatjoshguy/oneui`. A private npm archive in `vendor/` lets `npm ci` and
+deployment builds use the same version without a second checkout.
+
+Make shared changes in `../sesl-web/packages/oneui`. Keep routing, feature flags,
+saved preferences and legacy styling in the site. With dependencies installed in
+both projects, run `npm run sesl:update` here to build the kit, replace the pinned
+archive and refresh the lockfile. For another checkout use
+`npm run sesl:update -- /path/to/sesl-web` or set `SESL_WEB_DIR`.
+
+Keep the archive, `package.json` and `package-lock.json` together. Run
+`npm run typecheck` and the relevant browser tests after an update.
+
 ## Getting Started
 
 ### Site editions

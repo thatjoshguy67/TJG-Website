@@ -98,7 +98,7 @@ test('the font playground previews all axes without changing the page', async ({
     path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2',
   }));
   await page.setViewportSize({ width: 320, height: 800 });
-  await page.goto('/playground');
+  await page.goto('/playground/type-lab');
   const card = page.getByRole('group', { name: 'One UI Sans Flex', exact: true });
   const sample = card.getByRole('textbox', { name: 'Sample text' });
   const small = card.getByRole('textbox', { name: 'Small text sample' });
@@ -152,7 +152,7 @@ test('the font playground previews all axes without changing the page', async ({
   await expect(sample).toHaveCSS('font-variation-settings', initial);
   await context.addCookies([{ name: 'ff-one-ui-sans-flex-enabled', value: 'false', url: baseURL! }]);
   await page.reload();
-  await expect(page.locator('.playground-columns')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Example unavailable' })).toBeVisible();
   await expect(card).toHaveCount(0);
 });
 
@@ -188,7 +188,7 @@ test('collapse follows the header, taps settle, and the compact rail condenses',
 });
 
 test('list presses change only grade on both lines and skip disabled items', async ({ page }) => {
-  await page.goto('/playground');
+  await page.goto('/playground/section');
   await page.evaluate(() => document.fonts.ready);
   const main = page.getByRole('main');
   const info = main.locator('.ui-row[data-row-kind="information"]').filter({ hasText: 'Site appearance' });
@@ -350,7 +350,7 @@ test('About and Playground use the shared inverse and regular lettering', async 
   expect(bounds.x).toBeGreaterThanOrEqual(0);
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(320);
   expect(bounds.height).toBeLessThan(64);
-  await page.goto('/playground');
+  await page.goto('/playground/animated-text');
   const lastWord = page.locator('[data-flex-text="normal"] .flex-word').last();
   await expect(lastWord).toHaveText('weight');
   await expect.poll(() => lastWord.evaluate(word => new Set(Array.from(word.children,
@@ -359,6 +359,17 @@ test('About and Playground use the shared inverse and regular lettering', async 
   await expect(regular.locator('.flex-glyph')).toHaveCSS('font-variation-settings', /"wght" 400/);
   await regular.hover();
   await expect(regular.locator('.flex-glyph')).toHaveCSS('font-variation-settings', /"wght" [78]\d\d/);
+});
+
+test('the SESL gallery hero uses the Home weight and width response', async ({ page }) => {
+  await page.goto('/playground/animated-text');
+  const hero = page.locator('.showcase-hero [data-condense][data-flex-text="inverse"]');
+  const letter = hero.locator('.flex-cell').nth(2);
+  const glyph = letter.locator('.flex-glyph');
+  await expect(glyph).toHaveCSS('font-variation-settings', /"wdth" 115/);
+  await letter.hover();
+  await expect(glyph).toHaveCSS('font-variation-settings', /"wdth" 9[0-5]/);
+  await expect(glyph).toHaveCSS('font-variation-settings', /"wght" [23]\d\d/);
 });
 
 test('inline link feedback keeps the paragraph stable and respects reduced motion', async ({ page }) => {
@@ -466,7 +477,7 @@ test('glass gains grade over imagery and gives it back on plain backgrounds', as
 
 test('keyboard presses and the active desktop outline respond to selection', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto('/playground');
+  await page.goto('/playground/chip-group');
   const chip = page.getByRole('group', { name: 'Topics' }).getByRole('button', { name: 'All', exact: true });
   await expect(page.locator('.top-app-bar')).toHaveAttribute('data-layout-ready', 'true');
   await chip.focus();
@@ -475,6 +486,8 @@ test('keyboard presses and the active desktop outline respond to selection', asy
   await page.keyboard.up('Space');
   await expect(chip).toHaveCSS('font-variation-settings', /"ROND" 0/);
 
+  // Between 700 and 1029px the reader uses a floating outline, above that a sidebar.
+  await page.setViewportSize({ width: 960, height: 800 });
   await page.goto('/blog/oneui-design-kit');
   // Pointer hover can open the outline over its own trigger before a click.
   await page.getByRole('button', { name: 'Table of contents', exact: true }).press('Enter');
@@ -490,7 +503,7 @@ test('keyboard presses and the active desktop outline respond to selection', asy
 
 test('essay outline uses width and weight to distinguish current, hovered and focused sections', async ({ page, context, baseURL }) => {
   await context.addCookies([{ name: 'ff-blog-content-edition', value: 'college', url: baseURL! }]);
-  await page.setViewportSize({ width: 1090, height: 860 });
+  await page.setViewportSize({ width: 960, height: 860 });
   await page.goto('/blog/unit-12-essay');
   const trigger = page.locator('.post-outline-trigger');
   await trigger.press('Enter');
@@ -523,7 +536,7 @@ test('essay outline uses width and weight to distinguish current, hovered and fo
 
 test('long toolbar titles with subtitles use ellipsis at their natural font width', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 740 });
-  await page.goto('/playground');
+  await page.goto('/playground/animated-text');
   const text = page.locator('.top-app-bar-title-text');
   await expect(text).toBeAttached();
   await page.evaluate(() => document.fonts.ready);
@@ -541,7 +554,7 @@ test('the font playground preserves edits, applies OpenType and copies the previ
   await page.route(/\/fonts\/(?:flex-(?:western|extended)-[a-f0-9]+|OneUISansFlex-(?:Latin|VF))\.woff2/, route => route.fulfill({
     path: 'public/fonts/oneuisans-subset.woff2', contentType: 'font/woff2',
   }));
-  await page.goto('/playground');
+  await page.goto('/playground/type-lab');
   const card = page.getByRole('group', { name: 'One UI Sans Flex', exact: true });
   const choose = async (name: string, label = 'Specimen') => {
     await card.getByRole('button', { name: label, exact: true }).click();

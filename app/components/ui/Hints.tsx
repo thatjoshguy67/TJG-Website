@@ -1,20 +1,19 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { localPreferences } from '../../../lib/browserStorage';
 import { useExitCompletion } from './useExitCompletion';
 import { useAnchoredPosition } from './useAnchoredPosition';
 
-function HintSurface({ target, text, side = false, tip = false, closing = false, onExit }: {
-  target: HTMLElement; text: string; side?: boolean; tip?: boolean; closing?: boolean; onExit?: () => void;
+function HintSurface({ target, text, side = false, closing = false, onExit }: {
+  target: HTMLElement; text: string; side?: boolean; closing?: boolean; onExit?: () => void;
 }) {
   const anchor = useRef(target);
   const panel = useRef<HTMLDivElement>(null);
   useExitCompletion(panel, closing, () => onExit?.());
   const position = useAnchoredPosition(!closing, anchor, panel, side ? 'right' : 'bottom-start');
-  return createPortal(<div role={tip ? 'status' : 'tooltip'} className="ui-hint" ref={panel}
-    data-tip={tip || undefined} data-closing={closing || undefined}
+  return createPortal(<div role="tooltip" className="ui-hint" ref={panel}
+    data-closing={closing || undefined}
     style={{ top: position?.top, left: position?.left, visibility: position ? 'visible' : 'hidden' }}>
     {text}
   </div>, target.closest('dialog') ?? document.body);
@@ -108,36 +107,4 @@ export function HoverHints() {
     };
   }, []);
   return hint && <HintSurface {...hint} closing={closing} onExit={() => setHint(null)} />;
-}
-
-/** Teach resizing once, after an intentional expansion and only if the handle is visible. */
-export function DrawerTip({ handle }: { handle: RefObject<HTMLElement | null> }) {
-  const [closing, setClosing] = useState(false);
-  const [target, setTarget] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    const key = 'drawerResizeTipSeen';
-    if (localPreferences.getItem(key)) return;
-    let timeout: ReturnType<typeof setTimeout>;
-    const timer = setTimeout(() => {
-      const anchor = handle.current;
-      if (!anchor?.getClientRects().length || document.hidden) return;
-      localPreferences.setItem(key, 'true');
-      setTarget(anchor);
-      timeout = setTimeout(dismiss, 5500);
-    }, 550);
-    function dismiss() {
-      clearTimeout(timer);
-      clearTimeout(timeout);
-      setClosing(true);
-    }
-    document.addEventListener('pointerdown', dismiss, true);
-    document.addEventListener('keydown', dismiss);
-    return () => {
-      clearTimeout(timer);
-      clearTimeout(timeout);
-      document.removeEventListener('pointerdown', dismiss, true);
-      document.removeEventListener('keydown', dismiss);
-    };
-  }, [handle]);
-  return target && <HintSurface closing={closing} onExit={() => setTarget(null)} target={target} text="Drag this edge to resize navigation. Double-click to reset." side tip />;
 }

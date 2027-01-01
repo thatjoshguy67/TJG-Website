@@ -25,7 +25,3 @@
   border: 3px solid white; border-radius: 50%; box-shadow: 0 1px 4px #0008, inset 0 0 0 1px #0004;
 }
 .ui-spectrum-pad input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.ui-spectrum .ui-seek-track { background: linear-gradient(to right, black, var(--bright-color)); }
-.ui-spectrum .ui-seek-track:dir(rtl) { background: linear-gradient(to left, black, var(--bright-color)); }
-.ui-spectrum .ui-seek-track > span:first-child::before { background: none; }
-.ui-spectrum .ui-seek[data-mode] .ui-seek-control[data-tracking] .ui-seek-track::after { scale: 1; }
