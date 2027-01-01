@@ -2479,10 +2479,12 @@ test('SESL gallery centres the navigation examples and feedback buttons', async 
 });
 
 test('SESL gallery Now Bar opens in place and switches simulated cards by key and swipe', async ({ page, context, baseURL }) => {
-  test.skip(!process.env.PLAYWRIGHT_BASE_URL, 'The Home debug samples require the local development server');
+  const localDev = !!process.env.PLAYWRIGHT_BASE_URL;
+  if (!localDev) await page.setExtraHTTPHeaders({ 'x-forwarded-host': 'beta.tjg.gg' });
   await context.addCookies(['now-bar', 'debug-menu'].map(key =>
-    ({ name: 'ff-home-' + key + '-enabled', value: 'true', url: baseURL! })));
+    ({ name: 'ff-home-' + key + '-enabled', value: String(localDev), url: baseURL! })));
   await page.goto('/playground');
+  await expect(page.getByRole('link', { name: 'Open in Home' })).toHaveCount(localDev ? 1 : 0);
   const bar = page.locator('[aria-labelledby="example-now-bar"] [data-now-bar="inline"]');
   const front = bar.locator('[data-rear=false] button[aria-haspopup=dialog]');
   await expect(front).toHaveAccessibleName(/Back To U/);

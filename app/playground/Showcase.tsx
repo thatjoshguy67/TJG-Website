@@ -141,7 +141,9 @@ function Detail({ item, available, suffix }: { item: Example; available: Example
 }
 
 /** Large site simulations and tools have their own pages unless explicitly requested. */
-function Gallery({ items, suffix, all }: { items: Example[]; suffix: string; all: boolean }) {
+function Gallery({ items, suffix, all, homeDemo }: {
+  items: Example[]; suffix: string; all: boolean; homeDemo: boolean;
+}) {
   const bySlug = new Map(items.map(item => [item.slug, item]));
   const typeLabAction = useTheme().seslRedesign && !all && bySlug.has('type-lab') && bySlug.has('typography');
   if (typeLabAction) bySlug.delete('type-lab');
@@ -155,7 +157,7 @@ function Gallery({ items, suffix, all }: { items: Example[]; suffix: string; all
       return <section key={item.slug} className="oneui-column card-column showcase-example playground-section" data-paired={paired || undefined} aria-labelledby={'example-' + item.slug}>
         <CategoryHeader id={'example-' + item.slug}
           summary={<>{item.group === 'Experimental' && 'Experimental · '}{item.summary}</>}
-          action={item.slug === 'now-bar'
+          action={item.slug === 'now-bar' && homeDemo
             ? <LinkButton href="/?nowbar=all" size="compact" emphasis="medium">Open in Home</LinkButton>
             : item.slug === 'typography' && typeLabAction &&
               <LinkButton href={'/playground/type-lab' + suffix} size="compact" emphasis="medium">Type Lab</LinkButton>}>
@@ -178,7 +180,7 @@ const groupIcons: Record<string, typeof Grid> = {
   Foundations: Grid, 'Site examples': Website, 'Type Lab': FontSize, Experimental: Labs,
 };
 
-export default function Showcase({ nowBar }: { nowBar: boolean }) {
+export default function Showcase({ nowBar }: { nowBar: 'inline' | 'home' | false }) {
   const { seslRedesign: sesl, flexFont } = useTheme();
   const themeItems = useThemeMenuItems();
   const params = useSearchParams();
@@ -251,7 +253,7 @@ export default function Showcase({ nowBar }: { nowBar: boolean }) {
             </IconButton>} />} />
         {!sesl && <p className="ui-caption">Legacy appearance</p>}
         {gallery ? <div className="oneui-columns card-columns-layout showcase-stream playground-columns">
-          <Gallery items={results} suffix={suffix} all={all} />
+          <Gallery items={results} suffix={suffix} all={all} homeDemo={nowBar === 'home'} />
           {!results.length && <EmptyState compact label="No matching examples"
             action={<Button emphasis="low" onClick={() => filter('', 'All')}>Clear filters</Button>} />}
           {!all && !search && group === 'All' &&
